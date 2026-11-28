@@ -54,6 +54,9 @@ class LLMConfig:
     max_input_bytes: int | None = None    # no local prompt-size cap; provider context limits still apply
     objective: str | None = None           # None = ordinary victory at current character/difficulty
     strategic_planner: bool = True
+    # On a map screen with a real choice, the reply that picks the room also rewrites the plan: one model call
+    # where a planner call and a map decision were two (42-44% of a recorded run's time). False restores both.
+    plan_with_map_decision: bool = True
     what_if_tools: bool = True             # the model may spend one extra call per decision on a what-if calculation
 
 

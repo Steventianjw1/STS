@@ -135,6 +135,7 @@ class CoordStats:
     model_retries: int = 0
     provider_retries: int = 0
     strategic_updates: int = 0
+    strategic_updates_with_decision: int = 0   # plans a map decision wrote in its own reply (no planner call)
     strategic_failures: int = 0
     combats_finished: int = 0
     combats_started: int = 0
@@ -157,7 +158,7 @@ class RunCoordinator:
     def __init__(self, client, policy: LLMDecisionPolicy, *, planner=None, recorder=None, expert_stats=None, autobattle=None,
                  own_pilot: bool = False, offer_handoff: bool = False, limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
                  facts_source: str = "observed", objective: str, what_if_tools: bool = True,
-                 reward_routine: bool = True,
+                 reward_routine: bool = True, plan_with_decision: bool = False,
                  state_path=None, pilot_potion_context=None, clock: Callable[[], float] = time.monotonic,
                  sleep: Callable[[float], None] = time.sleep,
                  log: Callable[[str], None] = print, hooks: SessionHooks | None = None):
@@ -179,6 +180,10 @@ class RunCoordinator:
         # Card rewards of this room's rewards screen that were opened and skipped: the game keeps listing them.
         self._skipped_card_rewards = 0
         self.reward_routine = reward_routine         # collect rewards that need no judgment without a model call
+        # On a map with a real choice the decision rewrites the plan in its own reply, in place of a planner
+        # call before it. Off unless the caller asks: a scripted model's replies are counted per call.
+        self.plan_with_decision = plan_with_decision and planner is not None
+        self._plan_reply_failed = False              # the last such reply brought no usable plan
         self._relic_counters: dict = {}              # relic id -> last counter the game showed outside combat
         self.treasures_opened = 0                    # treasure rooms entered this run
         self._handoff = False                        # True only while deciding a held offer
@@ -1018,11 +1023,12 @@ class RunCoordinator:
             "recent_outcomes": {"items": list(self.recent_outcomes)},
         }
 
-    def _maybe_refresh_strategy(self, v: ScreenView):
+    def _refresh_due(self, v: ScreenView) -> dict | None:
+        """What a refresh of the plan on this screen is built from, or None when none is due. Changes nothing."""
         if self.planner is None:
-            return
+            return None
         if (v.in_combat or self._fight_overlay(v) or self._handoff) and self.strat_revision > 0:
-            return  # ordinary card plays never trigger a refresh; refresh after the combat ends
+            return None  # ordinary card plays never trigger a refresh; refresh after the combat ends
         details = v.facts.get("screen_details") or {}
         can_wait = (v.kind in ("rewards", "card_reward", "card_select", "treasure", "rest_site")
                     # an ancient opens the act and plans its route; any other event is one bounded choice
@@ -1035,7 +1041,7 @@ class RunCoordinator:
             # Fold the fight outcome, reward claims and drafted/changed cards into
             # one refresh at the next strategic choice. Preserve the old facts and
             # pending outcome so the refresh still sees every accumulated change.
-            return
+            return None
         facts = self._strategic_facts(v)
         place = (facts["run"]["act"], facts["run"]["floor"])
         if (self.strat_revision > 0 and not self.pending_combat_finished and self.strat_facts is not None
@@ -1043,7 +1049,7 @@ class RunCoordinator:
                 and facts["deck"] == self.strat_facts["deck"]):
             # One plan per floor while the deck is unchanged: the plan made before this floor's
             # choice (an ancient's relic above all) already weighed it, and the frame shows the result.
-            return
+            return None
         route_key = ((facts["run"]["act"], facts["run"]["floor"],
                       tuple((c["details"].get("col"), c["details"].get("row"))
                             for c in v.candidates if c["kind"] == "choose_map_node"))
@@ -1060,42 +1066,95 @@ class RunCoordinator:
                               facts["resources"]["max_energy"] != old["resources"]["max_energy"])
                           or (route_key is not None and route_key != self.strat_route_key))
             if not meaningful:
-                return
+                return None
         reasons = _change_reasons(self.strat_facts, facts, initial=self.strat_revision == 0,
                                   combat_finished=self.pending_combat_finished)
+        return {"facts": facts, "place": place, "route_key": route_key, "reasons": reasons}
+
+    def _plan_with_decision(self, v: ScreenView, due: dict) -> bool:
+        """Whether the decision on this screen also rewrites the plan, in place of a planner call before it.
+
+        Only a map with a real choice: that screen's frame holds everything the planner reads and the route
+        evidence it does not, and it is where three refreshes in four happened. The plan must already exist
+        for this character and act (the run's first plan, a new act's and a shop's stay with the planner),
+        and after a reply that brought no usable plan the planner writes the next one."""
+        old = self.strat_facts
+        run = due["facts"]["run"]
+        return (self.plan_with_decision and not self._plan_reply_failed and due["route_key"] is not None
+                and self.planner.assessment is not None and old is not None
+                and run["character"] == old["run"]["character"] and run["act"] == old["run"]["act"])
+
+    def _plan_snapshot(self, due: dict) -> StrategicSnapshot | None:
+        """The next revision's snapshot of the facts a refresh is due for; None (recorded) when they are invalid."""
         self.strat_revision += 1
         try:
-            snap = StrategicSnapshot(run_id=self.run_id, revision=self.strat_revision, data_source=self.facts_source,
-                                     facts=facts, change_reasons=reasons)
+            return StrategicSnapshot(run_id=self.run_id, revision=self.strat_revision, data_source=self.facts_source,
+                                     facts=due["facts"], change_reasons=due["reasons"])
         except ValueError as e:
             self.stats.strategic_failures += 1
             if self.rec:
                 self.rec.error("strategic_snapshot_invalid", {"error": str(e)[:300]})
             self.last_planner_result = None
-            self.strat_facts, self.pending_combat_finished = facts, False
+            self.strat_facts, self.pending_combat_finished = due["facts"], False
+            return None
+
+    def _maybe_refresh_strategy(self, v: ScreenView):
+        """Refresh the plan with a planner call when this screen is due one."""
+        due = self._refresh_due(v)
+        if due is not None:
+            self._refresh_strategy(due)
+
+    def _refresh_strategy(self, due: dict):
+        """One planner call for the facts a refresh is due for."""
+        snap = self._plan_snapshot(due)
+        if snap is None:
             return
         self.hooks.step("strategy", f"Refreshing the strategic assessment (revision {snap.revision})",
-                        reasons=list(reasons))
+                        reasons=list(due["reasons"]))
         result = self.planner.update(snap)
         self.last_progress = self.clock()   # model latency is not a game stall
-        self.hooks.strategy(result, list(reasons))
+        if result.status == "updated":
+            self._plan_reply_failed = False
+        self._plan_refreshed(snap, result, due, call=_last_call(self.policy.model),
+                             attempts=self.planner.last_attempts if result.model_called else [])
+
+    def _adopt_plan(self, snap: StrategicSnapshot, due: dict, plan_update, seq: int):
+        """Hand the plan a map decision wrote to the planner, as the refresh that decision replaced."""
+        result = self.planner.adopt(snap, plan_update)
+        if result.status == "updated":
+            self.stats.strategic_updates_with_decision += 1
+        else:
+            self._plan_reply_failed = True   # the planner writes the next one: a plan must not go stale unseen
+        self._plan_refreshed(snap, result, due, source="map_decision", decision_seq=seq, call=None, attempts=[])
+
+    def _plan_refreshed(self, snap: StrategicSnapshot, result, due: dict, **record):
+        reasons = list(due["reasons"])
+        self.hooks.strategy(result, reasons)
         self.last_planner_result = result
-        self.strat_facts, self.pending_combat_finished = facts, False
-        self.strat_place = place
-        if route_key is not None:
-            self.strat_route_key = route_key
+        self.strat_facts, self.pending_combat_finished = due["facts"], False
+        self.strat_place = due["place"]
+        if due["route_key"] is not None:
+            self.strat_route_key = due["route_key"]
         if result.model_called:
             self.stats.strategic_updates += 1
         if result.status == "failed":
             self.stats.strategic_failures += 1
         if self.rec:
             self.rec.record("strategic_update", revision=snap.revision, snapshot_id=snap.snapshot_id,
-                            change_reasons=list(reasons), status=result.status, model_called=result.model_called,
+                            change_reasons=reasons, status=result.status, model_called=result.model_called,
                             diagnostic=result.diagnostic,
                             assessment=result.assessment.to_dict() if result.assessment else None,
-                            applies_to_current_facts=result.applies_to_current_facts,
-                            call=_last_call(self.policy.model),
-                            attempts=self.planner.last_attempts if result.model_called else [])
+                            applies_to_current_facts=result.applies_to_current_facts, **record)
+
+    def _assessment_due(self, snap: StrategicSnapshot) -> dict:
+        """The plan as the frame of a decision that rewrites it shows it: the previous one, due for its update."""
+        a = self.planner.assessment
+        return {"status": "update_due_in_this_reply", "label": "REVISABLE MODEL JUDGMENT - NOT FACT",
+                "based_on_revision": a.input_revision, "snapshot_id": a.snapshot_id, "content": a.content,
+                "update": {"revision": snap.revision, "change_reasons": list(snap.change_reasons),
+                           "facts_changed_since": a.facts_hash != snap.facts_hash},
+                "note": "No planner ran before this decision. Reconsider this plan against the current facts and "
+                        "return the revised plan as plan_update with your choice."}
 
     def _assessment_for_frame(self, v: ScreenView) -> dict | None:
         if self.planner is None:
@@ -1124,7 +1183,8 @@ class RunCoordinator:
         return {"status": status, **base}
 
     # ---------------------------------------------------------- one decision
-    def _frame(self, v: ScreenView) -> DecisionFrame:
+    def _frame(self, v: ScreenView, plan: tuple | None = None) -> DecisionFrame:
+        """``plan``: (snapshot, what it is due for) when this decision's reply also rewrites the run's plan."""
         cands = [c for c in v.candidates if (v.fingerprint, c["action_id"]) not in self.stats.blocked
                  and not any((v.fingerprint, aid) in self.stats.blocked
                              for aid in v.bindings[c["action_id"]].get("steps", []))]
@@ -1162,10 +1222,18 @@ class RunCoordinator:
                                          if notes.get(str(r.get("id"))) else r for r in facts["relics"]]}
         if self.treasures_opened and not v.in_combat and not overlay:
             facts = {**facts, "run_progress": {"treasure_chests_opened_this_run": self.treasures_opened}}
-        if self.pending_combat_finished:
+        if self.pending_combat_finished or plan:
             facts = {**facts, "recent_combat_outcomes": {
                 "label": "Observed fight results since the plan may have last been refreshed.",
                 "items": list(self.recent_outcomes)}}
+        if plan:
+            # What the planner reads beside the choices of the screen: the deck's balance, what the act boss
+            # asks of the deck and the boss's reference data, as the same entries its rules name by id.
+            entries = [o for o in (plan[1]["facts"]["opportunities"] or {}).get("items", [])
+                       if not o["id"].startswith(f"{v.kind}:")]
+            facts = {**facts, "plan_reference": {
+                "label": "Reference entries for the plan update; none of them is a choice on this screen.",
+                "items": entries}}
         if self.energy_observation is not None:
             facts = {**facts, "energy_observation": {**self.energy_observation,
                      "note": "Last observed maximum, not current energy or guaranteed future capacity. "
@@ -1250,13 +1318,14 @@ class RunCoordinator:
                     "encounter_key": self.encounter_key if overlay else v.encounter_key,
                     **({"during_combat": True} if overlay else {}),
                     **({"autobattle_handoff": True} if self._handoff else {}),
+                    **({"plan_update": True} if plan else {}),   # the reply carries the revised plan as well
                     # Who plays the fights: the prompt prices potions and per-play costs for that pilot.
                     **({"combat_pilot": OWN_PILOT if self.own_pilot else MENTOR_PILOT} if self.autobattle is not None and not overlay
                        else {}),
                     "capability": {"status": cap.get("status"), "live_validated": False, "mod_revision": MOD_REVISION}},
             observation_fingerprint=v.fingerprint, facts_source=self.facts_source, facts=facts,
             candidates=cands, bindings={c["action_id"]: v.bindings[c["action_id"]] for c in cands},
-            limitations=lims, assessment=self._assessment_for_frame(v),
+            limitations=lims, assessment=self._assessment_due(plan[0]) if plan else self._assessment_for_frame(v),
             previous_turn_intent=self.turn_intent, history=self.history, decision_support=support)
 
     def _plan_engine(self) -> dict | None:
@@ -1345,18 +1414,24 @@ class RunCoordinator:
             self.log(f"[{self.seq}] {v.kind}: {cand['description']} - {ch.reason} Skipping LLM.")
             self.hooks.decision(self.seq, v.kind, cand["description"], ch.reason, "", source)
             return self._execute_action(self.seq, cand, ch, binding, v)
-        self._maybe_refresh_strategy(v)
+        # The plan is refreshed before the decision by a planner call, or by the decision itself on a map
+        # with a real choice: one model call there instead of two that read the same position.
+        due = self._refresh_due(v)
+        merged = due is not None and self._plan_with_decision(v, due)
+        if due is not None and not merged:
+            self._refresh_strategy(due)
         if self._gate("pre_decide", v):
             return None   # paused after the strategy call: the screen may have changed, so observe again
-        frame = self._frame(v)
+        snap = self._plan_snapshot(due) if merged else None
+        frame = self._frame(v, plan=(snap, due) if snap is not None else None)
         if not frame.candidates:
             raise _Stop(STOP_NO_ACTIONS if not v.candidates else STOP_REPEATED_REJECTIONS,
                         f"ready {v.kind} screen offers no actions", v)
 
         self.seq += 1
         seq = self.seq
-        self.hooks.step("deciding", f"The model is choosing on the {v.kind} screen", seq=seq,
-                        options=len(frame.candidates))
+        self.hooks.step("deciding", f"The model is {'updating the plan and ' if snap is not None else ''}choosing "
+                                    f"on the {v.kind} screen", seq=seq, options=len(frame.candidates))
         result = self.policy.choose(frame, tools=self.whatif) if self.whatif else self.policy.choose(frame)
         self.last_progress = self.clock()
         self.stats.decisions += 1
@@ -1375,7 +1450,9 @@ class RunCoordinator:
                                                                "route_plan": result.choice.route_plan,
                                                                "shop_plan": result.choice.shop_plan,
                                                                "rest_option": result.choice.rest_option,
-                                                               "smith_card": result.choice.smith_card},
+                                                               "smith_card": result.choice.smith_card,
+                                                               **({"plan_update": result.choice.plan_update}
+                                                                  if snap is not None else {})},
                             attempts=result.attempts, error_kind=result.error_kind, diagnostic=result.diagnostic,
                             history_dropped=result.history_dropped, support_trim=result.support_trim,
                             provider_retries=result.provider_retries, tool_calls=result.tool_calls,
@@ -1390,6 +1467,8 @@ class RunCoordinator:
             raise _Stop(reason, result.diagnostic or "", v)
 
         ch = result.choice
+        if snap is not None:
+            self._adopt_plan(snap, due, ch.plan_update, seq)
         cand = frame.candidate(ch.action_id)
         binding = frame.bindings[ch.action_id]
         self.turn_intent = ch.turn_intent or None
@@ -1958,6 +2037,7 @@ class RunCoordinator:
             "model_corrective_retries": s.model_retries, "model_provider_retries": s.provider_retries,
             "what_if_tool_calls": s.tool_calls,
             "strategic_model_updates": s.strategic_updates,
+            "strategic_updates_with_decision": s.strategic_updates_with_decision,
             "strategic_failures": s.strategic_failures, "combats_finished": s.combats_finished,
             "evaluation": self._evaluation(),
             "autobattle_combats": s.autobattle_combats,

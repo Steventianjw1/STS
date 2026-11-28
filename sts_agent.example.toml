@@ -84,6 +84,9 @@ deepseek_strategy_reasoning_effort = "same"
 # max_input_bytes = 98304          # optional local prompt cap; omitted = provider context limit only
 # objective = "Win the run (ordinary victory) with the current character at the current difficulty."
 strategic_planner = true
+# On a map screen with a real choice, the reply that picks the next room also rewrites the plan: one model
+# call where a planner call and a map decision were two. false restores the separate planner call.
+plan_with_map_decision = true
 what_if_tools = true               # the model may spend one extra call per decision on deck_after / route_projection
 
 [expert_stats]

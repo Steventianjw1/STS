@@ -147,6 +147,9 @@ class Choice:
     shop_plan: tuple[str, ...] | None = None  # ordered offered actions, including action_id first
     rest_option: str | None = None  # stable campfire option ID, chosen with immediate map travel
     smith_card: str | None = None   # deck card to upgrade, chosen in the same decision that smiths
+    # The run's plan as this reply rewrote it, on a frame whose screen says plan_update. Raw: the
+    # planner validates it (``StrategicPlanner.adopt``), and a bad one never costs the choice.
+    plan_update: Any = None
 
 
 def route_plan_mode(frame: "DecisionFrame") -> str | None:
@@ -169,6 +172,12 @@ def route_plan_mode(frame: "DecisionFrame") -> str | None:
         if (isinstance(paths, dict) and paths.get("candidates")) or shown.get("next_options"):
             return "required"
     return None
+
+
+def plan_update_due(frame: "DecisionFrame") -> bool:
+    """Whether this frame's reply also rewrites the run's plan (no planner call came before it)."""
+    screen = frame.screen or {}
+    return screen.get("plan_update") is True and not screen.get("during_combat")
 
 
 SMITH = "SMITH"
@@ -245,6 +254,9 @@ def parse_choice(text: Any, frame: DecisionFrame, *, require_rest_option: bool =
     # An echoed frame_id is tolerated and ignored (older prompts asked for it; copying a
     # long opaque id only produced avoidable rejections).
     data.pop("frame_id", None)
+    # The plan written with the choice is checked by the planner afterwards. Rejecting the reply for it
+    # would resend the whole frame for a room that was validly chosen; the old plan stands instead.
+    plan_update = data.pop("plan_update", None) if plan_update_due(frame) else None
     # An optional key sent as null or "" counts as left out: that is not worth a second model call.
     for k in _OPTIONAL_CHOICE_KEYS:
         if k in data and data[k] in (None, ""):
@@ -280,7 +292,8 @@ def parse_choice(text: Any, frame: DecisionFrame, *, require_rest_option: bool =
     return Choice(frame.frame_id, data["action_id"], reason, intent,
                   _route_plan(data["route_plan"], frame, data["action_id"]) if "route_plan" in want else None,
                   _shop_plan(data["shop_plan"], frame, data["action_id"]) if "shop_plan" in want else None,
-                  rest_option, _smith_card(data["smith_card"], frame) if "smith_card" in want else None)
+                  rest_option, _smith_card(data["smith_card"], frame) if "smith_card" in want else None,
+                  plan_update=plan_update)
 
 
 def _smith_card(value: str, frame: DecisionFrame) -> str:

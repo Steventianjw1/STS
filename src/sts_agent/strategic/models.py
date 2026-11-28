@@ -514,10 +514,20 @@ def parse_assessment(text: Any, facts: dict, *, engine: bool = False) -> dict:
         _str(it["reconsider_when"], p + "/reconsider_when", nullable=False, err=E)
         _evidence(it["evidence"], p + "/evidence", facts)
 
+    _standing_plan(data["standing_plan"], facts, E, engine)
+
+    unc = _list(data["uncertainties"], "/uncertainties", err=E)
+    for i, u in enumerate(unc):
+        _str(u, f"/uncertainties/{i}", nullable=False, nonempty=True, err=E)
+    _str(data["change_note"], "/change_note", nullable=False, nonempty=True, err=E)
+    return data
+
+
+def _standing_plan(value, facts: dict, E, engine: bool) -> None:
     plan_keys = tuple(PLAN_LISTS) + tuple(PLAN_TEXTS)
-    if engine and isinstance(data["standing_plan"], dict) and PLAN_ENGINE in data["standing_plan"]:
+    if engine and isinstance(value, dict) and PLAN_ENGINE in value:
         plan_keys += (PLAN_ENGINE,)     # optional: a plan without it is as valid as before
-    plan = _obj(data["standing_plan"], "/standing_plan", plan_keys, err=E)
+    plan = _obj(value, "/standing_plan", plan_keys, err=E)
     for key in PLAN_LISTS:
         for i, it in enumerate(_list(plan[key], f"/standing_plan/{key}", err=E)):
             _str(it, f"/standing_plan/{key}/{i}", nullable=False, nonempty=True, err=E)
@@ -526,11 +536,27 @@ def parse_assessment(text: Any, facts: dict, *, engine: bool = False) -> dict:
     if PLAN_ENGINE in plan:
         _engine(plan[PLAN_ENGINE], facts, E)
 
-    unc = _list(data["uncertainties"], "/uncertainties", err=E)
-    for i, u in enumerate(unc):
-        _str(u, f"/uncertainties/{i}", nullable=False, nonempty=True, err=E)
-    _str(data["change_note"], "/change_note", nullable=False, nonempty=True, err=E)
-    return data
+
+PLAN_UPDATE_KEYS = ("summary", "standing_plan", "change_note")
+
+
+def parse_plan_update(value: Any, facts: dict, *, engine: bool = False) -> dict:
+    """Validate the plan a decision reply carried next to its choice (``plan_update``); returns a copy.
+
+    It is the part of an assessment that later decisions are checked against: the summary, the standing
+    plan under the planner's own contract, and what changed. ``facts`` are the snapshot's, as for
+    ``parse_assessment``: an engine piece must be a card or relic held there."""
+    E = OutputError
+    if value is None:
+        raise E("the reply carried no plan_update")
+    data = _obj(value, "/plan_update", PLAN_UPDATE_KEYS, err=E)
+    _str(data["summary"], "/plan_update/summary", nullable=False, nonempty=True, err=E)
+    _standing_plan(data["standing_plan"], facts, E, engine)
+    _str(data["change_note"], "/plan_update/change_note", nullable=False, nonempty=True, err=E)
+    try:
+        return json.loads(json.dumps(data, allow_nan=False))
+    except (TypeError, ValueError) as e:
+        raise E(f"plan_update is not plain JSON: {e}") from None
 
 
 # ---------------------------------------------------------------------------

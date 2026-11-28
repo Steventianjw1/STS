@@ -17,12 +17,13 @@ from __future__ import annotations
 import json
 
 from ..game import builds
+from ..strategic import prompts as planner_prompts
 from ..strategic.characters import strategies, strategy_for
-from .models import DecisionFrame, route_plan_mode
+from .models import DecisionFrame, plan_update_due, route_plan_mode
 
 # One version per game build (``game.builds``): a build's prompt carries its characters' guidance, so the
 # version that names the text is the build's own. ``DECISION_PROMPT_VERSION`` is the one of the build in use.
-DECISION_PROMPT_VERSIONS = {"v0.107.1": "decision-prompt-37", "v0.111.0": "decision-prompt-47"}
+DECISION_PROMPT_VERSIONS = {"v0.107.1": "decision-prompt-38", "v0.111.0": "decision-prompt-48"}
 
 
 def decision_prompt_version(build=None) -> str:
@@ -630,11 +631,16 @@ def prompt_modules(frame: DecisionFrame, *, tools: bool = False) -> list[str]:
             body = (*body, "elite_stance_act1" if act == 1 else "elite_stance_later")
         if act in _STANCE_BY_BUILD.get(builds.active().key, {}):
             body = (*body, _STANCE_BY_BUILD[builds.active().key][act])
-    names = ["core", *body, "contract"]
+    # A reply that also rewrites the run's plan: the planner's rules for it come last in the body, after
+    # everything this screen shares with a reply that does not, so both start with the same cached prefix.
+    plans = plan_update_due(frame)
+    names = ["core", *body, *(("plan_update",) if plans else ()), "contract"]
     if kind in _CONTRACT_BY_KIND and not screen.get("during_combat"):
         names.append(_CONTRACT_BY_KIND[kind])
     if plans_route:
         names.append("contract_ancient_route")
+    if plans:
+        names.append("contract_plan_update")
     if tools:
         names.append("contract_tools")
     return names
@@ -643,6 +649,12 @@ def prompt_modules(frame: DecisionFrame, *, tools: bool = False) -> list[str]:
 def system_instruction(frame: DecisionFrame, *, tools: bool = False) -> tuple[str, list[str]]:
     """(system prompt, module names) for one frame."""
     names, modules = prompt_modules(frame, tools=tools), _modules()
+    if "plan_update" in names:      # the planner's own text for this character and pilot, never a second copy
+        pilot = (frame.screen or {}).get("combat_pilot")
+        modules["plan_update"] = planner_prompts.plan_update_rules(
+            character=(frame.facts.get("run") or {}).get("character"), combat_delegated=bool(pilot),
+            potions_held=pilot == OWN_PILOT)
+        modules["contract_plan_update"] = planner_prompts.plan_update_contract()
     return f"[{decision_prompt_version()}]\n" + "\n\n".join(modules[n] for n in names), names
 
 

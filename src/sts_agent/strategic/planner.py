@@ -15,7 +15,7 @@ from typing import Any, Mapping, Protocol
 from ..llm.progress import ModelProgress
 from .models import (
     FAILED, INVALID_INPUT, UNCHANGED, UPDATED, InputError, OutputError,
-    PlannerResult, StrategicAssessment, StrategicSnapshot, parse_assessment,
+    PlannerResult, StrategicAssessment, StrategicSnapshot, parse_assessment, parse_plan_update,
 )
 from .prompts import build_user_message, plan_engine, prompt_version_for, system_instruction
 
@@ -67,7 +67,45 @@ class StrategicPlanner:
                 snapshot = StrategicSnapshot(**dict(snapshot))
             except (InputError, TypeError) as e:
                 return self._invalid(f"invalid snapshot: {e}")
+        admitted = self._admit(snapshot)
+        if isinstance(admitted, PlannerResult):
+            return admitted
+        character, version = admitted
 
+        reason = self._refresh_reason(snapshot, force)
+        if reason is None:
+            return self._result(UNCHANGED, snapshot, model_called=False,
+                                diagnostic=None if self._assessed.snapshot_id == snapshot.snapshot_id else
+                                f"facts unchanged; reusing assessment of revision {self._assessment.input_revision}")
+        return self._call_model(snapshot, reason, character, version)
+
+    def adopt(self, snapshot: StrategicSnapshot, plan_update: Any) -> PlannerResult:
+        """Take the plan a decision reply carried next to its choice, as the assessment of ``snapshot``.
+
+        No model is called here: the map decision already wrote the plan in the call that chose the room.
+        The stored assessment then holds the summary, the standing plan and the change note. A missing or
+        invalid plan fails like a rejected planner reply and leaves the previous assessment in place."""
+        admitted = self._admit(snapshot)
+        if isinstance(admitted, PlannerResult):
+            return admitted
+        _, version = admitted
+        self.last_attempts = []
+        try:
+            content = parse_plan_update(plan_update, snapshot.facts, engine=plan_engine())
+        except OutputError as e:
+            diag = f"plan update from the map decision rejected: {e}"
+            self._log(snapshot, version, None, None, FAILED, diag)
+            return self._result(FAILED, snapshot, model_called=False, diagnostic=diag)
+        self._assessment = StrategicAssessment(
+            run_id=snapshot.run_id, input_revision=snapshot.revision, snapshot_id=snapshot.snapshot_id,
+            facts_hash=snapshot.facts_hash, data_source=snapshot.data_source, live_validated=snapshot.live_validated,
+            prompt_version=version, content=content)
+        self._assessed = snapshot
+        self._log(snapshot, version, None, json.dumps(content, ensure_ascii=False), UPDATED, "written by the map decision")
+        return self._result(UPDATED, snapshot, model_called=False, diagnostic="written by the map decision")
+
+    def _admit(self, snapshot: StrategicSnapshot) -> PlannerResult | tuple:
+        """Bind a snapshot to this run's sequence: (character, prompt version), or the result that refuses it."""
         if snapshot.run_id != self._run_id:
             # New run: forget everything first, so a failed first call cannot
             # leave the previous run's strategy around.
@@ -87,13 +125,7 @@ class StrategicPlanner:
             self._assessment = self._assessed = None
         self._revisions[snapshot.revision] = snapshot.snapshot_id
         self._latest_checked = snapshot
-
-        reason = self._refresh_reason(snapshot, force)
-        if reason is None:
-            return self._result(UNCHANGED, snapshot, model_called=False,
-                                diagnostic=None if self._assessed.snapshot_id == snapshot.snapshot_id else
-                                f"facts unchanged; reusing assessment of revision {self._assessment.input_revision}")
-        return self._call_model(snapshot, reason, character, version)
+        return character, version
 
     def _refresh_reason(self, snap: StrategicSnapshot, force: bool) -> str | None:
         if self._assessment is None:
