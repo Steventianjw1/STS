@@ -34,6 +34,12 @@ from ..game.characters import character_key
 FRONT = ("damage", "block")
 SCALING = ("damage_scaling", "block_scaling")
 ROLES = FRONT + SCALING
+# What each starter deck holds of the two front-line roles, by the rules of ``card_roles`` (read from untouched
+# decks at the first floor of live runs). A starter attack or Block card the deck no longer holds, removed or
+# transformed, is taken off that role's added cards before the role is rated.
+STARTER_FRONT = {"IRONCLAD": {"damage": 6, "block": 4}, "SILENT": {"damage": 6, "block": 6},
+                 "DEFECT": {"damage": 5, "block": 4}, "REGENT": {"damage": 5, "block": 4},
+                 "NECROBINDER": {"damage": 5, "block": 5}}
 MAX_NAMES = 10              # card names listed per role
 
 EARLY, BUILD, LATE = "early_damage", "act1_build", "late_purity"
@@ -425,7 +431,9 @@ RULES = {
                      "keeps or multiplies Block, Summons, grants Intangible or weakens what enemies hit with",
     "front_line_status": "damage and block: over_supplied when a role holds at least front_min added cards and at "
                          "least front_lead more than the other; the other is then short; missing when it holds "
-                         "none; otherwise balanced",
+                         "none; otherwise balanced. A starter attack or Block card the deck no longer holds "
+                         "(starter_removed) is taken off that role's added cards first: an added card that only "
+                         "replaces a removed starter card is not counted toward over-supply",
     "scaling_status": "missing with no source, covered with at least one, full at scaling_full or more",
     "limits": "counts cards, not strength: relics, upgrades and card quality are not weighed",
 }
@@ -597,14 +605,18 @@ def _limits(plan: DeckPlan, act=None) -> dict:
             **({"scaling_min": dict(plan.scaling_min)} if plan.scaling_min else {})}
 
 
-def _statuses(counts, limits) -> dict:
+def _statuses(counts, limits, removed=None) -> dict:
+    """Each role's status. ``removed``: the starter's cards of a front-line role the deck no longer holds; they
+    are taken off that role's added cards, so a deck that lost three Strikes and added four attacks is rated as
+    holding one. A role is missing only when no card of it was added at all."""
     out = {}
     caps, never, least = limits.get("caps") or {}, limits.get("never_over") or (), limits.get("scaling_min") or {}
+    net = {role: max(0, counts[role] - (removed or {}).get(role, 0)) for role in FRONT}
     for role, other in (FRONT, FRONT[::-1]):
-        mine, theirs = counts[role], counts[other]
+        mine, theirs = net[role], net[other]
         ahead = mine >= limits["front_min"] and mine - theirs >= limits["front_lead"] and role not in never
         out[role] = ("over_supplied" if ahead or (role in caps and mine >= caps[role]) else
-                     "missing" if mine == 0 else
+                     "missing" if counts[role] == 0 else
                      "short" if theirs >= limits["front_min"] and theirs - mine >= limits["front_lead"] else "balanced")
     for role in SCALING:
         out[role] = ("missing" if counts[role] == 0 else "short" if counts[role] < least.get(role, 1) else
@@ -689,7 +701,9 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None) -> dic
             names[role].append(label)
     act = act if type(act) is int else None
     limits = _limits(plan, act)
-    status = _statuses(counts, limits)
+    held = STARTER_FRONT.get(character_key(character)) or {}     # an unknown character: nothing is taken off
+    removed = {role: max(0, held.get(role, 0) - starter[role]) for role in FRONT}
+    status = _statuses(counts, limits, removed)
     tracks = {name: _TRACKS[name](plan, size, marks, {k: sorted(v)[:MAX_NAMES] for k, v in mark_names.items()}, act)
               for name in plan.tracks}
     stage = phase(act, added, plan)
@@ -703,7 +717,8 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None) -> dic
                  "not a strength score.",
         "character": character_key(character), "plan": plan.note,
         "phase": stage, "phase_rule": rule, **({"neutral_cards": neutral} if neutral else {}), "priority": _priority(stage, status, plan, tracks),
-        "deck_size": size, "curses_and_statuses": dead, "starter_cards": starter, "cards_added": added,
+        "deck_size": size, "curses_and_statuses": dead, "starter_cards": starter, "starter_removed": removed,
+        "cards_added": added,
         "added": {role: {"count": counts[role], "cards": sorted(names[role])[:MAX_NAMES]} for role in counts},
         "status": status,
         "tracks": tracks,
@@ -768,7 +783,7 @@ def offer_effects(state, offers) -> list:
     for action_id, card in offers:
         roles = card_roles(card)
         after = {role: counts[role] + (role in roles) for role in ROLES}
-        after_status = _statuses(after, limits)
+        after_status = _statuses(after, limits, state.get("starter_removed"))
         over = [r for r in roles if not (early and r in priority)
                 and (after_status[r] == "over_supplied" if r in FRONT else counts[r] >= limits["scaling_full"])]
         fills = [r for r in roles if (early and r in priority) or state["status"][r] in NEEDS]
@@ -797,6 +812,12 @@ def _track_text(name, row) -> str:
     return f"{label} {row['count']}{target}: {row['status'].replace('_', ' ')}"
 
 
+def _removed_text(removed) -> str:
+    gone = [f"{n} starter {'attack' if role == 'damage' else 'Block card'}{'s' if n > 1 else ''}"
+            for role, n in (removed or {}).items() if n]
+    return f" ({' and '.join(gone)} gone, taken off the added count of that role before it is rated)" if gone else ""
+
+
 def summary_text(state) -> str:
     """One compact paragraph for a bounded text field: every role's count, cards and status."""
     if not state:
@@ -819,7 +840,7 @@ def summary_text(state) -> str:
             f"{state['lighter_side'] or 'neither'}. Cards added beyond the starter, by rules over their text (a "
             f"card can hold two roles; relics and card quality are not weighed): {'; '.join(parts)}. Other added "
             f"cards (draw, energy, debuffs): {other['count']}. Starter cards still held: {start['damage']} attacks, "
-            f"{start['block']} Block cards. Deck size {state['deck_size']}, of which "
+            f"{start['block']} Block cards{_removed_text(state.get('starter_removed'))}. Deck size {state['deck_size']}, of which "
             f"{state['curses_and_statuses']} curses or statuses. Status rules: damage and Block are over-supplied "
             f"at {limits['front_min']} or more added cards and {limits['front_lead']} or more ahead of the other; a "
             f"scaling role is covered by one lasting source and full at {limits['scaling_full']}."
