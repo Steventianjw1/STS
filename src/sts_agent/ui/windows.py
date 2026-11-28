@@ -193,12 +193,15 @@ def _frame(hwnd) -> tuple[int, int, int, int] | None:
     return None if failed else (r.left, r.top, r.right - r.left, r.bottom - r.top)
 
 
-def game_window():
-    """Handle of the running game's main window, or None."""
+def game_window(skip=None):
+    """Handle of the running game's main window, or None. ``skip(executable path)`` leaves a game out:
+    the interface passes one that is true for the player's own game, which it never touches."""
     best, area = None, 0
     for win in _windows():
         name = _exe_name(win["pid"])
         if not name.startswith(GAME_EXE_PREFIX) or "console" in name:
+            continue
+        if skip is not None and skip(_exe_path(win["pid"])):
             continue
         _, _, w, h = _rect(win["hwnd"])
         if w * h > area:

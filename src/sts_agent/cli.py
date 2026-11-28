@@ -330,6 +330,18 @@ def _doctor_game_dir(gd: Path, line) -> None:
             line("info", f"{name}: {f.read_text(encoding='utf-8', errors='replace')[:300].strip()}")
 
 
+# -- own game ------------------------------------------------------------------
+def cmd_own_game(args) -> int:
+    """Start the player's own game beside the agent's (Steam will not, while the agent's copy is open)."""
+    try:
+        cfg, _ = load_config(args.config)
+        game_pin.launch_own(cfg.game_dir)
+        return 0
+    except (game_pin.GamePinError, OSError, ValueError) as e:
+        print(f"own game: {e}", file=sys.stderr)
+        return 2
+
+
 # -- observe -------------------------------------------------------------------
 def cmd_observe(args) -> int:
     cfg, _, client = _build(args)
@@ -753,6 +765,11 @@ def main(argv=None) -> int:
     s.add_argument("--max-actions", type=int)
     s.add_argument("--max-no-progress-s", type=float)
     s.set_defaults(fn=cmd_start_run)
+
+    g = sub.add_parser("own-game", help="start your own installed game beside the agent's; Steam refuses to while the "
+                                        "agent's copy is open")
+    g.add_argument("--config", default=argparse.SUPPRESS)
+    g.set_defaults(fn=cmd_own_game)
 
     u = sub.add_parser("ui", help="open the interface: one window with the game, control bar, combat log, map plan, "
                                   "status, thinking")

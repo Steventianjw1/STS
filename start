@@ -12,6 +12,9 @@ command=ui
 if [[ "${1:-}" == "run" ]]; then
     command=start-run
     shift
+elif [[ "${1:-}" == "game" ]]; then     # your own installed game, beside the agent's (sts-agent own-game)
+    command=own-game
+    shift
 fi
 for python in .venv/bin/python .venv/Scripts/python.exe .venv/python.exe; do
     if [[ -x "$python" ]]; then

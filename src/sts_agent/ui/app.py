@@ -138,7 +138,7 @@ class UiApp:
     def _boot_frame(self):
         """Open the single window; adopt a game that is already open, else start the game inside it."""
         try:
-            hwnd = windows.game_window()
+            hwnd = self._game_window()
             if hwnd and self._other_build(hwnd):
                 hwnd = None   # never taken into the window: the mod does not load on it (see _replace_other_build)
             self._open_frame((windows.window_pid(hwnd), hwnd) if hwnd else None)
@@ -208,7 +208,7 @@ class UiApp:
             self._outside_since = None
             self.hub.set_health("game", "ok", "inside the STS Agent window")
             return
-        outside = windows.game_window()
+        outside = self._game_window()
         if not outside:
             self._outside_since = None
             self.hub.set_health("game", "down", "Starting the game…" if self._booting else "The game is not running")
@@ -262,7 +262,7 @@ class UiApp:
     def _place_game(self) -> tuple[bool, str]:
         if self.layout is None:
             return False, "window placement needs Windows"
-        hwnd = windows.game_window()
+        hwnd = self._game_window()
         if not hwnd:
             self.hub.set_health("game", "down", "the game is not running")
             return False, "the game is not running"
@@ -282,6 +282,15 @@ class UiApp:
             windows.place(windows.find_window(marker), self.layout[name])
         return ok, message
 
+    @staticmethod
+    def _game_window():
+        """The window of the game the agent drives. The player's own game, open beside it, is passed over:
+        it is never taken into the window, placed or closed."""
+        def players_own(exe):
+            folder = game_pin.install_of(exe) if exe else None
+            return folder is not None and game_pin.is_bystander(folder)
+        return windows.game_window(skip=players_own)
+
     def _other_build(self, hwnd):
         """(install folder, build) when the game showing ``hwnd`` is not the pinned build, else None."""
         exe = windows.window_exe(hwnd)
@@ -290,11 +299,14 @@ class UiApp:
         return None if folder is None or game_pin.is_pinned(build) else (folder, build or "an unreadable build")
 
     def _replace_other_build(self, wait_s: float = 45.0):
-        """Close an open game that is not the pinned build, so the saved copy can start in its place.
+        """Close an open game that is not the pinned build but holds the mod, so the saved copy can start in
+        its place.
 
         Steam starts whatever it last updated to, and the mod does not load there: left open, that game
-        blocks every start. Closing its window is the game's own quit, so it saves as it always does."""
-        hwnd = windows.game_window()
+        blocks every start. Closing its window is the game's own quit, so it saves as it always does. A game
+        of another build without the mod is the player's own (``game_pin.is_bystander``): it is not found
+        here and stays open."""
+        hwnd = self._game_window()
         other = self._other_build(hwnd) if hwnd else None
         if other is None:
             return
@@ -415,7 +427,7 @@ class UiApp:
         if self.layout is None:
             self.hub.set_health("game", "unknown", "window placement needs Windows")
             return
-        hwnd = windows.game_window()
+        hwnd = self._game_window()
         if not hwnd:
             self._placed = None
             self.hub.set_health("game", "down", "the game is not running")

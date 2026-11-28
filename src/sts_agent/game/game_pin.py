@@ -122,9 +122,20 @@ def running_games() -> list[tuple[Path, Path | None]]:
     return [(folder, _pick_exe(sorted(set(exes)))) for folder, exes in folders.items()]
 
 
+def is_bystander(folder) -> bool:
+    """A game install the agent has nothing to do with: another build that does not hold the mod.
+
+    That is the player's own game (Steam's install, played without the agent's mod). It cannot be the game the
+    mod answers from, and without a mod it keeps its saves apart from the pinned copy's, so it may run beside
+    the agent's game and is left alone. Another build that does hold the mod is still refused: it could take the
+    mod's port, and a game that finds a mod shares the pinned copy's saves."""
+    return folder is not None and not is_pinned(read_build(folder)) and mod_files(folder)[0] is None
+
+
 def verify_running() -> list[tuple[Path, Path | None]]:
-    """Running games, after refusing any that is not the pinned build."""
-    games = running_games()
+    """Running games the agent may act on, after refusing any that is not the pinned build but holds the mod.
+    The player's own game (``is_bystander``) is not listed and not refused."""
+    games = [(folder, exe) for folder, exe in running_games() if not is_bystander(folder)]
     for folder, _ in games:
         build = read_build(folder)
         if not is_pinned(build):
@@ -271,6 +282,38 @@ def launch(copy: Path, log=print, args=()) -> None:
     subprocess.Popen([str(exe), *args], cwd=str(exe.parent), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, env={**os.environ, "SteamAppId": STEAM_APP_ID,
                                                      "SteamGameId": STEAM_APP_ID}, **detach)
+
+
+def launch_own(game_dir=None, log=print) -> Path:
+    """Start the player's own game beside the agent's, and say which folder it runs from.
+
+    Steam refuses to start the game while the agent's copy is open, because both run under one Steam app. An
+    installed game of another build that holds no mod (``is_bystander``) is therefore started directly, as the
+    saved copy is. It keeps its own saves, and the agent leaves it alone."""
+    installs = installed_dirs(game_dir)
+    own = next((d for d in installs if is_bystander(d)), None)
+    if own is None:
+        modded = next((d for d in installs if not is_pinned(read_build(d))), None)
+        if modded is not None:
+            raise GamePinError(
+                f"the game at {modded} holds the {MOD_NAME} mod, so it would share the agent's saves and is closed "
+                f"when a run starts. Take {MOD_NAME}.dll, .json and .conf out of {modded / 'mods'} first.")
+        raise GamePinError(f"no installed game other than the agent's {_pinned()} was found"
+                           + (f" (looked at {', '.join(map(str, installs))})" if installs else ""))
+    if any(folder.resolve() == own.resolve() for folder, _ in running_games()):
+        log(f"own game: {read_build(own) or 'the game'} at {own} is already running")
+        return own
+    exe = _pick_exe(sorted(own.glob("*.exe")) if sys.platform == "win32" else
+                    sorted(p for p in own.iterdir() if p.is_file() and os.access(p, os.X_OK) and p.suffix in ("", ".x86_64", ".sh")))
+    if exe is None:
+        raise GamePinError(f"cannot tell which file starts the game in {own}")
+    log(f"own game: starting {read_build(own) or 'the game'} from {exe}; its saves are its own")
+    detach = ({"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+              if sys.platform == "win32" else {"start_new_session": True})
+    subprocess.Popen([str(exe)], cwd=str(own), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, env={**os.environ, "SteamAppId": STEAM_APP_ID,
+                                                     "SteamGameId": STEAM_APP_ID}, **detach)
+    return own
 
 
 def _reachable(client) -> bool:

@@ -4,10 +4,15 @@ pushd "%~dp0" || exit /b 1
 set "PYTHONPATH=%CD%\src;%PYTHONPATH%"
 set "PYTHON_ARGS="
 rem Opens the interface. "start run ..." (sts-agent start-run) opens it too and begins a new run in it;
-rem "start run --console ..." plays without the interface.
+rem "start run --console ..." plays without the interface. "start game" starts your own installed game
+rem beside the agent's (sts-agent own-game): Steam refuses to while the agent's copy is open.
 set "AGENT_COMMAND=ui"
 if /i "%~1"=="run" (
     set "AGENT_COMMAND=start-run"
+    shift
+)
+if /i "%~1"=="game" (
+    set "AGENT_COMMAND=own-game"
     shift
 )
 set "AGENT_ARGS="
