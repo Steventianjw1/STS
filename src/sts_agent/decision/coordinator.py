@@ -157,7 +157,7 @@ _DECK_CHOICE_KINDS = ("card_reward", "shop", "event", "card_select")
 
 class RunCoordinator:
     def __init__(self, client, policy: LLMDecisionPolicy, *, planner=None, recorder=None, expert_stats=None, autobattle=None,
-                 own_pilot: bool = False, offer_handoff: bool = False, limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
+                 own_pilot: bool = False, offer_handoff: bool = False, act_boss_potion_hp: int = 0, limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
                  facts_source: str = "observed", objective: str, what_if_tools: bool = True,
                  reward_routine: bool = True, plan_with_decision: bool = False,
                  state_path=None, pilot_potion_context=None, clock: Callable[[], float] = time.monotonic,
@@ -175,6 +175,7 @@ class RunCoordinator:
         self._ab_solver = getattr(autobattle, "engine", None) == "combat_solver"
         # The fights' player keeps potions for the fights that need them: the agent's pilot inside Mentor, or CombatSolver.
         self.own_pilot = own_pilot or self._ab_solver
+        self.act_boss_potion_hp = act_boss_potion_hp   # CombatSolver's potion price at an act 1/2 boss; 0 = its own
         self.pilot_potion_context = pilot_potion_context
         self.offer_handoff = offer_handoff and autobattle is not None and getattr(autobattle, "holds_offers", True)
         self._offer_hold: bool | None = None         # Mentor's answer to the last hold request (None: not asked)
@@ -341,7 +342,7 @@ class RunCoordinator:
         """CombatSolver only: tell it this fight's potion prices before it is switched on (``pilot.solver``)."""
         combat = self.combat
         policy = combat_solver.fight_policy(combat.encounter_type if combat else None, combat.act if combat else None,
-                                            (view.facts or {}).get("potions"))
+                                            (view.facts or {}).get("potions"), self.act_boss_potion_hp)
         try:
             self.autobattle.configure(policy)
         except GameClientError as exc:
@@ -362,7 +363,8 @@ class RunCoordinator:
         if view.in_combat:
             self._track_encounter(view)
         if self._ab_solver:
-            self._send_fight_policy(view)
+            if self.act_boss_potion_hp > 0:     # otherwise the session's policy holds for every fight
+                self._send_fight_policy(view)
             return self._play_autobattle(view)
         if self.pilot_potion_context is None or self.combat is None:
             return self._play_autobattle(view)

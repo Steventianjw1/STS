@@ -98,7 +98,8 @@ class AutobattleConfig:
                                            # CombatSolver on v0.114, Spire Mentor on the older builds (game.builds)
     # CombatSolver builds:
     solve_seconds: int = 30                # the longest CombatSolver searches one decision (its own default; 1-600)
-    rust_kernel: bool = True               # its native search kernel, checked move by move against its C# one
+    rust_kernel: bool = False              # its native search kernel (Windows), faster; off as in its unattended mode
+    act_boss_potion_hp: int = 0            # >0: ordinary potions cost this much HP at an act 1/2 boss; 0 = its own prices
     # Spire Mentor builds:
     offer_handoff: bool = True             # Mentor holds in-fight card offers; the LLM decides the ones an enemy
                                            # opens, Mentor's own pick answers the rest
