@@ -29,6 +29,9 @@ def git(out: Path, *args: str) -> str:
 def main(out: Path, build=None) -> None:
     release = builds.get(build)
     COMMIT = release.mentor_commit
+    if not COMMIT:
+        raise SystemExit(f"Game build {release.key} is fought by CombatSolver, not Spire Mentor: there is no advisor source "
+                         f"to fetch for it. Name a Spire Mentor build with --build (v0.111.0, v0.107.1).")
     if out.exists():
         if not (out / ".git").is_dir():
             raise SystemExit(f"{out} exists and is not a checkout this script made; nothing changed.")
