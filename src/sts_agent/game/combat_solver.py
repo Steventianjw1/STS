@@ -1,45 +1,43 @@
 """CombatSolver as the combat player: what the agent tells it, and whether the game copy can fight with it.
 
-On a build whose fights CombatSolver plays (``game.builds``: ``combat = "combat_solver"``) the agent does not
-search a fight itself. CombatSolver reads the exact combat state from the game, the random streams included,
+The agent does not search a fight itself. CombatSolver (Torch1230/CombatSolver, MIT), in the release that
+supports the game build in use (``game.builds``), reads the exact combat state from the game, the random streams included,
 searches the whole fight and plays its route. What the agent adds is a policy, in CombatSolver's own settings
 (the names of its ``combat_solver_settings.json``), sent through the Autobattle bridge:
 
 * ``session_policy``: how CombatSolver behaves while the agent runs the game. It plays only the fights the
   agent switches on, never hands a turn back to a person, sends nothing to its online statistics, and prices
-  potions the way the pilot's benches priced them.
+  potions at its own prices.
 * ``fight_policy``: what changes for one fight, sent before that fight is switched on.
 
-Nothing here was measured in a running game. What was measured is CombatSolver's Rust kernel playing its own
-plans, beside Spire Mentor's search and the pilot on Mentor's simulator, from the same 80 Ironclad A10 fight
-starts (acts 1 and 2, three seeds each; two simulators, so the draws differ):
+What was measured, offline and before this agent played a fight with it, is CombatSolver 1.0.6's Rust kernel
+(game v0.114 rules) playing its own plans, beside the search of the mod the agent used before (Spire Mentor) and
+the agent's former own pilot on that mod's simulator, from the same 80 Ironclad A10 fight starts (acts 1 and 2,
+three seeds each; two simulators, so the draws differ). The release for v0.113.1 (1.0.2) has no Rust kernel,
+searches a decision for at most 15 seconds and lacks the kernel fixes of 1.0.3 to 1.0.6; it was not measured:
 
-* Fights won 92.5% against Mentor's 89.2% and the pilot's 88.3%, with 5.5 and 7.8 more HP at the end and 0.20
-  potions drunk a fight against 0.68 and 0.35. Against Mentor's simulator on v0.113 rules the wins were level
+* Fights won 92.5% against that mod's 89.2% and the pilot's 88.3%, with 5.5 and 7.8 more HP at the end and 0.20
+  potions drunk a fight against 0.68 and 0.35. Against that simulator on v0.113 rules the wins were level
   and the HP and potions were not.
 * All of that is the foresight: the same search without the fight's random streams lost to both.
 * Held potions were worth 2.8 HP and 2.9 points of wins a fight to it for 0.20 drunk, about 14 HP a potion.
 
 Potions. CombatSolver ranks routes by survival, then victory, then HP kept minus what the potions it drank
 were worth, so a potion is drunk when the fight is lost without it, or when it saves more HP than its price.
-That is the pilot's rule (a potion is kept while the fight is not in doubt, ``search._hold``) with the doubt
-read off an exact search instead of a share of playouts. Its prices are 9, 14 or 18 HP by potion. The pilot's
-were lower in hallways (about 4 HP on v0.111, ``decision.prompts``), but a potion this solver keeps buys about
-14 HP when it is drunk, so its own prices stand. What the agent sets:
+Its prices are 9, 14 or 18 HP by potion, and a potion it keeps buys about 14 HP when it is drunk, so its own
+prices stand. What the agent sets:
 
 * ``predictPotionReward``: CombatSolver reads whether this fight will drop a potion and, with a full belt,
-  counts the drop against the price of the slot it frees. The pilot let one potion go when the drop chance
-  it counted passed 80% (``search.REPLACEMENT_DROP_PCT``); this is that rule with the roll known. Not measured.
-* Act bosses: both CombatSolver and the pilot count HP kept at an act 1 or 2 boss at a fifth, because the
-  game heals 80% of the missing HP afterwards (``profiles.HEALED_BOSS_HP_CARRY``). The pilot let potions go
-  freely there. CombatSolver keeps nearly all of them (0.13 drunk a boss fight), and pricing them lower did
+  counts the drop against the price of the slot it frees. Not measured.
+* Act bosses: CombatSolver counts HP kept at an act 1 or 2 boss at a fifth, because the game heals 80% of
+  the missing HP afterwards. It keeps nearly all of its potions there (0.13 drunk a boss fight), and pricing them lower did
   not win it a fight: over 23 boss starts it won 79.7% at its own prices and at 2 and 1 HP, and 78.3% at 4 HP,
   while drinking 0.19 to 0.41 potions for 2 to 3 more HP that the game mostly heals anyway. So nothing is
   repriced unless ``[autobattle] act_boss_potion_hp`` says so; ``fight_policy`` is that setting.
 * The run's last boss: nothing follows it and CombatSolver prices potions at nothing there by itself.
 
-The Rust kernel is off unless ``[autobattle] rust_kernel`` turns it on, as in CombatSolver's own unattended
-mode. It is what was measured, and in the mod its plans are replayed on the C# kernel before they are played,
+The Rust kernel (releases from 1.0.4, so not on v0.113.1) is off unless ``[autobattle] rust_kernel`` turns it
+on, as in CombatSolver's own unattended mode. It is what was measured, and in the mod its plans are replayed on the C# kernel before they are played,
 but one solve in about 2,000 of the foresight-free run above allocated without bound, which inside the game is
 a crash with nobody there to restart it.
 """
@@ -47,8 +45,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..game import builds
-from ..game.game_pin import frozen_copy
+from . import builds
+from .game_pin import frozen_copy
 
 MOD_ID = "CombatSolver"
 SETTINGS_FILE = "combat_solver_settings.json"   # CombatSolver's own, in the game's user folder; the agent never writes it
@@ -66,15 +64,11 @@ OWN_RULE_POTIONS = frozenset({"AMBERGRIS", "BLOOD_POTION", "FRUIT_JUICE", "REGEN
 ACT_BOSSES_HEALED = (1, 2)      # the acts whose boss the game heals after
 
 
-def plays(build=None) -> bool:
-    """Whether CombatSolver plays the delegated fights of ``build`` (the build in use when None)."""
-    return builds.get(build).combat == "combat_solver"
-
-
 def session_policy(cfg) -> dict:
-    """The settings CombatSolver runs with for as long as the agent has the game."""
-    ab = cfg.autobattle
-    return {
+    """The settings CombatSolver runs with for as long as the agent has the game, by the names of the build's
+    release: a search no longer than that release accepts, and its native kernel only where it has one."""
+    ab, build = cfg.autobattle, builds.active()
+    policy = {
         "solverDisabled": False,
         # The solver searches only a fight the agent has switched on, with that fight's policy in place.
         "automaticCalculationEnabled": False,
@@ -97,9 +91,11 @@ def session_policy(cfg) -> dict:
         # HP at an act 1 or 2 boss counts at a fifth, and nothing is saved at the run's last boss.
         "actTransitionBossHpStrategy": "ProgressionFirst",
         "finalBossHpStrategy": "ProgressionFirst",
-        "maxCombatSolveSeconds": max(1, min(600, int(ab.solve_seconds))),
-        "useRustCombatKernel": bool(ab.rust_kernel),
+        "maxCombatSolveSeconds": max(1, min(build.solver_max_seconds, int(ab.solve_seconds))),
     }
+    if build.solver_rust_kernel:
+        policy["useRustCombatKernel"] = bool(ab.rust_kernel)
+    return policy
 
 
 def is_act_boss(encounter_type, act) -> bool:

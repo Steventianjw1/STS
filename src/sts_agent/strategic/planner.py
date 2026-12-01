@@ -27,7 +27,6 @@ class TextModel(Protocol):
 class StrategicPlanner:
     def __init__(self, model: TextModel, *, transcript_path: str | Path | None = None,
                  progress: ModelProgress | None = None, combat_delegated: bool = False,
-                 potions_held: bool = False,
                  reasoning_effort: str | None = None):
         """``transcript_path``: optional local JSONL log of model calls. Keep it
         under the Git-ignored ``traces/`` directory. ``reasoning_effort`` replaces the
@@ -39,7 +38,6 @@ class StrategicPlanner:
         self._transcript = Path(transcript_path) if transcript_path else None
         self.progress = progress or ModelProgress()
         self._combat_delegated = combat_delegated
-        self._potions_held = potions_held
         self.reset()
 
     # -- state -----------------------------------------------------------------
@@ -141,8 +139,7 @@ class StrategicPlanner:
         return None
 
     def _call_model(self, snap: StrategicSnapshot, reason: str, character: str | None, version: str) -> PlannerResult:
-        system = system_instruction(character=character, combat_delegated=self._combat_delegated,
-                                    potions_held=self._potions_held)
+        system = system_instruction(character=character, combat_delegated=self._combat_delegated)
         self.last_attempts = []
         correction = None
         for attempt in (1, 2):

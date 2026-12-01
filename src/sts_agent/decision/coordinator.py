@@ -29,19 +29,17 @@ from typing import Callable
 from ..evidence import (boss_demands, budget, card_strength, conversions, deck_balance, engine_access,
                         enemy_patterns, expert_grades)
 from ..evidence.potion_odds import drop_state
-from ..game import builds
+from ..game import builds, combat_solver
 from ..game.client import AmbiguousActionError, GameClientError, GameUnavailable, HttpError
 from ..config import Limits
 from ..session.hooks import SessionHooks
 from ..evidence.route_paths import enumerate_routes, map_type
 from ..evidence.route_risk import agent_loss_scale, node_class
-from ..pilot import solver as combat_solver
-from ..pilot.potion_context import publish as publish_potion_context
 from ..strategic import StrategicSnapshot
 from .fight_tally import FightTally
 from .models import SMITH, Choice, DecisionFrame, is_rest_destination, names_card
 from .policy import LLMDecisionPolicy, model_identity
-from .prompts import MENTOR_PILOT, OWN_PILOT, SOLVER_PILOT
+from .prompts import SOLVER_PILOT
 from .screens import CAPABILITIES, MOD_REVISION, ScreenView, automatic_action, build_view
 from .whatif import WhatIfTools
 
@@ -85,10 +83,10 @@ STATE_VERSION = 1
 
 # Builds whose decision prompts describe the uncovered losing condition, where a card the balance would withhold
 # stays offered because it answers an act-boss demand the deck has nothing for.
-_BOSS_ANSWER_BUILDS = ("v0.111.0",)
+_BOSS_ANSWER_BUILDS = ("v0.113.1",)
 _BOSS_ANSWER_TEXT = {"aoe": "an attack that hits ALL enemies", "multi_hit": "an attack that hits several times"}
 # Builds whose prompts explain deck_conversions and engine_access (``evidence.conversions``, ``evidence.engine_access``).
-_CONVERSION_BUILDS = ("v0.111.0",)
+_CONVERSION_BUILDS = ("v0.113.1",)
 
 
 class _Stop(Exception):
@@ -141,8 +139,6 @@ class CoordStats:
     combats_finished: int = 0
     combats_started: int = 0
     autobattle_combats: int = 0
-    offer_handoffs: int = 0       # in-fight offers Mentor held that this agent's model decided
-    offer_ai_picks: int = 0       # held in-fight offers handed back to Mentor's own recommendation
     tool_calls: int = 0           # what-if tool requests answered
     blocked: set = field(default_factory=set)   # (view fingerprint, action_id)
 
@@ -157,10 +153,10 @@ _DECK_CHOICE_KINDS = ("card_reward", "shop", "event", "card_select")
 
 class RunCoordinator:
     def __init__(self, client, policy: LLMDecisionPolicy, *, planner=None, recorder=None, expert_stats=None, autobattle=None,
-                 own_pilot: bool = False, offer_handoff: bool = False, act_boss_potion_hp: int = 0, limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
+                 act_boss_potion_hp: int = 0, limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
                  facts_source: str = "observed", objective: str, what_if_tools: bool = True,
                  reward_routine: bool = True, plan_with_decision: bool = False,
-                 state_path=None, pilot_potion_context=None, clock: Callable[[], float] = time.monotonic,
+                 state_path=None, clock: Callable[[], float] = time.monotonic,
                  sleep: Callable[[float], None] = time.sleep,
                  log: Callable[[str], None] = print, hooks: SessionHooks | None = None):
         if scope not in ("run", "combat", "step"):
@@ -169,17 +165,10 @@ class RunCoordinator:
         self.client, self.policy, self.planner, self.rec = client, policy, planner, recorder
         self.expert_stats = expert_stats
         self.autobattle = autobattle
-        # What the bridge says of the mod behind it (``game.autobattle``); a bridge that says nothing is Mentor's.
-        self._ab_label = getattr(autobattle, "label", "Spire Mentor Autobattle")
-        self._ab_source = getattr(autobattle, "source", "spire_mentor_autobattle")
-        self._ab_solver = getattr(autobattle, "engine", None) == "combat_solver"
-        # The fights' player keeps potions for the fights that need them: the agent's pilot inside Mentor, or CombatSolver.
-        self.own_pilot = own_pilot or self._ab_solver
+        # What the bridge says of the mod behind it (``game.autobattle``): CombatSolver.
+        self._ab_label = getattr(autobattle, "label", "CombatSolver full-auto")
+        self._ab_source = getattr(autobattle, "source", "combat_solver_full_auto")
         self.act_boss_potion_hp = act_boss_potion_hp   # CombatSolver's potion price at an act 1/2 boss; 0 = its own
-        self.pilot_potion_context = pilot_potion_context
-        self.offer_handoff = offer_handoff and autobattle is not None and getattr(autobattle, "holds_offers", True)
-        self._offer_hold: bool | None = None         # Mentor's answer to the last hold request (None: not asked)
-        self._offers_answered: dict = {}             # held offer id -> clock time one answer was sent
         # Fingerprint of a card grid on which this agent's own toggle just made Confirm available.
         self._selection_complete: str | None = None
         # The card named with the decision to smith, until the fire's upgrade grid opens: card and room.
@@ -193,7 +182,6 @@ class RunCoordinator:
         self._plan_reply_failed = False              # the last such reply brought no usable plan
         self._relic_counters: dict = {}              # relic id -> last counter the game showed outside combat
         self.treasures_opened = 0                    # treasure rooms entered this run
-        self._handoff = False                        # True only while deciding a held offer
         self.whatif = WhatIfTools(self) if what_if_tools else None
         self.lim = limits or Limits()
         self.scope, self.run_id, self.run_id_source = scope, run_id, run_id_source
@@ -326,20 +314,16 @@ class RunCoordinator:
 
     @staticmethod
     def _ab_playing(status) -> bool:
-        """Whether the mod behind the bridge is playing the open fight."""
-        if "playing" in status:
-            return bool(status["playing"])
-        return bool(status.get("mode") == "Advisor" and status.get("autobattle") and status.get("autoplay"))
+        """Whether CombatSolver is playing the open fight."""
+        return bool(status.get("playing"))
 
     @staticmethod
     def _ab_armed(status) -> bool:
-        """Whether that mod is still switched on and has to be switched off between fights."""
-        if "armed" in status:
-            return bool(status["armed"])
-        return bool(status.get("mode") != "Off" or status.get("autoplay"))
+        """Whether it is still switched on and has to be switched off between fights."""
+        return bool(status.get("armed"))
 
     def _send_fight_policy(self, view):
-        """CombatSolver only: tell it this fight's potion prices before it is switched on (``pilot.solver``)."""
+        """Tell CombatSolver this fight's potion prices before it is switched on (``game.combat_solver``)."""
         combat = self.combat
         policy = combat_solver.fight_policy(combat.encounter_type if combat else None, combat.act if combat else None,
                                             (view.facts or {}).get("potions"), self.act_boss_potion_hp)
@@ -356,37 +340,20 @@ class RunCoordinator:
                                                      drop_state(self.route_outcomes)["next_fight_drop_chance_pct"]})
 
     def _delegate_autobattle(self, view):
-        """Yield the whole fight to native Autobattle; a held in-fight offer is answered once (offer_handoff)."""
+        """Yield the whole fight to CombatSolver, in-fight card choices included."""
         if self._restore_pending:
             self._restore_pending = False
             self._load_state(view)
         if view.in_combat:
             self._track_encounter(view)
-        if self._ab_solver:
-            if self.act_boss_potion_hp > 0:     # otherwise the session's policy holds for every fight
-                self._send_fight_policy(view)
-            return self._play_autobattle(view)
-        if self.pilot_potion_context is None or self.combat is None:
-            return self._play_autobattle(view)
-        combat = self.combat
-        starting_potions = combat.potions_held
-        with publish_potion_context(
-            self.pilot_potion_context, act=combat.act, floor=combat.floor,
-            drop_chance_pct=drop_state(self.route_outcomes)["next_fight_drop_chance_pct"],
-            starting_potion_count=len(starting_potions) if starting_potions is not None else None,
-        ):
-            return self._play_autobattle(view)
-
-    def _play_autobattle(self, view):
-        hold = self._request_offer_hold()
-        self._offers_answered.clear()
-        # A mod that cannot take the fight yet says so (``can_play`` false: the play phase has not opened) and is
+        if self.act_boss_potion_hp > 0:     # otherwise the session's policy holds for every fight
+            self._send_fight_policy(view)
+        # A solver that cannot take the fight yet says so (``can_play`` false: the play phase has not opened) and is
         # asked again; one that was playing and stopped is switched on again ``rearms`` times, then the session stops.
         played, rearms = self._ab_playing(self._autobattle_control("on", view)), getattr(self.autobattle, "rearms", 0)
         handed = asked = self.clock()
         idle_since = None
-        self.log(f"combat: handing the fight to {self._ab_label} (no LLM combat actions"
-                 + ("; offers an enemy opens come back to the model)" if hold else ")"))
+        self.log(f"combat: handing the fight to {self._ab_label} (no LLM combat actions)")
         if self.rec:
             self.rec.event("autobattle_started", {"source": self._ab_source, "encounter": view.encounter_key})
         self.hooks.step("autobattle", "Autobattle is playing this fight")
@@ -398,7 +365,6 @@ class RunCoordinator:
                     self.rec.event("autobattle_paused", {"encounter": view.encounter_key})
                 self._gate("autobattle", view)
                 if self._autobattle_control("status", view).get("combat_in_progress"):
-                    hold = self._request_offer_hold()
                     self._autobattle_control("on", view)
                     if self.rec:
                         self.rec.event("autobattle_resumed", {"encounter": view.encounter_key})
@@ -424,8 +390,6 @@ class RunCoordinator:
                 played, idle_since = True, None
                 if status.get("searching"):
                     self.last_progress = self.clock()   # a search the mod bounds itself is not a stalled game
-            elif not self._ab_solver:
-                raise _Stop(STOP_AUTOBATTLE_FAILED, "Mentor stopped Autobattle; no LLM combat fallback", view)
             else:
                 now = self.clock()
                 idle_since = now if idle_since is None else idle_since
@@ -440,16 +404,24 @@ class RunCoordinator:
                 # Not the player's play phase: nothing to switch on yet. Asked all the same after a while, because
                 # the solver also takes over a start-of-turn choice, which it does not report as playable.
                 waiting = status.get("can_play") is False and now - idle_since < self.lim.ready_timeout_s / 4
-                if not waiting and now - asked >= 1.0:
+                # A full second of not playing, not one poll: CombatSolver switches itself off as the last enemy
+                # falls, a moment before the game reports the fight over (seen live on v0.113.1).
+                if not waiting and now - max(asked, idle_since) >= 1.0:
+                    try:
+                        again = self.autobattle.control("on")
+                    except GameClientError as exc:
+                        # The fight can still end between the status read and this request: the bridge then has no
+                        # combat to switch on, and the status read at the top of the loop finishes the fight.
+                        if self._autobattle_control("status", view).get("combat_in_progress"):
+                            raise _Stop(STOP_AUTOBATTLE_FAILED, str(exc), view) from exc
+                        continue
                     if played:
                         rearms -= 1
-                        self.log(f"combat: CombatSolver stopped playing ({why}); switching it on again")
+                        self.log(f"combat: CombatSolver stopped playing ({why}); switched it on again")
                         if self.rec:
                             self.rec.event("autobattle_rearmed", {"source": self._ab_source, "reason": why, "left": rearms})
                     asked, idle_since = now, None
-                    played = self._ab_playing(self._autobattle_control("on", view)) or played
-            if hold and status.get("fight_offer_held") is not None:
-                self._answer_held_offer(str(status["fight_offer_held"]))
+                    played = self._ab_playing(again) or played
             self.sleep(self.lim.poll_interval_s)
             observed = self._observe_tolerant("autobattle", self.last_progress + self.lim.ready_timeout_s)
             if observed is not None:
@@ -486,96 +458,6 @@ class RunCoordinator:
             for e in alive[:2])
         return "unknown", (f"NOT CONFIRMED AS A WIN: last seen {seen}; no rewards screen followed (next: {v.kind}). "
                            "Assume any reward for winning was not received.")
-
-    def _request_offer_hold(self) -> bool:
-        """Ask Mentor to hold in-fight choose-a-card offers instead of answering them.
-
-        False leaves the fight exactly as before: Mentor answers every offer itself.
-        """
-        if not self.offer_handoff:
-            return False
-        try:
-            active, detail = self.autobattle.control("hold_offers").get("fight_offer_hold") is True, ""
-        except GameClientError as exc:
-            active, detail = False, str(exc)[:300]
-        if active != self._offer_hold:
-            self._offer_hold = active
-            self.log("combat: Mentor holds in-fight offers for this agent" if active else
-                     f"combat: in-fight offers stay with Mentor (hold unavailable{': ' + detail if detail else ''})")
-            if self.rec:
-                self.rec.event("autobattle_offer_hold", {"active": active, "detail": detail})
-        return active
-
-    def _answer_held_offer(self, offer: str):
-        """Mentor is holding one in-fight offer: answer it exactly once, then Mentor plays on.
-
-        An offer an enemy opened during its turn has no fight search in Mentor (it would score the
-        options as deck picks), so the model decides it with the fight in view. Any other held
-        offer goes back to Mentor's own recommendation, which is what it would have played.
-        Whose turn it is comes from the picker screen when it says so, otherwise from the last
-        polled combat state; an unskippable offer of only Status/Curse cards counts as enemy-opened.
-        """
-        sent = self._offers_answered.get(offer)
-        if sent is not None:
-            if self.clock() - sent >= self.lim.ready_timeout_s:
-                raise _Stop(STOP_AUTOBATTLE_FAILED, "an in-fight offer stayed open after it was answered; "
-                                                    "not answering it twice", self.last_view)
-            return
-        deadline = self.clock() + self.lim.ready_timeout_s
-        stable, prev = 0, None
-        while True:   # the screen as this agent reads it must be the settled choose-a-card picker
-            self._check_global()
-            v = self._observe_tolerant("held_offer", deadline)
-            if v is not None:
-                if v.terminal:
-                    self._raise_if_stop(v)
-                choose = (v.kind == "card_select" and v.ready and bool(v.candidates)
-                          and v.facts["screen_details"].get("screen_type") == "choose")
-                stable = stable + 1 if choose and v.fingerprint == prev else int(choose)
-                prev = v.fingerprint
-                if stable >= self.lim.settle_polls:
-                    break
-            if self.clock() >= deadline:
-                raise _Stop(STOP_AUTOBATTLE_FAILED, "Mentor is holding an in-fight offer this agent cannot read "
-                                                    f"(screen {v.kind if v else 'unreadable'})", v)
-            self.sleep(self.lim.poll_interval_s)
-        details = v.facts["screen_details"]
-        side = ((v.facts.get("combat_context") or {}).get("combat") or {}).get("turn_side")
-        side_source = "picker_screen"
-        if side is None:
-            # The mod's picker state has no battle block, so the side comes from the fight as it was
-            # last polled, a fraction of a second before the offer was reported as held.
-            side = ((self.last_combat_facts or {}).get("combat") or {}).get("turn_side") if self.combat else None
-            side_source = "last_combat_observation" if side is not None else "unknown"
-        offered = details.get("cards") or []
-        # A poll can miss the turn change. An offer of nothing but Status/Curse cards that cannot be
-        # skipped is one an enemy forces, whichever side the last poll showed.
-        forced = (bool(offered) and details.get("can_skip") is False
-                  and all(str(c.get("type") or "").lower() in ("status", "curse") for c in offered))
-        by = "llm" if side == "enemy" or forced else "mentor"
-        cards = [c.get("name") for c in offered]
-        if self.rec:
-            self.rec.event("autobattle_offer", {"offer": offer, "turn_side": side, "turn_side_source": side_source,
-                                                "forced_harmful_offer": forced, "decided_by": by, "cards": cards,
-                                                "observation_fingerprint": v.fingerprint})
-        if by == "mentor":
-            self._offers_answered[offer] = self.clock()   # one request only; its effect is seen by polling
-            try:
-                self.autobattle.control("ai_pick")
-            except GameClientError as exc:   # e.g. the hold ended by itself; a still-open offer stops the run above
-                self.log(f"combat: Mentor did not take the held offer back: {str(exc)[:200]}")
-                return
-            self.stats.offer_ai_picks += 1
-            self.log(f"combat: held offer {cards} (turn side {side}) -> Mentor's own pick")
-            return
-        self.log(f"combat: held offer {cards} opened in the enemy's turn -> the model decides this one choice")
-        self._handoff = True
-        try:
-            if self._decide(v):
-                self._offers_answered[offer] = self.clock()
-                self.stats.offer_handoffs += 1
-        finally:
-            self._handoff = False
 
     def _raise_if_stop(self, v: ScreenView):
         if v.terminal:
@@ -672,16 +554,22 @@ class RunCoordinator:
     def _balance_advice(self, v: ScreenView) -> list:
         """Limitation lines on the offered cards that would only add to a role the deck already holds too many of.
 
-        Every such card stays on offer: the model sees all of them, and these lines advise strongly against the
-        ones the deck's plan reads as making it worse. A card that answers an act-boss demand nothing in the deck
-        supplies gets its own line instead (``_boss_answers``): it is the exception the balance rules allow."""
+        Every such card stays on offer: the model sees all of them, and these lines advise against the ones the
+        deck's counts read as making it worse. A card the best players grade S or A (or the owner calls strong)
+        is left out of that advice: the count says the deck holds many cards of its role, the grade says this
+        one is worth weighing all the same (CARD STRENGTH). A card that answers an act-boss demand nothing in the
+        deck supplies gets its own line instead (``_boss_answers``)."""
         worse = self._worsening_offers(v)
         answers = self._boss_answers(v, worse)
         lines = list(answers.values())
-        against = [o for aid, o in worse.items() if aid not in answers]
+        character = (v.facts.get("run") or {}).get("character")
+        details = {c["action_id"]: c["details"] for c in v.candidates}
+        against = [o for aid, o in worse.items() if aid not in answers
+                   and not card_strength.well_graded(character, details.get(aid) or {})]
         if against:
-            lines.append("STRONGLY ADVISED AGAINST, by this character's deck plan (current_facts.deck_balance_offers "
-                         "effect worsens): each adds only to a role or track this deck already holds too many of: "
+            lines.append("ADVISED AGAINST, by the deck's counts (current_facts.deck_balance_offers effect worsens) "
+                         "and with no S or A grade from the best players to outweigh them: each adds only to a "
+                         "role or track this deck already holds too many of: "
                          + "; ".join(f"{o['name']} ({', '.join(o['adds_to_over_supplied'])})".replace("_", " ")
                                      for o in against)
                          + ". They are offered so that you can still take one for a fight the deck has nothing for; "
@@ -690,7 +578,7 @@ class RunCoordinator:
 
     def _worsening_offers(self, v: ScreenView) -> dict:
         """Every offered card whose balance effect is worsens, by action_id, at card rewards and shops."""
-        if (v.kind not in ("card_reward", "shop") or v.in_combat or self._handoff or self._fight_overlay(v)
+        if (v.kind not in ("card_reward", "shop") or v.in_combat or self._fight_overlay(v)
                 or v.facts.get("combat_context")):
             return {}
         run = v.facts.get("run") or {}
@@ -1075,7 +963,7 @@ class RunCoordinator:
             if graded:   # general strength of what the deck holds, for removals and upgrades; not a choice either
                 extra.insert(len([e for e in extra if e["id"] in ("deck_balance", "deck_conversions")]), {
                     "id": "expert_grades", "kind": "other",
-                    "description": "The best players' v0.111 tier-list grades of the cards in the deck (not a "
+                    "description": "The best players' tier-list grades of the cards in the deck (not a "
                                    "choice on this screen).",
                     "details": _clip(graded)})
             items = items[:40 - len(extra)] + extra
@@ -1099,7 +987,7 @@ class RunCoordinator:
         """What a refresh of the plan on this screen is built from, or None when none is due. Changes nothing."""
         if self.planner is None:
             return None
-        if (v.in_combat or self._fight_overlay(v) or self._handoff) and self.strat_revision > 0:
+        if (v.in_combat or self._fight_overlay(v)) and self.strat_revision > 0:
             return None  # ordinary card plays never trigger a refresh; refresh after the combat ends
         details = v.facts.get("screen_details") or {}
         can_wait = (v.kind in ("rewards", "card_reward", "card_select", "treasure", "rest_site")
@@ -1271,16 +1159,14 @@ class RunCoordinator:
             lims.extend(sorted(set(hidden.values())))
         lims.extend(self._balance_advice(v))
         cap = CAPABILITIES.get(v.kind, {})
-        overlay = self._fight_overlay(v) or self._handoff
+        overlay = self._fight_overlay(v)
         boss = None if v.in_combat or overlay else self._act_boss(v)
         support = None
         if self.expert_stats is not None:
             started = self.clock()
             self.hooks.step("evidence", f"Collecting expert evidence for the {v.kind} screen")
             support = self.expert_stats.for_view(
-                v, route_state={"plan": self.route_plan, "outcomes": self.route_outcomes,
-                                # The route model spends early only for Mentor's packaged advisor.
-                                "combat_delegated": self.autobattle is not None and not self.own_pilot}, act_boss=boss)
+                v, route_state={"plan": self.route_plan, "outcomes": self.route_outcomes}, act_boss=boss)
             self.last_progress += self.clock() - started  # evidence latency is not a game stall
             self._note_support(v, support)
             self.hooks.evidence(v.kind, support)
@@ -1350,13 +1236,13 @@ class RunCoordinator:
                 odds = engine_access.access(self._plan_engine(), v.facts.get("deck"), v.facts.get("relics"), card_offers)
                 if odds:
                     facts = {**facts, "engine_access": odds}
-            if card_strength.active() and v.kind in ("card_reward", "shop"):
-                # How good each offered card is by itself: the balance above only says which role it fills.
+            if card_strength.active() and v.kind in ("card_reward", "shop", "card_select"):
+                # How good each card is by itself: the balance above only says which role it fills. On a card
+                # grid (a card an event adds, a removal, a transform, an upgrade) the same grades are shown.
+                grid = v.kind == "card_select"
                 strength = card_strength.offers(
-                    [(c["action_id"], c["details"]) for c in cands if c["kind"] == "select_card_reward"
-                     or (c["kind"] == "shop_purchase" and c["details"].get("category") == "card")],
-                    support.get("options") if isinstance(support, dict) else None, run.get("character"),
-                    v.facts.get("deck"))
+                    [(c["action_id"], c["details"]) for c in cands if c["kind"] == "select_card"] if grid else card_offers,
+                    run.get("character"), v.facts.get("deck"), grid=grid)
                 if strength:
                     facts = {**facts, "card_strength": strength}
             if budget.active() and v.kind in ("card_reward", "shop"):
@@ -1366,13 +1252,6 @@ class RunCoordinator:
             costs = budget.hp_costs(v.facts.get("deck"), v.facts.get("relics"))
             if costs:   # HP the deck pays on purpose comes back only at rest sites: part of rest and route choices
                 facts = {**facts, "hp_costs": costs}
-        if self._handoff:
-            lims.append("AUTOBATTLE HANDOFF: an enemy's action opened this offer during its turn. Spire Mentor is "
-                        "playing this fight and is holding it for this one choice, because it has no fight search for "
-                        "an enemy-opened offer. Read each option's own text for what it does. A choice an enemy forces "
-                        "is normally a cost to you in this fight, not a card worth owning: do not score it as a deck "
-                        "pick. Compare what each option costs over the turns this fight is likely to last with your "
-                        "current HP, Block and draw (facts.combat_context). Mentor resumes after your choice.")
         if overlay:
             lims.append("This picker opened during a fight that is still in progress: choose with the enemy intent, "
                         "your HP, Block and energy in mind (facts.combat_context).")
@@ -1389,12 +1268,9 @@ class RunCoordinator:
             screen={"kind": v.kind, "state_type": v.state_type,
                     "encounter_key": self.encounter_key if overlay else v.encounter_key,
                     **({"during_combat": True} if overlay else {}),
-                    **({"autobattle_handoff": True} if self._handoff else {}),
                     **({"plan_update": True} if plan else {}),   # the reply carries the revised plan as well
                     # Who plays the fights: the prompt prices potions and per-play costs for that pilot.
-                    **({"combat_pilot": SOLVER_PILOT if self._ab_solver else OWN_PILOT if self.own_pilot else MENTOR_PILOT}
-                       if self.autobattle is not None and not overlay
-                       else {}),
+                    **({"combat_pilot": SOLVER_PILOT} if self.autobattle is not None and not overlay else {}),
                     "capability": {"status": cap.get("status"), "live_validated": False, "mod_revision": MOD_REVISION}},
             observation_fingerprint=v.fingerprint, facts_source=self.facts_source, facts=facts,
             candidates=cands, bindings={c["action_id"]: v.bindings[c["action_id"]] for c in cands},
@@ -1460,7 +1336,7 @@ class RunCoordinator:
             cand = smith
         # Reward collection is not a judgment. A card reward is, whatever the balance says of its cards.
         routine = None
-        if cand is None and not self._handoff and self.reward_routine:
+        if cand is None and self.reward_routine:
             found = self._reward_routine(v)
             if found and (v.fingerprint, found[0]["action_id"]) not in self.stats.blocked:
                 routine, cand = ("reward_routine", found[1]), found[0]
@@ -1862,8 +1738,6 @@ class RunCoordinator:
                     if resolution == "end_turn" and v.kind == "combat" and v.ready:
                         done = (pre.combat_round is None or v.combat_round is None
                                 or v.combat_round > pre.combat_round)
-                    if self._handoff and v.kind != pre.kind:
-                        return v, "resolved"   # the picker closed; Mentor is already playing the fight on
                     if stable >= self.lim.settle_polls and done and not leaving(v):
                         return v, "resolved"
             if self.clock() >= deadline:
@@ -2114,8 +1988,6 @@ class RunCoordinator:
             "strategic_failures": s.strategic_failures, "combats_finished": s.combats_finished,
             "evaluation": self._evaluation(),
             "autobattle_combats": s.autobattle_combats,
-            "autobattle_offer_hold": self._offer_hold,
-            "autobattle_offer_handoffs": s.offer_handoffs, "autobattle_offer_ai_picks": s.offer_ai_picks,
             "recent_outcomes": list(self.recent_outcomes),
             "model_usage": budget.summary() if budget is not None else None,
             "model_timing": timing,

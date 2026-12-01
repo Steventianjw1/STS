@@ -37,10 +37,9 @@ from .decision.coordinator import LLM_PROVENANCE_LIVE, LLM_PROVENANCE_SCRIPTED, 
 from .decision.models import DecisionFrame
 from .decision.offline import ScriptedTextModel
 from .decision.policy import LLMDecisionPolicy, model_identity
-from .game.autobattle import COMBAT_SOLVER, MentorAutobattle, for_build as autobattle_for_build
-from .pilot import install as pilot_install, solver as combat_solver
-from .pilot.potion_context import context_path as pilot_potion_context_path
-from .decision.prompts import DEFAULT_OBJECTIVE, MENTOR_PILOT, OWN_PILOT, SOLVER_PILOT, decision_prompt_version
+from .game import combat_solver
+from .game.autobattle import CombatSolverAutobattle
+from .decision.prompts import DEFAULT_OBJECTIVE, SOLVER_PILOT, decision_prompt_version
 from .decision.screens import CAPABILITIES, MOD_REVISION, build_view, capability_table
 from .game.observation import normalize, summarize
 from .baseline.policy import BaselinePolicy
@@ -152,12 +151,12 @@ def _strategy_effort(cfg) -> str | None:
     return normalize_effort(value)
 
 
-def _doctor_solver(cfg, line, client) -> bool:
-    """CombatSolver builds: the files in the game copy, then what the running solver answers. Nothing is changed."""
+def _doctor_autobattle(cfg, line, client) -> bool:
+    """CombatSolver: the files in the game copy, then what the running solver answers. Nothing is changed."""
     ready, why = combat_solver.status(cfg)
     line("ok" if ready else "WARN", f"combat: {why}")
     try:
-        status = autobattle_for_build(client).control("status")
+        status = CombatSolverAutobattle(client).control("status")
     except GameClientError as exc:
         line("FAIL", str(exc))
         return False
@@ -165,31 +164,13 @@ def _doctor_solver(cfg, line, client) -> bool:
     line("ok", f"combat: CombatSolver {status.get('solver_version') or '(version unknown)'} answers through the mod; "
                "it plays whole fights in full-auto, with no LLM combat fallback")
     if status.get("live_mode") is not True:
-        line("info", "combat: this game was not started by the agent, so CombatSolver is not in its unattended mode: "
-                     "its overlay shows, and the settings a session gives it are saved over the player's own")
+        line("info", "combat: CombatSolver is not in its unattended mode ("
+                     + ("this game was not started by the agent" if builds.active().solver_unattended else
+                        f"release {builds.active().solver_release} has none")
+                     + "): its overlay shows, and the settings a session gives it are saved in this game's "
+                       "CombatSolver settings file")
     if held.get("online_statistics") is True:
         line("info", "combat: CombatSolver's online statistics are on in this game; a session switches them off")
-    return True
-
-
-def _doctor_autobattle(cfg, line, client) -> bool:
-    if combat_solver.plays():
-        return _doctor_solver(cfg, line, client)
-    try:
-        status = MentorAutobattle(client).control("status")
-    except GameClientError as exc:
-        line("FAIL", str(exc))
-        return False
-    line("ok", f"combat: native Spire Mentor Autobattle ready (mode {status.get('mode')}); "
-               "no LLM combat fallback; nothing else of Mentor is read")
-    ready, why = pilot_install.status(cfg)
-    line("ok" if ready or not cfg.autobattle.pilot else "WARN", f"combat pilot: {why}")
-    if cfg.autobattle.offer_handoff:
-        if "fight_offer_hold" in status:
-            line("ok", "combat: the mod can have Mentor hold in-fight offers; offers an enemy opens go to the LLM")
-        else:
-            line("WARN", "combat: this mod build cannot hold in-fight offers, so Mentor answers them itself. "
-                         "Rebuild the agent mod extension to enable [autobattle] offer_handoff.")
     return True
 
 
@@ -198,13 +179,13 @@ def _objective(cfg) -> str:
 
 
 def _frame_from_view(view, *, run_id, run_id_source, facts_source, objective, expert_stats=None,
-                     combat_delegated=False, own_pilot=False) -> DecisionFrame:
+                     combat_delegated=False) -> DecisionFrame:
     cap = CAPABILITIES.get(view.kind, {})
     return DecisionFrame(
         run_id=run_id, run_id_source=run_id_source, objective=objective,
         screen={"kind": view.kind, "state_type": view.state_type, "encounter_key": view.encounter_key,
                 # Same marker a session sets, so a preview gets the prompt a session would send.
-                **({"combat_pilot": SOLVER_PILOT if combat_solver.plays() else OWN_PILOT if own_pilot else MENTOR_PILOT}
+                **({"combat_pilot": SOLVER_PILOT}
                    if combat_delegated and not view.in_combat else {}),
                 "capability": {"status": cap.get("status"), "live_validated": False, "mod_revision": MOD_REVISION}},
         observation_fingerprint=view.fingerprint, facts_source=facts_source, facts=view.facts,
@@ -269,15 +250,15 @@ def cmd_doctor(args) -> int:
     if cfg.game_dir:
         _doctor_game_dir(Path(cfg.game_dir), line)
     version = builds.active()
-    fought_by = (f"CombatSolver {version.solver_release}" if combat_solver.plays() else f"Spire Mentor {version.mentor_release}")
+    fought_by = f"CombatSolver {version.solver_release}"
     line("info", f"agent version in use: game build {version.key}"
                  + (f" (also {', '.join(version.same_as)})" if version.same_as else "") + f", fights by {fought_by}; "
                  f"others: {', '.join(k for k in builds.BUILDS if k != version.key)} "
                  f"(set game_build in the config to use one)")
     if version.strategy:
-        line("WARN", f"deck plans, guidance and card evidence for {version.key} are {version.strategy}'s: they have not "
+        line("WARN", f"deck plans, guidance and card grades for {version.key} are {version.strategy}'s: they have not "
                      f"been rewritten for what changed since")
-    line("ok" if version.live.startswith("mod build") else "WARN", f"established against the running game: {version.live}")
+    line("ok" if version.live.startswith("live") else "WARN", f"established against the running game: {version.live}")
     if cfg.game_build and builds.find(cfg.game_build) is None:
         line("WARN", f"the agent has no version for the configured game_build {cfg.game_build}; it uses {version.key}")
     copy = game_pin.frozen_copy(cfg.pinned_game_dir)
@@ -326,8 +307,8 @@ def cmd_doctor(args) -> int:
     line("ok", f"state readable: state_type={obs['state_type']} phase={obs['phase']}")
     char = obs["run"]["character"]
     if char is not None and "ironclad" not in char.lower():
-        line("WARN", f"character is {char!r}; live runs so far have only used the Ironclad. This character's strategy "
-                     "and pilot settings come from owner guidance and simulated runs, not from live play")
+        line("WARN", f"character is {char!r}; most live runs so far used the Ironclad. This character's strategy "
+                     "comes from the best players' tier lists and owner guidance, not from live play")
     texts = [c["description"] or "" for c in obs["hand"] or []] + [c["name"] or "" for c in obs["hand"] or []]
     if any(not t.isascii() for t in texts):
         line("WARN", "card text is not English. The baseline effect parser only reads English descriptions "
@@ -407,7 +388,7 @@ def cmd_observe(args) -> int:
         _, run_id = _versions(client)
         frame = _frame_from_view(view, run_id=run_id or "preview", run_id_source="mod_compendium" if run_id else
                                  "preview_only", facts_source="observed", objective=_objective(cfg),
-                                 combat_delegated=cfg.autobattle.enabled, own_pilot=pilot_install.status(cfg)[0],
+                                 combat_delegated=cfg.autobattle.enabled,
                                  expert_stats=ExpertDecisionStats(cfg.expert_stats, game_build=cfg.game_build))
         if args.save_frame:
             Path(args.save_frame).parent.mkdir(parents=True, exist_ok=True)
@@ -555,25 +536,16 @@ def run_llm_session(cfg, client, model, command: str, *, facts_source: str = "ob
     autobattle = None
     # Live observed combat only: synthetic or scripted sessions never touch the Autobattle bridge.
     if cfg.autobattle.enabled and facts_source != "synthetic" and not scripted:
-        autobattle = autobattle_for_build(client)
+        autobattle = CombatSolverAutobattle(client)
         status = autobattle.control("status")  # Validate the bridge before any model or gameplay action.
-        if autobattle.engine == COMBAT_SOLVER:
-            # How CombatSolver runs while the agent has the game; each fight's own policy follows when it starts.
-            held = (autobattle.configure(combat_solver.session_policy(cfg)).get("solver_settings") or {})
-            log(f"combat: CombatSolver {status.get('solver_version') or ''} plays the fights in full-auto (at most "
-                f"{held.get('max_combat_solve_seconds', cfg.autobattle.solve_seconds)}s a search); the model controls "
-                "non-combat decisions"
-                + ("" if status.get("live_mode") is True else
-                   "; this game was not started by the agent, so these settings are saved over CombatSolver's own"))
-        else:
-            log("combat: native Spire Mentor Autobattle; the model controls non-combat decisions"
-                + (" and in-fight offers an enemy opens ([autobattle] offer_handoff)"
-                   if cfg.autobattle.offer_handoff else ""))
-    # Whether this session's fights are decided by a pilot that keeps potions (the agent's own inside Mentor, or
-    # CombatSolver): the prompts must know.
-    solver = autobattle is not None and autobattle.engine == COMBAT_SOLVER
-    own_pilot = autobattle is not None and (solver or pilot_install.status(cfg)[0])
-    planner = (StrategicPlanner(model, progress=progress, combat_delegated=autobattle is not None, potions_held=own_pilot,
+        # How CombatSolver runs while the agent has the game; each fight's own policy follows when it starts.
+        held = (autobattle.configure(combat_solver.session_policy(cfg)).get("solver_settings") or {})
+        log(f"combat: CombatSolver {status.get('solver_version') or ''} plays the fights in full-auto (at most "
+            f"{held.get('max_combat_solve_seconds', cfg.autobattle.solve_seconds)}s a search); the model controls "
+            "non-combat decisions"
+            + ("" if status.get("live_mode") is True else
+               "; CombatSolver is not in its unattended mode, so these settings are saved in its settings file"))
+    planner = (StrategicPlanner(model, progress=progress, combat_delegated=autobattle is not None,
                                 reasoning_effort=_strategy_effort(cfg))
                if cfg.llm.strategic_planner else None)
     ident = model_identity(model)
@@ -592,11 +564,7 @@ def run_llm_session(cfg, client, model, command: str, *, facts_source: str = "ob
     progress.record = rec.event
     scope = {"step": "step", "play-combat": "combat", "play-run": "run"}[command]
     coord = RunCoordinator(client, policy, planner=planner, recorder=rec, limits=cfg.limits, scope=scope, autobattle=autobattle,
-                           own_pilot=own_pilot,
-                           pilot_potion_context=pilot_potion_context_path(cfg.pinned_game_dir)
-                           if own_pilot and not solver else None,
-                           offer_handoff=cfg.autobattle.offer_handoff,
-                           act_boss_potion_hp=cfg.autobattle.act_boss_potion_hp if solver else 0, what_if_tools=cfg.llm.what_if_tools, hooks=hooks,
+                           act_boss_potion_hp=cfg.autobattle.act_boss_potion_hp, what_if_tools=cfg.llm.what_if_tools, hooks=hooks,
                            plan_with_decision=cfg.llm.plan_with_map_decision and not scripted,
                            expert_stats=ExpertDecisionStats(cfg.expert_stats, game_build=cfg.game_build)
                            if facts_source != "synthetic" and not scripted else None,
@@ -652,14 +620,13 @@ def cmd_start_run(args) -> int:
                          setup_timeout_s=args.setup_timeout_s, config_path=used or DEFAULT_CONFIG_FILE,
                          env_path=_env_path(args)).run()
         # Pinned build only: launches the saved copy when no game runs, refuses any other build.
-        pilot_install.sync(cfg)
         game_pin.start_pinned(client, game_dir=cfg.game_dir, copy_root=cfg.pinned_game_dir)
         if cfg.game_build and not game_pin.is_pinned(cfg.game_build):
             print(f"pin: WARNING: config declares game_build {cfg.game_build}; the running game is "
                   f"{game_pin.PINNED_GAME_BUILD}", file=sys.stderr)
         client.hello()
         if cfg.autobattle.enabled:
-            autobattle_for_build(client).control("off")
+            CombatSolverAutobattle(client).control("off")
         RunStartup(client, timeout_s=args.setup_timeout_s,
                    poll_interval_s=cfg.limits.poll_interval_s).start(character, ascension)
     except (EOFError, KeyboardInterrupt):

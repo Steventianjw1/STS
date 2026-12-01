@@ -1,6 +1,6 @@
 """The single window (frame host), and the older tiled layout: game-window placement and panel windows.
 
-Single window: Spire Mentor's frame host holds one page (``panels.html?panel=frame``) and the game
+Single window: the frame host holds one page (``panels.html?panel=frame``) and the game
 window as its child; the page lays the panels out and reports the game's rectangle to the host.
 
 Tiled layout (work area of the primary monitor, taskbar excluded), used when the host is missing or
@@ -65,7 +65,8 @@ if WINDOWS:
     _user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     _user32.SetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPCWSTR]
 
-FRAME_HOST = Path("mods") / "SpireMentor" / "SpireMentorFrame" / "SpireMentorFrame.exe"
+# The host is kept outside the game's mods folder, so the game does not load anything with it.
+FRAME_HOST = Path("frame_host") / "SpireMentorFrame.exe"
 FRAME_HOST_TITLE = "Spire Mentor"      # the host names its own window; the interface renames it
 GAME_WINDOW_CLASS = "Engine"           # Godot's window class, as the frame host looks for it
 _SW_MINIMIZE = 6
@@ -250,11 +251,12 @@ def close(hwnd) -> None:
 
 # ------------------------------------------------------------------ single window (frame host)
 def find_frame_host(*game_dirs) -> str | None:
-    """Spire Mentor's frame host in a game folder's mods; None when it is not installed.
+    """The frame host under one of the given folders (``FRAME_HOST``); None when it is not installed.
 
-    The host (tfriedel/spire-mentor, MIT) is a plain window holding a web view. It makes the
-    game window its child and puts it where the page says (``game_rect``), so the game and the
-    panels are one window. The page it shows is ours; nothing of Mentor's own panels is loaded.
+    The host is a plain window holding a web view: the window program that ships with Spire Mentor
+    (tfriedel/spire-mentor, MIT), used by itself. It makes the game window its child and puts it where
+    the page says (``game_rect``), so the game and the panels are one window. The page it shows is
+    ours; no mod is loaded for it and nothing of Spire Mentor runs in the game.
     """
     if not WINDOWS:
         return None

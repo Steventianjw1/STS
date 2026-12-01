@@ -11,7 +11,6 @@ import re
 # From the Spire Codex ascension catalog: 8 "Tough Enemies", 9 "Deadly Enemies".
 HP_ASCENSION_LEVEL = 8
 DAMAGE_ASCENSION_LEVEL = 9
-BUILDS_PER_SIDE = 2
 
 
 def _cid(value):
@@ -172,26 +171,6 @@ def gaps(threat, coverage, *, max_hp, block_attack_pct):
     return out
 
 
-def builds_summary(payload, character, deck_ids):
-    """Lowest and highest death-rate community builds for this character at one encounter."""
-    if not isinstance(payload, dict) or payload.get("available") is not True:
-        return {"status": "unavailable", "reason": "no_build_data"}
-    rows = []
-    for b in payload.get("builds") or []:
-        if not isinstance(b, dict) or _cid(b.get("character")) != character or type(b.get("death_rate")) not in (int, float):
-            continue
-        cards = [_cid(c.get("id")) for c in b.get("defining_cards") or [] if isinstance(c, dict) and _cid(c.get("id"))]
-        rows.append({"name": b.get("name"), "defining_cards": cards, "death_rate_pct": b["death_rate"],
-                     "reached": b.get("reached"), "deaths": b.get("deaths"),
-                     "deck_has_defining_cards": sorted(set(cards) & deck_ids) if deck_ids is not None else None})
-    if not rows:
-        return {"status": "unavailable", "reason": "no_builds_for_character"}
-    rows.sort(key=lambda r: r["death_rate_pct"])
-    return {"status": "available", "lowest_death_rate": rows[:BUILDS_PER_SIDE],
-            "highest_death_rate": rows[-BUILDS_PER_SIDE:][::-1] if len(rows) > BUILDS_PER_SIDE else [],
-            "basis": "community builds that reached this fight; correlation, not a counter guarantee"}
-
-
 def offered_fit(offered_ids, cards, pools):
     """Which elite gaps each offered card would address, by its catalog traits."""
     out = []
@@ -203,18 +182,14 @@ def offered_fit(offered_ids, cards, pools):
         t = card_traits(card)
         needs = {"aoe": t["aoe_attack"], "block": t["non_basic_block"],
                  "damage_or_scaling": t["non_basic_attack"] or t["power"]}
-        fills, builds = [], []
+        fills = []
         for pool in pools:
             for e in pool["elites"]:
                 for g in e.get("gaps") or []:
                     if needs.get(g["need"]):
                         fills.append({"need": g["need"], "elite": e["name"], "act": pool["act_id"]})
-                for b in (e.get("builds") or {}).get("lowest_death_rate") or []:
-                    if cid in b["defining_cards"]:
-                        builds.append({"elite": e["name"], "act": pool["act_id"], "build": b["name"],
-                                       "death_rate_pct": b["death_rate_pct"]})
         out.append({"id": cid, "name": card.get("name"), "traits": {k: v for k, v in t.items() if v},
-                    "fills_gaps": fills, "defines_low_death_builds": builds})
+                    "fills_gaps": fills})
     return out
 
 

@@ -8,9 +8,9 @@ from pathlib import Path
 import re
 import sqlite3
 import time
-import urllib.parse
 
-from .expert_stats import StatsUnavailable, _character, _count, _id, _top_contributors, _withhold
+
+from .expert_stats import StatsUnavailable, _character, _count, _id
 
 NORMALIZER_VERSION = 5  # 5: per-copy acquisition and first-upgrade history
 
@@ -301,12 +301,6 @@ def normalize_run(raw: dict, *, character: str, snapshots_out: dict | None = Non
     return decisions, sorted(issues | upgrade_issues | notes)
 
 
-def _similarity(cards, target):
-    left, right = Counter(c["id"] for c in cards), Counter(target)
-    union = sum((left | right).values())
-    return sum((left & right).values()) / union if union else 1.0
-
-
 class RunHistoryIndex:
     def __init__(self, config):
         self.config = config
@@ -490,58 +484,6 @@ class RunHistoryIndex:
                     result["status"] = "partial"
         return result
 
-    def card_copy_stats(self, cohort, scope, card_id, *, owned_copies):
-        """Reward take rates by copies held before the floor; incomplete decks never imply zero copies."""
-        names = [m["username"] for m in cohort]
-        if not names:
-            return {"status": "unavailable", "reason": "empty_cohort"}
-        sql = ("SELECT d.*, r.username FROM decisions d JOIN runs r ON r.hash=d.run_hash "
-               "WHERE r.username IN (" + ",".join("?" for _ in names) + ") AND r.character=? "
-               "AND r.ascension=? AND r.mode='standard' AND r.normalizer=? "
-               "AND (? IS NULL OR r.version=?) AND d.kind='card_reward' "
-               "AND d.entity_type='cards' AND d.entity_id=?")
-        with self._connect() as con:
-            rows = [dict(r) for r in con.execute(sql, names + [scope["character"], scope["ascension"],
-                    NORMALIZER_VERSION, scope["version"], scope["version"], card_id])]
-        appearances = Counter((r["run_hash"], r["floor"]) for r in rows)
-        groups, excluded = {}, 0
-        for row in rows:
-            context = json.loads(row["deck"])
-            if not context["identity_complete"] or appearances[row["run_hash"], row["floor"]] > 1:
-                excluded += 1
-                continue
-            copies = sum(c["id"] == card_id for c in context["cards"])
-            groups.setdefault(copies, []).append(row)
-
-        def summarize(sample):
-            n, total = sum(r["chosen"] for r in sample), len(sample)
-            return _withhold({"status": "available" if total else "unavailable", "numerator": n,
-                "denominator": total, "rate_pct": round(100 * n / total, 2) if total else None,
-                "contributing_players": len({r["username"] for r in sample}),
-                "contributing_runs": len({r["run_hash"] for r in sample})}, self.config.min_context_samples)
-
-        return {"status": "available" if groups else "unavailable",
-                "metric": "take_when_offered_by_copies_held", "candidate_observations": len(rows),
-                "excluded_incomplete_or_same_floor_repeat_observations": excluded,
-                "by_copies_held": [{"copies_held": k, "copy_number_if_taken": k + 1, **summarize(groups[k])}
-                                   for k in sorted(groups)],
-                "at_current_copies": (summarize(groups.get(owned_copies, [])) if owned_copies is not None else
-                                      {"status": "unavailable", "reason": "observed_permanent_deck_unknown"}),
-                "when_already_owned": summarize([r for k, sample in groups.items() if k >= 1 for r in sample])}
-
-    def upgrade_rows(self, cohort, scope):
-        """Unupgraded acquired copies with unambiguous first-upgrade histories."""
-        names = [m["username"] for m in cohort]
-        if not names:
-            return []
-        sql = ("SELECT c.*, r.username FROM card_upgrades c JOIN runs r ON r.hash=c.run_hash "
-               "WHERE r.username IN (" + ",".join("?" for _ in names) + ") AND r.character=? "
-               "AND r.ascension=? AND r.mode='standard' AND r.normalizer=? "
-               "AND (? IS NULL OR r.version=?)")
-        with self._connect() as con:
-            return [dict(r) for r in con.execute(sql, names + [scope["character"], scope["ascension"],
-                    NORMALIZER_VERSION, scope["version"], scope["version"]])]
-
     def route_rows(self, cohort, scope, act_id):
         """Every indexed in-scope run that entered ``act_id``, with its full floor list."""
         names = [m["username"] for m in cohort]
@@ -562,103 +504,3 @@ class RunHistoryIndex:
                 for f in run["floors"]:
                     f["rest_choices"] = json.loads(f["rest_choices"])
         return runs
-
-    def ancient_rows(self, cohort, scope):
-        """Every indexed in-scope ancient offer row, with run outcome and arrival HP%."""
-        names = [m["username"] for m in cohort]
-        if not names:
-            return []
-        sql = ("SELECT a.*, r.username, rr.win, rr.abandoned, p.hp AS prev_hp, p.max_hp AS prev_max_hp "
-               "FROM ancient_offers a JOIN runs r ON r.hash=a.run_hash JOIN route_runs rr ON rr.run_hash=a.run_hash "
-               "LEFT JOIN route_floors p ON p.run_hash=a.run_hash AND p.floor=a.floor-1 WHERE r.username IN ("
-               + ",".join("?" for _ in names) + ") AND r.character=? AND r.ascension=? AND r.mode='standard' "
-               "AND r.normalizer=? AND (? IS NULL OR r.version=?)")
-        params = names + [scope["character"], scope["ascension"], NORMALIZER_VERSION, scope["version"], scope["version"]]
-        with self._connect() as con:
-            rows = [dict(r) for r in con.execute(sql, params)]
-        for r in rows:
-            r["deck"] = json.loads(r["deck"]) if r["deck"] else None
-            r["arrival_hp_pct"] = (r["prev_hp"] / r["prev_max_hp"] * 100 if r["prev_hp"] is not None
-                                   and r["prev_max_hp"] else None)
-        return rows
-
-    def compare(self, cohort, scope, option, *, floor, act, deck):
-        kind = {"pick_rate": "card_reward", "buy_rate": "shop", "choice_share": "event"}.get(option.get("metric"))
-        if kind is None:
-            return {"status": "unavailable", "reason": "unmatched_option"}
-        names = [m["username"] for m in cohort]
-        if not names:
-            return {"status": "unavailable", "reason": "empty_cohort"}
-        sql = ("SELECT d.*,r.username,r.issues AS run_issues FROM decisions d JOIN runs r ON r.hash=d.run_hash WHERE r.username IN ("
-               + ",".join("?" for _ in names) + ") AND r.character=? AND r.ascension=? AND r.mode='standard' "
-               "AND r.normalizer=? AND (? IS NULL OR r.version=?) AND d.kind=?")
-        params = names + [scope["character"], scope["ascension"], NORMALIZER_VERSION, scope["version"], scope["version"], kind]
-        if kind == "event":
-            sql += " AND d.event_id=?"
-            params.append(option["event_id"])
-        else:
-            sql += " AND d.entity_type=? AND d.entity_id=?"
-            params.extend([option.get("entity_type", "cards"), option["id"]])
-        with self._connect() as con:
-            rows = [dict(r) for r in con.execute(sql, params)]
-        complete = 0
-        for row in rows:
-            context = json.loads(row["deck"])
-            row["context"] = context
-            row["similarity"] = (_similarity(context["cards"], deck)
-                                 if deck is not None and context["identity_complete"] else None)
-            complete += int(context["identity_complete"])
-        attempts, selected, chosen_scope = [], [], None
-        for match_deck in ([True, False] if deck is not None else [False]):
-            for level in ("nearby_floor", "act", "cohort"):
-                if level == "nearby_floor" and type(floor) is not int:
-                    continue
-                if level == "act" and type(act) is not int:
-                    continue
-                subset = [r for r in rows if
-                          (not match_deck or (r["similarity"] is not None and r["similarity"] >= self.config.deck_similarity_min))
-                          and (level != "nearby_floor" or (abs(r["floor"] - floor) <= self.config.floor_window
-                               and (type(act) is not int or r["act"] == act)))
-                          and (level != "act" or r["act"] == act)]
-                used = {"level": level, "deck_conditioned": match_deck,
-                        "floor_min": max(1, floor - self.config.floor_window) if level == "nearby_floor" else None,
-                        "floor_max": floor + self.config.floor_window if level == "nearby_floor" else None,
-                        "act": act if level in ("act", "nearby_floor") else None}
-                attempts.append({**used, "samples": len(subset)})
-                if subset:
-                    selected, chosen_scope = subset, used
-                if len(subset) >= self.config.min_context_samples:
-                    break
-            if selected and len(selected) >= self.config.min_context_samples:
-                break
-        if not selected:
-            return {"status": "unavailable", "reason": "no_indexed_observations",
-                    "attempts": [a["level"] + ("+deck" if a["deck_conditioned"] else "") + ":0" for a in attempts]}
-        contributions = {}
-        for row in selected:
-            n = int(row["entity_id"] == option["option_id"]) if kind == "event" else row["chosen"]
-            counts = contributions.setdefault(row["username"], [0, 0])
-            counts[0] += n
-            counts[1] += 1
-        numerator, denominator = sum(c[0] for c in contributions.values()), len(selected)
-        top, other = _top_contributors([{"username": u, "numerator": c[0], "denominator": c[1]}
-                                        for u, c in contributions.items()])
-        rung = chosen_scope["level"] + ("+deck" if chosen_scope["deck_conditioned"] else "")
-        return _withhold({"status": "available", "metric": option["metric"], "numerator": numerator,
-                "denominator": denominator, "rate_pct": round(numerator / denominator * 100, 2),
-                "selected_rung": rung, "rung_qualifies": denominator >= self.config.min_context_samples,
-                "largest_contributor_share_pct": round(max(c[1] for c in contributions.values()) / denominator * 100, 1),
-                "scope": {**chosen_scope, "game_mode": "standard", "context_basis": "before_floor",
-                          "similarity": "base_card_multiset_jaccard", "similarity_min": self.config.deck_similarity_min},
-                "sparse": denominator < self.config.min_context_samples,
-                # Compact widening trail: level[+deck]:samples, in the order tried.
-                "attempts": [a["level"] + ("+deck" if a["deck_conditioned"] else "") + ":" + str(a["samples"])
-                             for a in attempts],
-                "contributing_runs": len({r["run_hash"] for r in selected}),
-                "contributing_players": len(contributions),
-                "contributors": top, **({"other_contributors": other} if other else {}),
-                "candidate_contexts": len(rows), "complete_identity_contexts": complete,
-                "incomplete_identity_contexts": len(rows) - complete,
-                "normalization_issues": sorted({i for r in selected for i in json.loads(r["run_issues"])}),
-                "selected_context_issues": sorted({i for r in selected for i in r["context"]["issues"]})},
-                self.config.min_context_samples)

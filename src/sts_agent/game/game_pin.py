@@ -5,8 +5,8 @@ names a build the agent has a version for, else the default); what is running is
 from the game's own files, never from configuration. A frozen copy of that build is kept
 outside Steam's library so an update cannot replace it; the start script launches that
 copy, after confirming the mod is installed in it, and then confirms that build is what
-is running. A build gets a version (``builds.BUILDS``) only after the mod, the simulator
-and the strategies have been ported to it.
+is running. A build gets a version (``builds.BUILDS``) only after the mod, the CombatSolver
+bridge and the strategies have been ported to it.
 
 ``PINNED_GAME_BUILD`` reads as the build in use.
 """
@@ -273,11 +273,12 @@ def _game_exe(copy: Path) -> Path:
 def launch_env() -> dict:
     """What the agent's own game is started with, beyond the caller's environment.
 
-    On a build CombatSolver fights, its unattended mode: the game the agent starts shows no solver overlay, sends
-    nothing to CombatSolver's online statistics and saves none of the settings the agent gives it, so the player's
-    own CombatSolver settings stay as they were. A game the agent only adopts was started without it."""
+    Where the build's CombatSolver release has an unattended mode, that mode: the game the agent starts shows no
+    solver overlay, sends nothing to CombatSolver's online statistics and saves none of the settings the agent
+    gives it. A game the agent only adopts was started without it, and the release for v0.113.1 has no such mode:
+    there the overlay shows and the session's settings are saved in that game's CombatSolver settings file."""
     env = {"SteamAppId": STEAM_APP_ID, "SteamGameId": STEAM_APP_ID}
-    if builds.active().combat == "combat_solver":
+    if builds.active().solver_unattended:
         env["STS2_AI_LIVE_MODE"] = "1"
     return env
 

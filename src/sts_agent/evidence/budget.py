@@ -23,7 +23,7 @@ import re
 from ..game import builds
 from .deck_balance import NEEDS, _text
 
-BUILDS = ("v0.111.0",)
+BUILDS = ("v0.113.1",)
 BET_ACTS = (1, 2)
 BET_MIN_HP = 2 / 3          # share of max HP below which no bet is open
 BET_ACT2_ROOMS = 8          # act 2 is early while at least this many rooms come before its boss on every route

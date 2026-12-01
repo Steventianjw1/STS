@@ -70,112 +70,6 @@ class DeckPlan:
 
 
 # ---------------------------------------------------------------------------
-# Game build v0.107.1
-# ---------------------------------------------------------------------------
-#
-# One plan per character. IRONCLAD is the plan measured on the logged A10 Ironclad runs and is what a
-# character without an entry gets. The others put the owner's guidance into the same terms.
-#
-# How their numbers were set. Simulator evidence is ``pilot.runs``: engine fingerprint cc2c06eb91b21a2a,
-# ascension 10, the same 80 seeds for every plan of a character, runs ended at the act 2 boss, fights
-# searched with 400 simulations a decision and 1600 at bosses, a stand-in drafter, no model and no live
-# run. Player evidence is ``pilot.players``, read 2026-11-25: the solo A10 standard runs of builds v0.107.1
-# and v0.107.0 by the 12 highest-rated Spire Codex accounts that have them (Silent 166 runs and 3058 card
-# rewards, Defect 133 and 2419, Necrobinder 137 and 2401).
-#   1. Read off the decks Spire Mentor's run-policy net builds by itself, at each act boss, in runs that
-#      beat the boss and runs that did not. Runs that won held one Frost card per 8 to 10 cards (Defect),
-#      Star costs within a Star of the Stars gained (Regent), fewer attacks and more Block and scaling
-#      than runs that lost (Necrobinder), and 3.5 damage-scaling cards at the act 2 boss (Regent) where
-#      every other character's held about 2.
-#   2. Each first plan drafted the same seeds as Ironclad's plan ("shared") did for that character. Paired
-#      differences, plan minus shared, with standard errors:
-#        SILENT       floor +0.04 +-0.71, act 1 boss +0.0 +-4.4 points, act 2 boss -1.3 +-2.8 points
-#        NECROBINDER  floor -0.06 +-0.68, act 1 boss +0.0 +-5.0 points, act 2 boss -3.7 +-2.8 points
-#        REGENT       floor -0.28 +-0.43, act 1 boss -2.5 +-2.5 points, act 2 boss +8.7 +-4.1 points
-#        DEFECT       floor +0.42 +-0.71, act 1 boss +0.0 +-4.0 points, act 2 boss +5.0 +-4.3 points
-#      So the Regent's plan beat the act 2 boss more often than the shared plan did, and it stands.
-#   3. Ironclad's own plan against the net by itself: floor -0.82 +-0.72, act 2 boss +0.0 +-6.4 points,
-#      with a deck 3 cards smaller. For the other four the shared plan cost act 2 boss wins against the net
-#      (Regent -11.3 +-5.0 points, Defect -13.8 +-6.4, Necrobinder -7.5 +-3.5); the Regent's own plan gave
-#      most of that back (-2.5 +-4.0).
-#   4. The Silent's, Defect's and Necrobinder's first plans did not read decks the way the best players
-#      build them: of the cards those players took, the plans called 16%, 16% and 35% worsening, and from
-#      act 2 they marked every card without a role as one to skip. What the players' decks and picks say,
-#      and the field for it:
-#        - no deck is kept thin. Card rewards taken in acts 1, 2 and 3: 86/72/60% (Silent), 89/73/62%
-#          (Defect), 84/65/54% (Necrobinder), as often with a large deck as with a small one; a card
-#          with no role was taken about one time in three at any count. So ``thin_from_act=None``, and
-#          no deck-size target for the Necrobinder, whose decks held 19, 25 and 32 cards at the bosses.
-#        - Block was taken three times in ten or more at any count, so it is never over-supplied.
-#          Damage cards fell from one in three to under one in ten, so damage has ``caps``: one more
-#          than the damage cards those decks held at each act's boss (3.8/6.0/7.3 Silent, 4.3/6.8/8.8
-#          Defect, 3.8/5.8/7.4 Necrobinder).
-#        - Silent: Block scaling taken 80% of the times offered with none held and 65% with one,
-#          damage scaling 37% and 46%: both lead and are short below two sources, full at four. Weak
-#          sources held 1.7/2.7/3.5: one per 15 cards, at least two.
-#        - Defect: Frost taken 51%, 46%, 32%, 40% with none to three held and 18% with four: two, three
-#          past 24 cards, over-supplied from four. Weak 65% with none, 21% with one, 7% with two: one.
-#          Focus, slots and Block Powers about 40% with none to two held: short below two.
-#        - Necrobinder: Weak taken 82% with none and still 54% with four: three, one per 8 cards.
-#          Summon cards 20 to 23% at any count: no Summon target.
-#        - removals by act: 0.5/1.8/1.2 (Silent), 0.4/1.8/0.9 (Defect), 0.7/2.0/1.5 (Necrobinder).
-#      The refitted plans call 12%, 8% and 9% of the cards taken worsening; a card they put first was
-#      taken 33%, 38% and 58% of the times it was offered, one they call worsening 11%, 14% and 12%.
-#   5. The refitted plans on the same seeds. Average floor / act 1 boss beaten / act 2 boss beaten, then
-#      the plan minus the first plan of step 2, and minus the net by itself:
-#        SILENT       19.3 / 45.0% / 17.5%   -0.12 +-0.17, +0.0 +-0.0, +2.5 +-3.1   -0.69 +-0.69, -5.0 +-4.7, +0.0 +-3.1
-#        DEFECT       25.2 / 80.0% / 40.0%   -0.61 +-0.84, +3.7 +-4.5, +3.7 +-5.5   -0.80 +-0.52, +0.0 +-3.1, -5.0 +-5.9
-#        NECROBINDER  20.9 / 57.5% / 10.0%   +1.68 +-0.86, +8.7 +-5.1, +5.0 +-3.0   +0.65 +-0.61, +5.0 +-3.9, -6.2 +-4.1
-#      So the Necrobinder's plan is the stronger one (and beats the shared plan by 1.61 +-0.65 floors);
-#      the Silent's and Defect's are level with their first plans, and are kept because they read decks
-#      the way the players build them. Three things the simulated runs decided on the way:
-#        - the shop's removal bought first in every act cost the Silent (against not buying it first:
-#          floor -0.71 +-0.46, act 2 boss -6.2 +-2.7 points) and the Necrobinder (against act 2 onwards:
-#          floor -1.38 +-0.71, act 1 boss -10.0 +-4.6 points), so ``removals_from_act=2``, which is also
-#          where the players make theirs;
-#        - the Defect's first picks: Block alone lost to Block and damage (floor -0.50 +-0.49, act 1 boss
-#          -6.2 +-3.3 points); the players took a first Block card 44% and a first damage card 34% of the
-#          times one was offered;
-#        - a damage cap at the count where the players' pick rate halves (4 for the Silent and
-#          Necrobinder, 6 for the Defect, in every act) measured the same as the caps above, which are
-#          kept because they do not stop a deck below what the players' decks held.
-PLANS_V0107 = {
-    "IRONCLAD": DeckPlan(note="damage first in act 1, then a balanced deck that is kept thin from act 2"),
-    # Owner: consistent Weak and Block, damage scaling taken for the bosses.
-    "SILENT": DeckPlan(
-        early_roles=("damage", "block"), thin_from_act=None, build_first=("block_scaling", "damage_scaling"),
-        caps={"damage": (5, 7, 9)}, never_over=("block",), scaling_min={"block_scaling": 2, "damage_scaling": 2},
-        scaling_full=4,
-        tracks=("weak",), targets={"weak_per_cards": 15, "weak_min": 2}, removals_from_act=2,
-        note="Block that grows and Shiv scaling first, Weak kept up, Block, draw and utility added in every act; "
-             "plain attacks stop after the first few"),
-    # Owner: removals and a smaller deck, Block and Osty's HP preserved, then scaling. The players get the
-    # smaller deck from removals and from refusing attacks; Weak is what they take to protect Osty and the deck.
-    "NECROBINDER": DeckPlan(
-        early_roles=("block",), early_picks=2, thin_from_act=None, front_min=99, caps={"damage": (5, 7, 9)},
-        scaling_full=3,
-        tracks=("weak", "osty"), targets={"weak_per_cards": 8, "weak_min": 3}, removals_from_act=2,
-        note="Weak and Block first so Osty and the deck survive, removals before additions, then energy and "
-             "scaling; plain attacks stop after the first few"),
-    # Owner: Star gain balanced against Star cost, Block alongside, scaling by Stars or by the sword. Forge
-    # cards are common and add up, so five sources fill damage scaling here, not two.
-    "REGENT": DeckPlan(
-        early_roles=("damage", "block"), scaling_full=5, late_first=("block_scaling", "damage_scaling"),
-        tracks=("stars",), targets={"star_deficit": 3, "star_slack": 2},
-        note="Stars gained must pay for the Star costs held; Block alongside, and scaling from Star payoffs or Forge"),
-    # Owner: mixed builds that generally defend with Frost; scaling by Orbs or by physical attacks.
-    "DEFECT": DeckPlan(
-        early_roles=("block", "damage"), thin_from_act=None, front_min=99, build_first=("block_scaling",),
-        caps={"damage": (6, 8, 10)},
-        scaling_min={"block_scaling": 2}, scaling_full=4, tracks=("frost", "weak"),
-        targets={"frost_per_cards": 12, "frost_min": 2, "frost_max": 4, "weak_per_cards": 0, "weak_min": 1, "weak_over": 1},
-        removals_from_act=2,
-        note="Frost and Block first, one Weak source, Focus and Orb slots for scaling; draw and energy added in every "
-             "act, attacks only while few are held"),
-}
-
-
-# ---------------------------------------------------------------------------
 # Game build v0.111 (v0.111.0 and its hotfix v0.111.1)
 # ---------------------------------------------------------------------------
 #
@@ -311,7 +205,7 @@ PLANS_V0111 = {
              "draw and energy added in every act, attacks only while few are held"),
 }
 
-PLANS_BY_BUILD = {"v0.107.1": PLANS_V0107, "v0.111.0": PLANS_V0111}
+PLANS_BY_BUILD = {"v0.113.1": PLANS_V0111}
 
 
 def plans(build=None) -> dict:
@@ -327,9 +221,9 @@ def plan_for(character, build=None) -> DeckPlan:
 
 
 LEAVE_NEUTRAL = ("fill missing or short roles and tracks first and skip cards that worsen the balance; a card that "
-                 "fills nothing is a skip by default, taken when it is strong by itself (card_strength: an expert "
-                 "grade of S or A, a read of often_taken, or an owner note that calls it strong) and nothing on "
-                 "offer answers a need better: the best players leave about one card reward in three from act 2 on")
+                 "fills nothing is a skip by default, taken when it is strong by itself (card_strength: a grade of "
+                 "S or A from the best players, or an owner note that calls it strong) and nothing on offer "
+                 "answers a need better: an unused reward is not a loss")
 
 
 def neutral_cards(plan: DeckPlan, act) -> str | None:
@@ -407,7 +301,7 @@ STAR_COST = {"SEVEN_STARS": 7, "DECISIONS_DECISIONS": 6, "COMET": 5, "NEUTRON_AE
              "REFLECT": 3, "RESONANCE": 3, "THE_SEALED_THRONE": 3, "FALLING_STAR": 2, "GUIDING_STAR": 2,
              "METEOR_SHOWER": 2, "PARTICLE_WALL": 2, "QUASAR": 2, "CLOAK_OF_STARS": 1, "CRESCENT_SPEAR": 1}
 # v0.111 lowered three Star costs (Alignment and Resonance 3 to 2, Guiding Star 2 to 1); the Stars gained did not change.
-_STAR_COSTS = {"v0.107.1": STAR_COST, "v0.111.0": {**STAR_COST, "ALIGNMENT": 2, "RESONANCE": 2, "GUIDING_STAR": 1}}
+_STAR_COSTS = {"v0.113.1": {**STAR_COST, "ALIGNMENT": 2, "RESONANCE": 2, "GUIDING_STAR": 1}}
 # Cards whose text gains energy (v0.111; by id, because the game writes energy as icons too). With the cards that
 # draw, they are what the track "flow" counts.
 ENERGY_GAIN = frozenset({
@@ -579,9 +473,9 @@ def _track_flow(plan, deck_size, marks, names, act=None):
     """Cards that draw or give energy, for a character whose best decks take one at any count. The status is
     always "wanted": such a card fills something whatever the deck holds, and is never what the phase takes first."""
     return {"count": marks["flow"], "cards": names["flow"], "status": "wanted",
-            "rule": "cards that draw or give energy, the starter's included: this character's best players took one "
-                    "about half the time it was offered however many the deck held, twice as often as another card "
-                    "with no role. One is worth taking at any count; it does not come before a missing or short role"}
+            "rule": "cards that draw or give energy, the starter's included: the top of the best players' lists "
+                    "for this character. One is worth taking at any count; it does not come before a missing or "
+                    "short role"}
 
 
 _TRACKS = {"weak": _track_weak, "summon": _track_summon, "osty": _track_osty, "deck_size": _track_deck_size,

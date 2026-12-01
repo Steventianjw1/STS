@@ -1,13 +1,17 @@
-// Members of the game that differ between the builds the agent supports, read by reflection so
-// one mod source builds against STS2 v0.107.1 and v0.111.x. tools/patch_mod_preview.py points
-// the upstream lines that no longer compile on v0.111 (StartRunLobby.MaxPlayers and
-// LoadRunLobby.ConnectedPlayerIds, both in the multiplayer lobby state) at these helpers.
+// Members of the game that differ between game builds, read by reflection so one mod source builds
+// against STS2 v0.107.1 to v0.114. tools/patch_mod_preview.py points the upstream lines that no longer
+// compile at these helpers: StartRunLobby.MaxPlayers and LoadRunLobby.ConnectedPlayerIds (gone in
+// v0.111, both in the multiplayer lobby state), and MerchantRoom.GetLocalInventory and
+// MerchantEntry.OnTryPurchaseWrapper (moved to RunManager.MerchantSynchronizer and renamed in v0.113).
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Godot;
+using MegaCrit.Sts2.Core.Entities.Merchant;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace STS2_MCP;
 
@@ -54,6 +58,48 @@ public static partial class McpMod
         }
         catch { }
         return null;
+    }
+
+    // The game's merchant synchronizer (v0.113 on); null on a build that keeps the inventories on the room.
+    private static object? AgentCompatMerchantSynchronizer() =>
+        AgentCompatMember(RunManager.Instance, "MerchantSynchronizer");
+
+    // The local player's inventory at a merchant: on the room up to v0.111, on the synchronizer from v0.113.
+    private static MerchantInventory? AgentCompatLocalInventory(MerchantRoom room)
+    {
+        try
+        {
+            var onRoom = room.GetType().GetMethod("GetLocalInventory", AgentCompatFlags, Type.EmptyTypes);
+            if (onRoom != null) return onRoom.Invoke(room, null) as MerchantInventory;
+            object? sync = AgentCompatMerchantSynchronizer();
+            return sync?.GetType().GetMethod("GetLocalInventory", AgentCompatFlags, Type.EmptyTypes)
+                ?.Invoke(sync, null) as MerchantInventory;
+        }
+        catch { return null; }
+    }
+
+    // Buy one entry the way the game's own shop does, without waiting for it. From v0.113 an entry of the
+    // merchant room is bought through the synchronizer (PurchaseLocalEntry); any other inventory (the fake
+    // merchant event) and every older build buy on the entry itself.
+    private static void AgentCompatPurchase(MerchantEntry entry, MerchantInventory? inventory)
+    {
+        object? sync = AgentCompatMerchantSynchronizer();
+        var viaSync = sync?.GetType().GetMethod("PurchaseLocalEntry", AgentCompatFlags);
+        if (sync != null && viaSync != null)
+        {
+            object? local = null;
+            try { local = sync.GetType().GetMethod("GetLocalInventory", AgentCompatFlags, Type.EmptyTypes)?.Invoke(sync, null); }
+            catch { }
+            if (local != null && ReferenceEquals(local, inventory))
+            {
+                viaSync.Invoke(sync, new object[] { entry });
+                return;
+            }
+        }
+        var onEntry = entry.GetType().GetMethods(AgentCompatFlags).FirstOrDefault(m =>
+            (m.Name == "OnTryPurchaseWrapper" || m.Name == "OnTryPurchaseUnsynchronized") && m.GetParameters().Length == 2)
+            ?? throw new MissingMethodException("MerchantEntry has no known purchase method on this game build");
+        onEntry.Invoke(entry, new object?[] { inventory, false });
     }
 
     // The first node under root whose class has this name, found without naming the class at compile time.

@@ -1,23 +1,26 @@
-"""What the best players' v0.111 tier lists say about single cards, and which cards do the same job.
+"""What the best players' tier lists say about single cards, and which cards do the same job.
 
-Evidence of a card's general strength, never a rule: a grade says how strong the experts rate a card in a typical
-v0.111 deck, not whether this deck needs it. An S card that solves nothing this deck lacks can be worth less than
-a B card that answers the fight it is losing; the model weighs the two (``decision.prompts`` CARD STRENGTH).
+The main guide to what a card is worth: the planner and every card decision read these grades and the
+players' own reasons first (``planner_text``, ``decision.prompts`` CARD STRENGTH), and weigh them with what
+the deck in hand needs. An S card that solves nothing this deck lacks can still be worth less than a B card
+that answers the fight it is losing; the grade says how strong the players rate the card, the deck says
+whether that strength is needed now.
 
-Sources (``expert_grades_v0111.json``, one entry per character and card id):
+Sources (``expert_grades_v0113.json``, one entry per character and card id):
 - NaveGreed, "NEW Tier Lists For ALL Characters | Patch v0.111.0" (2026-11-10): every card, from his linked
   TierMaker charts; weighted most.
 - Opem, "Final Tier Lists Beta Patch v0.111.0" (2026-11-12): his untapped.gg boards read from video frames,
   partly legible; where only "both rate it high/low" was read the view says so.
 - Older lists by JapaneseExport, Opem and vmService (v0.98.2 to v0.110.1, or dated): counted only for a card
-  Spire Codex's change history shows unchanged between that list's patch and v0.111.
+  whose text did not change between that list's patch and v0.111.
+No list by these players for v0.113 was found (searched 2026-12-01), so the game build in use, v0.113.1, reads
+the v0.111 grades. v0.113 changed seven of the graded cards (patch notes of v0.113.0; v0.113.1 changed none):
+each carries ``changed``, which says what is different and is shown beside its grade.
 grade: S >= 85, A >= 68, B >= 50, C >= 30, D below, on points S 90 / A 75 / B 60 / C 40 / D 20 (top tiers 100);
 NaveGreed's v0.111 tier weighs 50-70%, Opem's v0.111 board 25-35% where read, the valid older lists the rest.
-disputed: the v0.111 views or the v0.111 and older views are two tiers or more apart. jobs: what the card's v0.111
-text does (AoE, Block, card draw, Weak, Shivs, Frost orbs, Star gain, Doom, ...), read from Spire Codex.
-notes: conditions and reasons the two v0.111 videos give, paraphrased from their transcripts.
-
-It belongs to the v0.111 version of the agent (``BUILDS``); the saved v0.107.1 version's frames are as they were.
+disputed: the v0.111 views or the v0.111 and older views are two tiers or more apart. jobs: what the card's
+text does (AoE, Block, card draw, Weak, Shivs, Frost orbs, Star gain, Doom, ...). notes: conditions and
+reasons the two v0.111 videos give, paraphrased from their transcripts.
 """
 from __future__ import annotations
 
@@ -29,14 +32,15 @@ from pathlib import Path
 from ..game import builds
 from ..game.characters import character_key
 
-BUILDS = ("v0.111.0",)
-DATA = Path(__file__).with_name("expert_grades_v0111.json")
+BUILDS = ("v0.113.1",)
+DATA = Path(__file__).with_name("expert_grades_v0113.json")
 STRONGER_BY = 15        # points a same-job card must lead by to be named as stronger
 MAX_NAMED = 3
 
-BASIS = ("grade from the best players' v0.111 tier lists (NaveGreed's v0.111 list weighs most, Opem's v0.111 board "
-         "next, older lists only for cards unchanged since): S, A, B, C, D. It says how strong the card is in a "
-         "typical v0.111 deck, not whether this deck needs it. disputed: the experts are two tiers or more apart.")
+BASIS = ("grade from the best players' tier lists (NaveGreed's list weighs most, Opem's board next, older lists "
+         "only for cards unchanged since): S, A, B, C, D. It says how strong those players rate the card in a typical "
+         "deck. disputed: they are two tiers or more apart. changed: the game changed the card after the lists were "
+         "made, and says how.")
 
 
 def active() -> bool:
@@ -84,7 +88,7 @@ def offer(character, card, deck=None) -> dict | None:
         return None
     cid, e = found
     row = {"grade": e["grade"], "views": e["views"], "jobs": e["jobs"]}
-    for k in ("disputed", "notes"):
+    for k in ("disputed", "notes", "changed"):
         if e.get(k):
             row[k] = e[k]
     held, seen = {}, set()
@@ -127,10 +131,13 @@ def deck_text(character, deck) -> str | None:
         return None
     rows.sort(key=lambda e: -e["score"])
     disputed = [e["name"] for e in rows if e.get("disputed")]
-    return ("Expert grades of the deck's rated cards (starters are not rated): "
+    changed = [e["name"] for e in rows if e.get("changed")]
+    return ("The best players' grades of the deck's rated cards (starters are not rated): "
             + ", ".join(_named(e) for e in rows) + "."
-            + (f" Disputed between the experts: {', '.join(disputed)}." if disputed else "")
-            + " A grade is general strength, not what this deck needs.")
+            + (f" Disputed between those players: {', '.join(disputed)}." if disputed else "")
+            + (f" Changed by the game since the grades: {', '.join(changed)}." if changed else "")
+            + " A low-graded card that does no job the deck needs is a removal target; a high-graded one is "
+              "an upgrade target when its upgrade does something.")
 
 
 def upgrade_hint(character, card_id) -> str | None:
@@ -143,7 +150,7 @@ def _ladder(character, job, n=5) -> str:
     return ", ".join(_named(e) for e in rows[:n])
 
 
-# What the two v0.111 videos say a run of each character loses to and how its packages are chosen, in the players'
+# What the two tier-list videos say a run of each character loses to and how its packages are chosen, in the players'
 # own terms (NaveGreed sorts cards by how reliably they fix the run's known failure points).
 FAILURE_POINTS = {
     "IRONCLAD": (
@@ -181,25 +188,35 @@ _LADDER_JOBS = {
 }
 
 
-def planner_text(character) -> str | None:
-    """The experts' view for the strategic planner: how to weigh grades, what runs lose to, the best cards per job."""
+def guide_text(character) -> str | None:
+    """What the best players say a run of this character loses to, and their best-graded cards for each job: the
+    part of their guide that both the planner and every decision outside combat read."""
     key = character_key(character) or ""
     if not active() or key not in FAILURE_POINTS:
         return None
     ladders = "; ".join(f"{job}: {_ladder(key, job)}" for job in _LADDER_JOBS[key])
+    return (f"WHAT THE BEST PLAYERS SAY OF THE {key}. {FAILURE_POINTS[key]}\n"
+            f"Their best-graded cards per job (grade in brackets; the job, not the grade, is the point): {ladders}.")
+
+
+def planner_text(character) -> str | None:
+    """The best players' guide for the strategic planner: how to weigh grades, then ``guide_text``."""
+    guide = guide_text(character)
+    if guide is None:
+        return None
     return (
-        "WHAT THE BEST PLAYERS RATE, AND HOW TO WEIGH IT. Two top players' v0.111 tier lists (NaveGreed, who sorts "
-        "cards by how reliably they fix the run's known failure points, and Opem) and older lists for unchanged "
+        "THE BEST PLAYERS' CARD GRADES AND STRATEGY ARE THE MAIN GUIDE. Two top players' tier lists (NaveGreed, who "
+        "sorts cards by how reliably they fix the run's known failure points, and Opem) and older lists for unchanged "
         "cards grade every card S, A, B, C or D: current_facts.opportunities \"expert_grades\" gives the deck's, "
-        "and card rewards and shops show each offered card's grade, the experts' views and conditions, and which "
-        "cards do the same job. A grade is how strong a card is in a typical deck, never a rule and never a reason "
-        "on its own: what a card is worth here is how much it fixes what this deck is losing to (deck_needs, the "
-        "act boss's needs, an uncovered losing condition, the balance and what the deck converts) and how well it "
-        "does that job. An S card that solves nothing the deck lacks can be worth less than a B card that answers "
-        "the fight it is losing; between two cards that do the same job, the higher grade usually does it better, "
-        "and a card adds less when the deck already holds a stronger one for that job. Where the experts disagree "
-        "(disputed) or attach a condition, the deck's situation decides. Use the grades in standing_plan: name the "
-        "strong cards that answer each deck_needs entry, and give removal_targets and upgrade_targets a reason "
-        "that weighs grade and job.\n"
-        f"{FAILURE_POINTS[key]}\n"
-        f"Best-graded cards per job (grade in brackets; the job, not the grade, is the point): {ladders}.")
+        "and card rewards and shops show each offered card's grade, those players' views and conditions, and which "
+        "cards do the same job. Build the plan from them first: what this character's runs lose to (below), the "
+        "best-graded cards for each job, and the character's deck guidance say what a strong deck of this character "
+        "is made of, and the deck's counts (deck_balance) and the act boss say which of those jobs this deck still "
+        "lacks. A grade is not a reason on its own: an S card that solves nothing the deck lacks can be worth less "
+        "than a B card that answers the fight it is losing; between two cards that do the same job the higher grade "
+        "usually does it better, and a card adds less when the deck already holds a stronger one for that job. Where "
+        "those players disagree (disputed), attach a condition, or the game changed the card after they graded it "
+        "(changed), the deck's situation and the card's current text decide. Use the grades in standing_plan: name "
+        "the well-graded cards that answer each deck_needs entry, write skip_rule so that a well-graded card for a "
+        "job the deck needs passes it, and give removal_targets and upgrade_targets a reason that weighs grade and "
+        "job.\n" + guide)

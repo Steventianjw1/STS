@@ -369,7 +369,7 @@ class UiHub(SessionHooks):
     @_safe
     def autobattle(self, status):
         fighting = bool(status.get("combat_in_progress"))
-        playing = bool(status["playing"] if "playing" in status else status.get("autobattle") and status.get("autoplay"))
+        playing = bool(status.get("playing"))
         self.set_health("autobattle", "ok", "searching this fight" if fighting and playing and status.get("searching") else
                         "playing this fight" if fighting and playing else
                         "fight open, Autobattle idle" if fighting else "ready, off between fights")

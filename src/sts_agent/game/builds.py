@@ -1,14 +1,11 @@
 """The game builds the agent has a version for, and which one is in use.
 
 A version of the agent belongs to one game build: its deck plans and guidance text
-(``evidence.deck_balance``, ``strategic``), the mod that plays its delegated fights
-(``combat``), and the public player statistics that describe it. A build fought by Spire
-Mentor also has the Mentor release whose simulator and advisor play it and the pilot's
-tuning and fight starts (``pilot/builds/<build>``); a build fought by CombatSolver has the
-CombatSolver release that supports it. Nothing of one build is used for another, because a
-patch changes cards, enemies and what good decks look like, with one stated exception: a
-build whose own plans and guidance are not written yet names the build it reads them from
-(``strategy``).
+(``evidence.deck_balance``, ``strategic``, ``evidence.expert_grades``) and the CombatSolver
+release that plays its delegated fights (``game.combat_solver``). A patch changes cards,
+enemies and what good decks look like, so a build names where its plans and guidance are
+kept (``tables``): its own, or those of the build it reads them from (``strategy``) while
+its own are not written.
 
 One build is in use at a time (``active``): the one named by ``select`` (the configured
 ``game_build``, when it names a build listed here), else by the environment variable
@@ -26,18 +23,14 @@ ENV = "STS_AGENT_GAME_BUILD"
 class Build:
     key: str                # the agent's name for the build, and the folder name of everything kept for it
     same_as: tuple          # other builds with the same rules and cards (hotfixes, the beta it shipped as)
-    engine_version: str | None      # what Spire Mentor's simulator calls it; None: the simulator's only build
-    codex_builds: tuple     # Spire Codex build ids whose runs describe it, the ones read first first
-    mentor_release: str     # the Spire Mentor mod release whose simulator and advisor go with it
-    mentor_commit: str      # the commit of tfriedel/spire-mentor that released it
-    engine_dir: str         # where a build of that simulator from source is kept (ignored by Git)
-    source_dir: str         # where a full checkout of that commit is kept, for whole runs and card text
     live: str               # what has been established against the running game
-    combat: str = "mentor"  # who plays a delegated fight: "mentor" (Spire Mentor's Autobattle) or "combat_solver"
-    strategy: str | None = None     # the build whose deck plans, guidance text and card evidence this one reads; None: its own
-    solver_release: str = ""        # combat_solver builds: the CombatSolver release that supports the build
-    solver_commit: str = ""         # the commit of Torch1230/CombatSolver that released it
-    solver_requires: tuple = ()     # mods that release needs beside itself, as (mod id, lowest version)
+    solver_release: str     # the CombatSolver release (Torch1230/CombatSolver) that supports the build
+    solver_commit: str      # the commit that released it
+    solver_requires: tuple  # mods that release needs beside itself, as (mod id, lowest version)
+    solver_max_seconds: int             # the longest search that release accepts for one decision
+    solver_rust_kernel: bool = False    # whether that release has the native search kernel
+    solver_unattended: bool = False     # whether it has the unattended mode a game the agent starts asks for
+    strategy: str | None = None         # the build whose deck plans, guidance text and card grades this one reads; None: its own
 
     @property
     def tables(self) -> str:
@@ -46,29 +39,27 @@ class Build:
 
 
 BUILDS = {
-    "v0.107.1": Build(
-        key="v0.107.1", same_as=("v0.107.0",), engine_version=None, codex_builds=("v0.107.1", "v0.107.0"),
-        mentor_release="0.10.6", mentor_commit="fe9cde7f9a377d8846e14853bae1f3b3d64cb65b",
-        engine_dir="data/engine", source_dir="data/mentor_build",
-        live="mod build, startup, API reads and played runs recorded on v0.107.1 (docs/LOCAL_VALIDATION.md)"),
-    "v0.111.0": Build(
-        key="v0.111.0", same_as=("v0.111.1",), engine_version="v0.111.0", codex_builds=("v0.111.1", "v0.111.0"),
-        mentor_release="0.11.8", mentor_commit="4c4641612d2992926e89a97d38220eaef66b3658",
-        engine_dir="data/engine_0.11.8", source_dir="data/mentor_build_0.11.8",
-        live="nothing yet: the mod port is source-level and has not been built against or run on v0.111"),
-    # CombatSolver 1.0.6 needs v0.114.0 (its 1.0.x engine starts at v0.113), and Spire Mentor's source models
-    # nothing past the v0.113.0 beta (read 2026-11-27), so this is the build CombatSolver plays the delegated fights on. Its deck plans, guidance and card evidence are
-    # v0.111's until they are written for it: what v0.113 and v0.114 changed for the five characters the agent
-    # plays has not been read into them.
+    # The build the agent plays. CombatSolver 1.0.0 to 1.0.2 support v0.113.1 (and v0.113.0); from 1.0.3 on it
+    # needs v0.114.0, so 1.0.2 is the release for this build. It has no native kernel, no unattended mode and
+    # searches a decision for at most 15 seconds.
+    "v0.113.1": Build(
+        key="v0.113.1", same_as=("v0.113.0",),
+        live="live 2026-12-01 (traces/20261201T123509Z-6c1783): mod built against v0.113.1, run setup, model decisions, "
+             "and four hallway fights played by CombatSolver 1.0.2 through the bridge, to act 1 floor 11; no elite, boss, "
+             "shop purchase or other character seen yet",
+        solver_release="1.0.2", solver_commit="", solver_requires=(("STS2-RitsuLib", "0.6.11"),),
+        solver_max_seconds=15),
+    # The current beta. CombatSolver 1.0.6 supports it and is the release the offline comparison in
+    # ``game.combat_solver`` measured. It reads v0.113.1's deck plans, guidance and card grades: what v0.114
+    # changed for the five characters has not been read into them.
     "v0.114.0": Build(
-        key="v0.114.0", same_as=(), engine_version=None, codex_builds=("v0.114.0",),
-        mentor_release="", mentor_commit="", engine_dir="", source_dir="",
-        live="nothing yet: the Autobattle bridge to CombatSolver is source-level and has not been built against or "
-             "run on v0.114; deck plans and guidance are carried over from v0.111",
-        combat="combat_solver", strategy="v0.111.0", solver_release="1.0.6",
-        solver_commit="b3398d8ed09972c25cbc25669f41ec18b0af94df", solver_requires=(("STS2-RitsuLib", "0.6.16"),)),
+        key="v0.114.0", same_as=(),
+        live="nothing yet: the CombatSolver bridge has not been built against or run on v0.114",
+        solver_release="1.0.6", solver_commit="b3398d8ed09972c25cbc25669f41ec18b0af94df",
+        solver_requires=(("STS2-RitsuLib", "0.6.16"),), solver_max_seconds=600, solver_rust_kernel=True,
+        solver_unattended=True, strategy="v0.113.1"),
 }
-DEFAULT = "v0.114.0"
+DEFAULT = "v0.113.1"
 
 _selected: str | None = None
 
@@ -78,7 +69,7 @@ def _norm(value) -> str:
 
 
 def find(build) -> Build | None:
-    """The agent's build for a build id as the game, the configuration or Spire Codex spells it; None for others."""
+    """The agent's build for a build id as the game or the configuration spells it; None for others."""
     wanted = _norm(build)
     if not wanted:
         return None

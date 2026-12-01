@@ -1,8 +1,12 @@
-"""Read-only Spire Codex evidence for rewards, events and merchants.
+"""Read-only reference evidence from Spire Codex: the game's catalogs and how fights and routes cost HP.
 
-Rates pool public-profile counts and locally indexed historical decisions.
-Deck advice is separate community evidence, never an expert pick probability.
-Missing/failed profiles and unmatched options stay unknown. No game actions.
+What is read: the act, encounter, monster, card, relic and power catalogs (elite and boss threats against
+the observed deck, what an upgrade changes, what an ancient's relic does), how community runs fared in a
+boss fight, and the indexed runs of the highest-rated players for the map's HP-risk model and route
+projections. What is not read any more: what players picked. No card pick, buy or upgrade rates, no event
+choice shares, no relic take rates, no community deck advice and no "builds" are fetched or shown; the
+guide to what a card is worth is the best players' tier lists (``expert_grades``, ``card_strength``).
+Missing or failed data stays unknown. No game actions.
 """
 from __future__ import annotations
 
@@ -71,120 +75,6 @@ def _character(value):
     if isinstance(value, str) and value.strip().upper().startswith("THE "):
         value = value.strip()[4:]
     return _id(value)
-
-
-MAX_CONTRIBUTORS = 3
-
-
-def _bounded(value, depth=3):
-    """Size-bound untrusted external JSON: scalars kept, strings/lists/keys capped."""
-    if isinstance(value, str):
-        return value[:160]
-    if value is None or type(value) in (bool, int) or (type(value) is float and math.isfinite(value)):
-        return value
-    if depth <= 0 or not isinstance(value, (list, dict)):
-        return None
-    if isinstance(value, list):
-        return [_bounded(v, depth - 1) for v in value[:5]]
-    return {str(k)[:40]: _bounded(v, depth - 1) for k, v in list(value.items())[:12]}
-
-
-def _top_contributors(rows):
-    """Largest samples by denominator; the remainder is summarized, not listed."""
-    rows = sorted(rows, key=lambda r: (-r["denominator"], r["username"].casefold()))
-    rest = rows[MAX_CONTRIBUTORS:]
-    return rows[:MAX_CONTRIBUTORS], ({"players": len(rest), "numerator": sum(r["numerator"] for r in rest),
-                                      "denominator": sum(r["denominator"] for r in rest)} if rest else None)
-
-
-def evidence_strength(denominator, players, min_samples):
-    """Whether a pooled count supports quoting a rate at all."""
-    if not denominator:
-        return "none"
-    if denominator < min_samples:
-        return "insufficient_sample"
-    return "single_contributor" if players < 2 else "adequate"
-
-
-def _withhold(row, min_samples):
-    """Keep the counts; quote ``rate_pct`` only for an adequate, multi-player sample."""
-    strength = evidence_strength(row.get("denominator"), row.get("contributing_players") or 0, min_samples)
-    row["evidence_strength"] = strength
-    if strength != "adequate" and row.get("rate_pct") is not None:
-        row["rate_pct"] = None
-        row["rate_withheld"] = ("too few observations or a single contributing player: read the counts as "
-                                f"anecdote, not as a rate (needs >= {min_samples} observations from >= 2 players)")
-    return row
-
-
-def _loose_title(value):
-    """Title without numbers, punctuation and bracketed variables, for tolerant option matching."""
-    return " ".join(re.sub(r"[^a-z ]+", " ", _title(value)).split())
-
-
-def match_event_option(details, exact, loose_index):
-    """(option_id, how) for one observed event option; (None, None) when nothing matches uniquely."""
-    option_id = _id(details.get("option_id"))
-    if option_id:
-        return option_id, "mod_option_id"
-    title = details.get("title")
-    matches = exact.get(_title(title), set()) - {None}
-    if len(matches) == 1:
-        return next(iter(matches)), "exact_title"
-    loose = _loose_title(title)
-    if len(loose) >= 4:
-        matches = loose_index.get(loose, set()) - {None}
-        if len(matches) == 1:
-            return next(iter(matches)), "title_without_numbers"
-        partial = set()
-        for other, ids in loose_index.items():
-            if len(other) >= 4 and (other in loose or loose in other):
-                partial |= ids - {None}
-        if len(partial) == 1:
-            return next(iter(partial)), "unique_partial_title"
-    return None, None
-
-
-def coverage_summary(options, min_samples):
-    """How far each option's evidence got: identifier matched, ladder rung reached, rate quotable."""
-    out = {"options": len(options), "identifier_matched": 0, "profile_rate_quoted": 0, "history_available": 0,
-           "history_rate_quoted": 0, "qualifying_any_rung": 0, "qualifying_nearby_floor": 0,
-           "qualifying_deck_matched": 0, "single_contributor": 0, "selected_rung": {},
-           "min_samples": min_samples}
-    for o in options:
-        out["identifier_matched"] += o.get("reason") != "unmatched_identifier_or_unsupported_action"
-        out["profile_rate_quoted"] += o.get("rate_pct") is not None
-        h = o.get("history_context") or {}
-        if h.get("status") != "available":
-            out["selected_rung"]["none"] = out["selected_rung"].get("none", 0) + 1
-            continue
-        out["history_available"] += 1
-        out["history_rate_quoted"] += h.get("rate_pct") is not None
-        rung = h.get("selected_rung") or "unknown"
-        out["selected_rung"][rung] = out["selected_rung"].get(rung, 0) + 1
-        out["single_contributor"] += h.get("contributing_players") == 1
-        if h.get("rung_qualifies"):
-            out["qualifying_any_rung"] += 1
-            out["qualifying_nearby_floor"] += rung.startswith("nearby_floor")
-            out["qualifying_deck_matched"] += rung.endswith("+deck")
-    return out
-
-
-def _ranked_draft(rows):
-    """Offer-local rank and gap; the raw number is renamed so it is not read as a lift or a rate."""
-    def num(r):
-        v = r.get("score")
-        return v if type(v) in (int, float) else None
-    scored = sorted((r for r in rows if num(r) is not None), key=lambda r: -num(r))
-    out = []
-    for i, r in enumerate(scored):
-        nxt = num(scored[i + 1]) if i + 1 < len(scored) else None
-        out.append({"id": r.get("id"), "rank": i + 1, "of": len(scored),
-                    "composite_score_uncalibrated": num(r),
-                    "gap_to_next": None if nxt is None else round(num(r) - nxt, 4),
-                    **{k: r[k] for k in ("base", "reasons") if k in r}})
-    return out + [{"id": r.get("id"), "rank": None, "composite_score_uncalibrated": None}
-                  for r in rows if num(r) is None]
 
 
 def _iso(stamp):
@@ -341,36 +231,6 @@ def select_cohort(board: dict, character: str, *, size: int, min_runs: int) -> l
                                                    p["username"].casefold()))[:size]
 
 
-def _profile_counts(data):
-    if data.get("available") is not True:
-        raise StatsUnavailable("profile_unavailable")
-    if _count(data.get("runs")) is None or not isinstance(data.get("tables"), dict):
-        raise StatsUnavailable("invalid_profile")
-    tables = data["tables"]
-    if not all(isinstance(tables.get(k), list) for k in ("cards", "shops", "events")):
-        raise StatsUnavailable("invalid_profile")
-    if not data["runs"]:
-        raise StatsUnavailable("no_runs_for_filters")
-    result = {"cards": {}, "shops": {}, "events": {}}
-    for table in result:
-        for row in tables[table]:
-            if not isinstance(row, dict):
-                raise StatsUnavailable("invalid_profile")
-            if table == "events":
-                key = (_id(row.get("event")), _id(row.get("option")))
-                num, den = _count(row.get("chosen")), None
-            else:
-                key = _id(row.get("id")) if table == "cards" else (row.get("entity_type"), _id(row.get("id")))
-                num = _count(row.get("taken" if table == "cards" else "bought"))
-                den = _count(row.get("offered" if table == "cards" else "seen"))
-            if num is None or (table != "events" and (den is None or num > den)):
-                raise StatsUnavailable("invalid_profile_counts")
-            if key is None or (isinstance(key, tuple) and None in key) or key in result[table]:
-                raise StatsUnavailable("invalid_profile_ids")
-            result[table][key] = (num, den)
-    return result
-
-
 class ExpertDecisionStats:
     def __init__(self, config: ExpertStatsConfig, *, game_build: str | None = None,
                  client=None, clock=time.monotonic):
@@ -385,13 +245,10 @@ class ExpertDecisionStats:
         if config.ascension is not None and (type(config.ascension) is not int or not 0 <= config.ascension <= 10):
             raise ValueError("expert_stats.ascension must be 0..10 or omitted for the observed difficulty")
         for name, low, high in (("history_runs_per_player", 1, 10000), ("history_new_runs_per_decision", 1, 20),
-                               ("floor_window", 0, 20), ("min_context_samples", 1, 10000)):
+                               ("min_context_samples", 1, 10000)):
             value = getattr(config, name)
             if type(value) is not int or not low <= value <= high:
                 raise ValueError(f"expert_stats.{name} must be an integer in {low}..{high}")
-        if (type(config.deck_similarity_min) not in (int, float)
-                or not 0 <= config.deck_similarity_min <= 1):
-            raise ValueError("expert_stats.deck_similarity_min must be in 0..1")
         self.config, self.game_build, self.clock = config, game_build, clock
         self.client = client or SpireCodexClient(config, clock=clock)
         from .spire_history import RunHistoryIndex
@@ -440,123 +297,39 @@ class ExpertDecisionStats:
             self._add_upgrade_evidence(view, support, deadline=deadline)
             support["status"] = support["upgrade_priority"]["status"]
             return support
-        support = self._profile_view(view, budget_s=budget)
-        if support is None:
-            return None
-        support["schema_version"] = 2
-        deck = _deck_ids(view.facts.get("deck"))
-        if self.config.history_enabled and support["cohort"]["members"]:
-            try:
-                cohort, scope = support["cohort"]["members"], support["scope"]
-                support["history_index"] = self.history.sync(self.client, cohort, scope,
-                                                            deadline=deadline, clock=self.clock)
-                run = view.facts.get("run") or {}
-                for option in support["options"]:
-                    option["history_context"] = self.history.compare(cohort, scope, option,
-                                                                     floor=run.get("floor"), act=run.get("act"), deck=deck)
-            except (OSError, sqlite3.Error) as exc:
-                support["history_index"] = {"status": "unavailable", "reason": type(exc).__name__}
-        support["evidence_coverage"] = coverage_summary(support["options"], self.config.min_context_samples)
-        if view.kind == "card_reward":
-            self._add_duplicate_evidence(view, support)
-        self._add_upgrade_evidence(view, support, deadline=deadline)
-        if self.config.deck_advice_enabled:
-            support["supplementary_deck_advice"] = self._deck_advice(view, deck, deadline=deadline)
-        if self.config.elite_readiness_enabled and view.kind in ("card_reward", "shop"):
-            offered = [_id(c["details"].get("id") if c["kind"] == "select_card_reward" else c["details"].get("card_id"))
-                       for c in view.candidates if c["kind"] in ("select_card_reward", "shop_purchase")]
-            if self.config.boss_readiness_enabled and (act_boss or {}).get("bosses"):
-                # Before the elite pools: two requests per boss, so a cold cache cannot starve it of budget.
-                support["boss_readiness"] = self._boss_readiness(view, act_boss, deadline=deadline,
-                                                                 offered=[o for o in offered if o])
-            support["elite_readiness"] = self._readiness_for_view(view, None, deadline=deadline,
-                                                                  offered=[o for o in offered if o])
-        if support["status"] == "unavailable" and (any(
-                o.get("history_context", {}).get("status") == "available" for o in support["options"])
-                or support["upgrade_priority"]["status"] in ("available", "partial")
-                or support.get("duplicate_cards", {}).get("status") in ("available", "partial")):
-            support["status"] = "partial"
+        if not self.config.enabled or not self.config.elite_readiness_enabled or view.kind not in ("card_reward", "shop"):
+            return None     # events, relic picks and the rest: no statistics of what players chose are read
+        offered = [_id(c["details"].get("id") if c["kind"] == "select_card_reward" else c["details"].get("card_id"))
+                   for c in view.candidates if c["kind"] in ("select_card_reward", "shop_purchase")]
+        offered = [o for o in offered if o]
+        support = {"tool": "get_deck_readiness", "schema_version": 3, "source": API_ROOT, "status": "unavailable",
+                   "label": "THIS ACT'S BOSS AND THE ELITES VS. YOUR OBSERVED DECK; rule-based, not instructions"}
+        if self.config.boss_readiness_enabled and (act_boss or {}).get("bosses"):
+            # Before the elite pools: one request per boss, so a cold cache cannot starve it of budget.
+            support["boss_readiness"] = self._boss_readiness(view, act_boss, deadline=deadline, offered=offered)
+        support["elite_readiness"] = self._readiness_for_view(view, None, deadline=deadline, offered=offered)
+        statuses = [support[k]["status"] for k in ("boss_readiness", "elite_readiness") if k in support]
+        support["status"] = ("available" if all(s == "available" for s in statuses) else
+                             "partial" if any(s != "unavailable" for s in statuses) else "unavailable")
         return support
 
-    def _add_duplicate_evidence(self, view, support):
-        deck = _deck_ids(view.facts.get("deck"))
-        members, scope = support["cohort"]["members"], support["scope"]
-        evidence = {"status": "unavailable", "source": API_ROOT + "/api/runs/shared/{run_hash}",
-                    "label": "OBSERVED REPEAT-COPY REWARD PICKS; advisory, not a recommended copy limit",
-                    "scope": {**scope, "context_basis": "before_floor", "floor_conditioned": False,
-                              "deck_conditioned": False, "copy_count_conditioned": True,
-                              "members": [m["username"] for m in members]},
-                    "limitations": [
-                        "Bounded selected-player history; all floors pooled within the reported scope.",
-                        "Counts base card identity across upgraded and unupgraded copies; upgrades are not conditioned on.",
-                        "Incomplete deck contexts and repeated offers of this card on the same floor are excluded.",
-                        "Other within-floor acquisitions/removals and reward source or eligibility are not modeled.",
-                        "Rates describe takes when offered, not a future probability, win benefit or final-deck frequency."],
-                    "cards": []}
-        reason = ("history_disabled" if not self.config.history_enabled else
-                  "empty_cohort" if not members else None)
-        cache = {}
-        for candidate in view.candidates:
-            if candidate["kind"] != "select_card_reward":
-                continue
-            cid = _id(candidate["details"].get("id"))
-            owned = deck.count(cid) if deck is not None and cid else None
-            if cid not in cache:
-                try:
-                    cache[cid] = ({"status": "unavailable", "reason": reason or "unmatched_card_id"}
-                                  if reason or not cid else
-                                  self.history.card_copy_stats(members, scope, cid, owned_copies=owned))
-                except (OSError, sqlite3.Error) as exc:
-                    cache[cid] = {"status": "unavailable", "reason": "history_index_" + type(exc).__name__}
-            evidence["cards"].append({"id": cid, "action_id": candidate["action_id"],
-                                      "owned_copies": owned,
-                                      "copies_after_pick": owned + 1 if owned is not None else None,
-                                      **cache[cid]})
-        available = sum(c["status"] == "available" for c in evidence["cards"])
-        evidence["status"] = ("available" if available and available == len(evidence["cards"]) else
-                              "partial" if available else "unavailable")
-        support["duplicate_cards"] = evidence
-
     def _add_upgrade_evidence(self, view, support, *, deadline):
+        """What an upgrade would change for each card it can go to, with the owner's and the best players' notes."""
         from .upgrade_priority import build_upgrade_evidence
-        character, ascension, version = self._run_scope(view.facts.get("run") or {})
-        rows, reason = [], None
-        cohort = support.get("cohort")
-        members = cohort.get("members", []) if isinstance(cohort, dict) else []
-        scope = self._scope(character, ascension, version)
-        if not self.config.history_enabled:
-            reason = "history_disabled"
-        elif not character or type(ascension) is not int or not 0 <= ascension <= 10:
-            reason = "character_or_ascension_unknown"
-        else:
-            try:
-                if not members:
-                    members = self._cohort(character, {}, deadline=deadline)
-                if "history_index" not in support:
-                    support["history_index"] = self.history.sync(self.client, members, scope,
-                                                                deadline=deadline, clock=self.clock)
-                rows = self.history.upgrade_rows(members, scope)
-                if not members:
-                    reason = "no_eligible_character_players"
-            except (StatsUnavailable, OSError, sqlite3.Error) as exc:
-                reason = str(exc) if isinstance(exc, StatsUnavailable) else type(exc).__name__
-        evidence = build_upgrade_evidence(view, rows, min_samples=self.config.min_context_samples)
-        evidence["scope"].update({"character": character, "ascension": ascension, "version": version,
-                                  "members": [m["username"] for m in members]})
-        if version is None:
-            evidence["limitations"].append("Runs span all game versions; no version filter was applied.")
-        if reason:
-            evidence["reason"] = reason
-        if card_strength.active():
-            for card in evidence["cards"]:
-                note = card_strength.upgrade_note(character, card.get("id"))
-                if note and card.get("upgraded") is not True:
-                    card["owner_note"] = note
-                hint = expert_grades.upgrade_hint(character, card.get("id")) if expert_grades.active() else None
-                if hint and card.get("upgraded") is not True:
-                    card["expert_note"] = hint
-        if view.kind not in ("card_reward", "shop") and self.config.history_enabled:   # where an upgrade is chosen
-            self._add_upgrade_effects(evidence, deadline=deadline)
+        character = _character((view.facts.get("run") or {}).get("character"))
+        evidence = build_upgrade_evidence(view)
+        for card in evidence["cards"]:
+            if card.get("upgraded") is True:
+                continue
+            note = card_strength.upgrade_note(character, card.get("id"))
+            if note:
+                card["owner_note"] = note
+            hint = expert_grades.upgrade_hint(character, card.get("id")) if expert_grades.active() else None
+            if hint:
+                card["expert_note"] = hint
+        self._add_upgrade_effects(evidence, deadline=deadline)
+        if any(c.get("upgrade_effect") or c.get("owner_note") or c.get("expert_note") for c in evidence["cards"]):
+            evidence["status"] = "available"
         support["upgrade_priority"] = evidence
 
     def _add_upgrade_effects(self, evidence, *, deadline):
@@ -581,8 +354,7 @@ class ExpertDecisionStats:
             effect = {"changes": numbers} if numbers else {}
             if "cost" in change:
                 effect["cost"] = f"{entry.get('cost')} -> {change['cost']}"
-                if card_strength.active():
-                    effect["kind"] = "cost_reduction"   # named, because it was read past as "cheap" (Stampede, 2 -> 1)
+                effect["kind"] = "cost_reduction"   # named, because it was read past as "cheap" (Stampede, 2 -> 1)
             after = entry.get("upgrade_description")
             if change.get("description_changed") and isinstance(after, str):
                 effect["text_after"] = re.sub(r"\[/?[A-Za-z_]+(?:[=:][^\]]*)?\]", "", after).replace("\n", " ")[:300]
@@ -593,64 +365,6 @@ class ExpertDecisionStats:
             "source": API_ROOT + "/api/cards",
             "note": "Catalog of the newest game build: the kind and size of each change is reliable, absolute "
                     "numbers may differ from the card text of the build being played."}
-
-    def _deck_advice(self, view, deck, *, deadline):
-        result = {"source": API_ROOT, "label": "COMMUNITY DECK ADVICE; separate from expert rates",
-                  "cohort_restricted": False, "floor_conditioned": False, "version_filtered": False,
-                  "scores_are_calibrated_probabilities": False,
-                  "limitations": ["Base card IDs only; upgrades and precise event/shop utility are not modeled.",
-                                   "Pick-coach archetypes are suggestions, not a required deck plan."]}
-        relics = view.facts.get("relics")
-        character = _character((view.facts.get("run") or {}).get("character"))
-        if (deck is None or not character or not isinstance(relics, list)
-                or any(not isinstance(r, dict) or not _id(r.get("id")) for r in relics)):
-            return {**result, "status": "unavailable", "reason": "observed_permanent_deck_or_relics_unknown"}
-        offer = [_id(c["details"].get("id") if c["kind"] == "select_card_reward" else c["details"].get("card_id"))
-                 for c in view.candidates if c["kind"] in ("select_card_reward", "shop_purchase")]
-        offer = list(dict.fromkeys(c for c in offer if c))
-        relic_ids = [_id(r["id"]) for r in relics]
-        held = ["cards:" + c for c in deck] + ["relics:" + r for r in relic_ids]
-        if offer:
-            try:
-                response = self.client.post("/api/draft-advice", {"deck": held, "offered": offer, "lang": self.config.lang},
-                                            deadline=deadline)
-                ranked = response.data.get("ranked")
-                if not isinstance(ranked, list):
-                    raise StatsUnavailable("invalid_draft_advice")
-                # Restrict results to offered IDs; scores remain raw scores.
-                rows = [{k: _bounded(r[k]) for k in ("id", "score", "base", "reasons") if k in r}
-                        for r in ranked if isinstance(r, dict) and r.get("id") in offer]
-                result["draft_advice"] = {"status": "available" if rows else "unavailable",
-                                          "ranked": _ranked_draft(rows),
-                                          "score_meaning": "composite_score_uncalibrated is a unitless community "
-                                                           "ranking score. It is not a lift, win rate, pick rate or "
-                                                           "probability; use rank and gap_to_next within this offer only.",
-                                          **response.provenance()}
-            except StatsUnavailable as exc:
-                result["draft_advice"] = {"status": "unavailable", "reason": str(exc)}
-        else:
-            result["draft_advice"] = {"status": "not_applicable", "reason": "no_offered_cards"}
-        try:
-            response = self.client.get("/api/runs/pick-coach", {"character": character, "cards": ",".join(deck),
-                                       "relics": ",".join(relic_ids), "offer": ",".join(offer[:5]),
-                                       "lang": self.config.lang}, deadline=deadline)
-            if response.data.get("available") is not True:
-                raise StatsUnavailable("pick_coach_unavailable")
-            candidates, offers = response.data.get("candidates"), response.data.get("offers")
-            if not isinstance(candidates, list) or not isinstance(offers, list):
-                raise StatsUnavailable("invalid_pick_coach")
-            fields = ("id", "coach_score", "commitment_delta", "winner_support", "take_score", "take_base")
-            result["pick_coach"] = {"status": "available", "target": _bounded(response.data.get("target")),
-                                     "candidates": _bounded(candidates[:3]),
-                                     "offers": [{k: _bounded(r[k]) for k in fields if k in r} for r in offers
-                                                if isinstance(r, dict) and r.get("id") in offer[:5]],
-                                     "offer_limit": 5, **response.provenance()}
-        except StatsUnavailable as exc:
-            result["pick_coach"] = {"status": "unavailable", "reason": str(exc)}
-        statuses = [result[k]["status"] for k in ("draft_advice", "pick_coach")]
-        result["status"] = ("available" if all(s in ("available", "not_applicable") for s in statuses)
-                            else "partial" if "available" in statuses else "unavailable")
-        return result
 
     @staticmethod
     def _scope(character, ascension, version):
@@ -718,19 +432,18 @@ class ExpertDecisionStats:
 
     def _readiness_for_view(self, view, act_id, *, deadline, offered=None):
         """Elite threats of this act and later acts vs. the observed deck (Spire Codex data only)."""
-        from .elite_readiness import builds_summary, deck_coverage, gaps, offered_fit, pool_gap_share, threat_profile
+        from .elite_readiness import deck_coverage, gaps, offered_fit, pool_gap_share, threat_profile
         run, player = view.facts.get("run") or {}, view.facts.get("player") or {}
         character, ascension, _ = self._run_scope(run)
         result = {"tool": "get_elite_readiness", "source": API_ROOT, "status": "unavailable",
-                  "label": "SPIRE CODEX ELITE FACTS VS. YOUR OBSERVED DECK; rule-based gaps, not instructions",
+                  "label": "ELITE FACTS FROM THE GAME CATALOG VS. YOUR OBSERVED DECK; rule-based gaps, not instructions",
                   "rules": {"aoe": "multiple enemies or summons, and no AllEnemies attack in the deck",
                             "block": f"largest attack turn >= {self.config.elite_block_attack_pct:g}% of max HP or the "
                                      "elite gains Strength, and no non-starter block card in the deck",
                             "damage_or_scaling": "no non-starter attack and no Power card in the deck"},
                   "limitations": ["Card coverage uses catalog fields (target, damage, block, type), not rules text; "
                                   "relics, potions, enchantments and card synergies are not counted.",
-                                  "Which elite appears behind an elite node is unknown; the act's whole pool is shown.",
-                                  "Build death rates are community correlations, not proof that a card beats an elite."]}
+                                  "Which elite appears behind an elite node is unknown; the act's whole pool is shown."]}
         try:
             act_id = act_id or self._act_ids.get((character, run.get("act")))
             if act_id is None:
@@ -749,7 +462,6 @@ class ExpertDecisionStats:
             return result
         deck = view.facts.get("deck")
         coverage = deck_coverage(deck, cards) if isinstance(deck, list) else None
-        deck_ids = {c for c in (_id(x.get("id")) for x in deck) if c} if isinstance(deck, list) else None
         later = sorted((a for a in acts if type(a.get("index")) is int and type(current.get("index")) is int
                         and a["index"] > current["index"]), key=lambda a: a["index"])
         pools = []
@@ -762,12 +474,6 @@ class ExpertDecisionStats:
                 threat = threat_profile(enc, monsters, powers, ascension)
                 threat["gaps"] = gaps(threat, coverage, max_hp=player.get("max_hp"),
                                       block_attack_pct=self.config.elite_block_attack_pct)
-                try:
-                    payload = self.client.get("/api/runs/encounter-builds", {"encounter": threat["encounter_id"],
-                                              "lang": self.config.lang}, deadline=deadline).data
-                    threat["builds"] = builds_summary(payload, character, deck_ids)
-                except StatsUnavailable as exc:
-                    threat["builds"] = {"status": "unavailable", "reason": str(exc)}
                 elites.append(threat)
             pool = {"act_id": _id(act["id"]), "relation": relation, "elites": elites}
             pool["elite_gap_share"] = pool_gap_share(pool)
@@ -814,25 +520,22 @@ class ExpertDecisionStats:
                 **response.provenance()}
 
     def _boss_readiness(self, view, act_boss, *, deadline, offered=None):
-        """This act's boss vs. the observed deck: rule-based demands, Spire Codex fight statistics and builds."""
+        """This act's boss vs. the observed deck: rule-based demands and how the fight usually goes."""
         from .boss_demands import coverage, offered_answers
-        from .elite_readiness import builds_summary
         character, _, version = self._run_scope(view.facts.get("run") or {})
         result = {"tool": "get_boss_readiness", "source": API_ROOT, "status": "unavailable",
-                  "label": "THIS ACT'S BOSS VS. YOUR OBSERVED DECK; rule-based demands and community statistics, "
-                           "not instructions",
+                  "label": "THIS ACT'S BOSS VS. YOUR OBSERVED DECK; rule-based demands and how the fight usually "
+                           "goes, not instructions",
                   "limitations": ["demands repeat current_facts.act_boss deck_demands by need; deck_cards come from "
                                   "catalog fields (target, hit count, the card's own Exhaust wording), so relics, "
                                   "potions, enchantments and card synergies are not counted.",
-                                  "fight_stats and builds pool community runs of every ascension and deck: they say "
-                                  "how long and costly the fight usually is, not how this deck will fare.",
-                                  "Build death rates are correlations: strong builds die less everywhere."]}
+                                  "fight_stats pools community runs of every ascension and deck: it says how long "
+                                  "and costly the fight usually is, not how this deck will fare."]}
         try:
             cards = self._combat_catalogs(deadline)[0]
         except StatsUnavailable as exc:
             cards, result["card_catalog"] = None, {"status": "unavailable", "reason": str(exc)}
         deck = view.facts.get("deck") if isinstance(view.facts.get("deck"), list) else None
-        deck_ids = {c for c in (_id(x.get("id")) for x in deck) if c} if deck is not None else None
         bosses = []
         for b in act_boss["bosses"]:
             eid = _id(b.get("id"))
@@ -841,17 +544,10 @@ class ExpertDecisionStats:
                    if cards is not None else None}
             if eid:
                 row["fight_stats"] = self._boss_fight_stats(eid, character, version, deadline=deadline)
-                try:
-                    payload = self.client.get("/api/runs/encounter-builds", {"encounter": eid, "lang": self.config.lang},
-                                              deadline=deadline).data
-                    row["builds"] = builds_summary(payload, character, deck_ids)
-                except StatsUnavailable as exc:
-                    row["builds"] = {"status": "unavailable", "reason": str(exc)}
             bosses.append(row)
         result["bosses"] = bosses
         usable = [b for b in bosses if b["demands"] is not None
-                  or (b.get("fight_stats") or {}).get("status") == "available"
-                  or (b.get("builds") or {}).get("status") == "available"]
+                  or (b.get("fight_stats") or {}).get("status") == "available"]
         result["status"] = "available" if usable and len(usable) == len(bosses) and deck is not None else (
             "partial" if usable else "unavailable")
         if deck is None:
@@ -861,11 +557,10 @@ class ExpertDecisionStats:
         return result
 
     def _ancient_view(self, view, *, deadline, route_state=None, route_reserve_s=0.0):
-        """Ancient offers vs. the observed deck and state, plus Spire Codex expert and community evidence.
+        """Ancient offers vs. the observed deck and state, and this act's map projected from each option.
 
         ``route_reserve_s`` is fetch time kept for the act's routes after ``deadline`` has passed."""
-        from .ancient_advisor import (archetype_fit, deck_facts, expert_offer_stats, labels, relic_effects,
-                                      state_comparison)
+        from .ancient_advisor import deck_facts, labels, relic_effects, state_comparison
         from .route_profile import build_route_profile
         run, player = view.facts.get("run") or {}, view.facts.get("player") or {}
         details = view.facts.get("screen_details") or {}
@@ -873,12 +568,10 @@ class ExpertDecisionStats:
         ancient_id = _id(details.get("event_id"))
         support = {
             "tool": "get_ancient_offer_evidence", "schema_version": 1, "source": API_ROOT, "status": "unavailable",
-            "label": "SPIRE CODEX ANCIENT EVIDENCE COMPARED WITH YOUR DECK AND STATE; not instructions or causal effects",
+            "label": "WHAT EACH ANCIENT RELIC DOES, COMPARED WITH YOUR DECK, STATE AND THIS ACT'S MAP; not instructions",
             "scope": {"character": character, "ascension": ascension, "version": version, "ancient_id": ancient_id,
                       "act": run.get("act")},
             "limitations": ["Effects are text-derived tags from the relic catalog; read each relic's full text.",
-                            "Expert rows come from a bounded set of top players' runs; small cells are flagged sparse.",
-                            "Outcome win rates are correlations: players in strong positions choose differently.",
                             "route_outlook re-projects the act map from each option's HP, max HP and gold; card, "
                             "relic and deck effects of the relic itself are not simulated."],
             "options": []}
@@ -908,8 +601,6 @@ class ExpertDecisionStats:
         support["ancient_pool"] = {"name": pool.get("name"), "selection": pool.get("selection"),
                                    "description": pool.get("description")}
         deck = view.facts.get("deck")
-        deck_copies = _deck_ids(deck)
-        deck_ids = set(deck_copies) if deck_copies is not None else None
         facts = deck_facts(deck, cards)
         support["deck_facts"] = facts if facts is not None else {
             "status": "unknown: the permanent deck needs the patched mod (tools/patch_mod_preview.py)"}
@@ -929,7 +620,7 @@ class ExpertDecisionStats:
         if not amap:
             support["limitations"].append("No map on this screen (needs the patched mod's ancient-screen map); "
                                           "routes are not projected and the act variant may be unresolved.")
-        cohort, scope, rows = [], self._scope(character, ascension, version), []
+        cohort, scope = [], self._scope(character, ascension, version)
         if amap:  # the act map is readable at the ancient: its boss names the act variant
             # Resolved before the history sync: on a cold index (a run's first screen) the sync can use up
             # the whole fetch budget, and this act's routes must not be lost with it.
@@ -946,7 +637,6 @@ class ExpertDecisionStats:
             cohort = self._cohort(character, {}, deadline=deadline)
             support["cohort"] = [m["username"] for m in cohort]
             support["history_index"] = self.history.sync(self.client, cohort, scope, deadline=deadline, clock=self.clock)
-            rows = self.history.ancient_rows(cohort, scope)
         except StatsUnavailable as exc:
             support["history_reason"] = str(exc)
         except (OSError, sqlite3.Error) as exc:
@@ -970,28 +660,6 @@ class ExpertDecisionStats:
             support.setdefault("history_reason", str(exc))
         except (OSError, sqlite3.Error) as exc:
             support.setdefault("history_reason", "history_index_" + type(exc).__name__)
-        hp_pct = player.get("hp") / player["max_hp"] * 100 if player.get("hp") is not None and player.get("max_hp") else None
-        experts = expert_offer_stats(rows, offered, hp_pct=hp_pct, act=run.get("act"), floor=run.get("floor"),
-                                     deck_ids=deck_copies,
-                                     similarity_min=self.config.deck_similarity_min,
-                                     min_samples=self.config.min_context_samples) if offered else {}
-        community, archetypes = {}, []
-        try:
-            table = self.client.get("/api/runs/metrics/relics", {"bracket": self.config.encounter_stats_bracket,
-                                    "character": character}, deadline=deadline).data
-            keep = ("win_rate", "win_rate_ci", "lift", "lift_n", "pick_rate", "pick_rate_by_act", "picks", "offered")
-            community = {_id(r.get("id")): {k: r[k] for k in keep if k in r} for r in table.get("rows") or []
-                         if isinstance(r, dict) and _id(r.get("id")) in offered}
-            support["community_scope"] = {"bracket": self.config.encounter_stats_bracket, "character": character,
-                                          "baseline_win_rate": table.get("baseline_win_rate"),
-                                          "note": "all patches; lift = floor-adjusted win-rate gain in points"}
-        except StatsUnavailable as exc:
-            support["community_reason"] = str(exc)
-        try:
-            data = self.client.get("/api/runs/archetypes", {"lang": self.config.lang}, deadline=deadline).data
-            archetypes = next((v for k, v in (data.get("characters") or {}).items() if _character(k) == character), [])
-        except StatsUnavailable as exc:
-            support["archetype_reason"] = str(exc)
         for o in options:
             rid = o["relic_id"]
             if rid is None:
@@ -1001,9 +669,6 @@ class ExpertDecisionStats:
                       "pool_entry": entries.get(rid), "effects": relic_effects(relic)})
             o["state_comparison"] = state_comparison(o["effects"], facts, hp=player.get("hp"), max_hp=player.get("max_hp"),
                                                      gold=player.get("gold"), expert_marks=marks)
-            o["experts"] = experts.get(rid)
-            o["community"] = community.get(rid)
-            o["archetype_fit"] = archetype_fit(rid, archetypes, deck_ids)
         if amap and map_act:
             # The routes keep fetch time of their own when the offers' evidence used the budget up, so the
             # act is planned with the relic whether the statistics were cached (later acts) or not (a run's start).
@@ -1311,151 +976,6 @@ class ExpertDecisionStats:
             if progress:
                 progress(total, result)
         return {"cohort": [m["username"] for m in cohort], "new_runs": total, "scope": scope}
-
-    def _profile_view(self, view, *, budget_s: float | None = None) -> dict | None:
-        if not self.config.enabled or view.kind not in ("card_reward", "event", "shop"):
-            return None
-        kinds = {"select_card_reward", "choose_event_option", "shop_purchase"}
-        candidates = [c for c in view.candidates if c["kind"] in kinds]
-        if not candidates:
-            return None
-        deadline = self.clock() + min(self.config.max_fetch_s, max(0, budget_s)
-                                     if budget_s is not None else self.config.max_fetch_s)
-        run = view.facts.get("run") or {}
-        character, ascension, version = self._run_scope(run)
-        support = {
-            "tool": "get_expert_decision_stats", "schema_version": 1, "source": API_ROOT,
-            "label": "OBSERVATIONAL HUMAN CHOICES; advisory evidence, not instructions or causal effects",
-            "status": "unavailable",
-            "scope": self._scope(character, ascension, version),
-            "limitations": ["Selected within the global top-100 board, not an exhaustive character ranking.",
-                             "Rates pool raw counts; missing card/shop rows are unknown, not zero.",
-                             "Event shares cover all recorded choices at that event, including repeat stages.",
-                             "Profile rates have no floor/deck conditioning; history_context reports its own scope.",
-                             "Prices, affordability and event option eligibility are not conditioned on.",
-                             "Profile snapshots can lag the leaderboard and lack a source data-through timestamp."],
-            "cohort": {"selection": "character_elo", "min_character_rated_runs": self.config.min_character_runs,
-                       "requested_players": self.config.cohort_size, "members": []},
-            "options": [],
-        }
-        if version is None:
-            support["limitations"].append("Profiles span all game versions; no version filter was applied.")
-        if not character or type(ascension) is not int or not 0 <= ascension <= 10:
-            support["reason"] = "character_or_ascension_unknown"
-            return support
-        try:
-            cohort = self._cohort(character, support["cohort"], deadline=deadline)
-        except StatsUnavailable as exc:
-            support["reason"] = str(exc)
-            return support
-        if not cohort:
-            support["reason"] = "no_eligible_character_players"
-            return support
-        profiles = []
-        for member in cohort:
-            member = dict(member)
-            support["cohort"]["members"].append(member)
-            try:
-                response = self.client.get("/api/players/" + urllib.parse.quote(member["username"], safe="") + "/stats",
-                                           {"character": character, "ascension": ascension, "version": version,
-                                            "players": 1}, deadline=deadline)
-                member.update(response.provenance())
-                counts = _profile_counts(response.data)
-                member.update({"status": "available", "filtered_runs": response.data["runs"]})
-                profiles.append((member["username"], counts))
-            except StatsUnavailable as exc:
-                member.update({"status": "unavailable", "reason": str(exc)})
-        support["cohort"]["available_players"] = len(profiles)
-        event_id = _id((view.facts.get("screen_details") or {}).get("event_id"))
-        event_options, event_loose = {}, {}
-        if view.kind == "event" and event_id and profiles:
-            try:
-                catalog = self.client.get("/api/events/" + event_id, {"lang": self.config.lang}, deadline=deadline)
-                groups = [catalog.data.get("options") or []]
-                pages = catalog.data.get("pages") or []
-                if not isinstance(pages, list) or any(not isinstance(page, dict) for page in pages):
-                    raise StatsUnavailable("invalid_event_catalog")
-                groups.extend(page.get("options") or [] for page in pages)
-                for group in groups:
-                    if not isinstance(group, list):
-                        raise StatsUnavailable("invalid_event_catalog")
-                    for option in group:
-                        if not isinstance(option, dict) or not isinstance(option.get("title"), str):
-                            raise StatsUnavailable("invalid_event_catalog")
-                        event_options.setdefault(_title(option["title"]), set()).add(_id(option.get("id")))
-                        event_loose.setdefault(_loose_title(option["title"]), set()).add(_id(option.get("id")))
-            except StatsUnavailable as exc:
-                support["event_catalog_error"] = str(exc)
-                event_options, event_loose = {}, {}
-        for candidate in candidates:
-            details = candidate["details"]
-            row = {"action_id": candidate["action_id"], "status": "unavailable"}
-            if view.kind == "card_reward":
-                table, key, metric = "cards", _id(details.get("id")), "pick_rate"
-                row["id"] = key
-            elif view.kind == "shop":
-                category = next((t for t in ("card", "relic", "potion") if details.get(t + "_id")), None)
-                key = (category + "s", _id(details.get(category + "_id"))) if category else None
-                table, metric = "shops", "buy_rate"
-                row.update({"entity_type": key[0] if key else None, "id": key[1] if key else None})
-            else:
-                option_id, how = match_event_option(details, event_options, event_loose)
-                key, table, metric = (event_id, option_id), "events", "choice_share"
-                row.update({"event_id": event_id, "option_id": option_id, "option_match": how})
-                if option_id is None:  # kept in the trace so the missing identifier can be fixed
-                    row["unmatched_detail"] = {"observed_title": str(details.get("title"))[:80],
-                                               "catalog_option_titles": len(event_options),
-                                               "event_catalog_error": support.get("event_catalog_error")}
-            invalid_key = key is None or (isinstance(key, tuple) and None in key)
-            if invalid_key:
-                row["reason"] = "unmatched_identifier_or_unsupported_action"
-            else:
-                observations = []
-                for username, tables in profiles:
-                    observed = tables[table].get(key)
-                    if table == "events":
-                        den = sum(n for (eid, _), (n, _) in tables[table].items() if eid == event_id)
-                        # Event rows exhaust recorded choices. An unchosen option
-                        # contributes zero when this player has other choices here.
-                        num = observed[0] if observed is not None else 0
-                    elif observed is not None:
-                        num, den = observed
-                    else:
-                        continue
-                    if den:
-                        observations.append({"username": username, "numerator": num, "denominator": den})
-                numerator = sum(o["numerator"] for o in observations)
-                denominator = sum(o["denominator"] for o in observations)
-                top, other = _top_contributors(observations)
-                row.update({"metric": metric, "numerator": numerator if observations else None,
-                            "denominator": denominator if observations else None,
-                            "rate_pct": round(numerator / denominator * 100, 2) if denominator else None,
-                            "contributing_players": len(observations), "contributors": top})
-                if other:
-                    row["other_contributors"] = other
-                if observations:
-                    row.update({"status": "available", "largest_player_sample_share_pct":
-                                round(max(o["denominator"] for o in observations) / denominator * 100, 2)})
-                    _withhold(row, self.config.min_context_samples)
-                else:
-                    row["reason"] = "no_recorded_observations"
-            if view.kind == "shop" and not invalid_key and key[0] == "cards" and card_strength.active():
-                # The buy rate of a card is near zero whatever the card (those players rarely buy cards), so it
-                # cannot tell a strong one from a weak one. How often they take it as a reward can.
-                seen = [tables["cards"][key[1]] for _, tables in profiles if tables["cards"].get(key[1])]
-                taken, offered = sum(n for n, _ in seen), sum(d for _, d in seen)
-                if offered:
-                    row["reward_pick_rate"] = _withhold(
-                        {"metric": "pick_rate", "numerator": taken, "denominator": offered,
-                         "rate_pct": round(taken / offered * 100, 2),
-                         "contributing_players": sum(1 for _, d in seen if d),
-                         "note": "how often these players took this card when it was offered as a card reward"},
-                        self.config.min_context_samples)
-            support["options"].append(row)
-        available = sum(row["status"] == "available" for row in support["options"])
-        support["status"] = ("available" if available == len(candidates) and len(profiles) == len(cohort)
-                             else "partial" if available else "unavailable")
-        return support
 
 
 def _potion_inputs(view, route_state) -> dict:

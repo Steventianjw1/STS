@@ -1,7 +1,7 @@
 """The interface process: panels, game window, health checks and the session thread.
 
 Started by ``sts-agent ui`` (``./start``). By default the game and the panels are one
-window: Spire Mentor's frame host shows this interface's page and holds the game window
+window: the frame host shows this interface's page and holds the game window
 inside it (``windows.find_frame_host``). A game that is already open is adopted and gets
 its window back when the window is closed; otherwise the game is started inside the
 window, and closing the window closes the game. Closing the window ends the interface.
@@ -29,9 +29,8 @@ from .. import cli
 from ..config import save_llm_setting
 from ..env import load_env
 from ..game import builds, game_pin
-from ..game.autobattle import for_build as autobattle_for_build
+from ..game.autobattle import CombatSolverAutobattle
 from ..game.client import GameClient, GameClientError, parse_mod_version
-from ..pilot import install as pilot_install
 from ..llm import API_KEY_ENV
 from ..game.startup import CHARACTERS, RunStartup, StartupError, ascension_level, character_id
 from . import windows
@@ -75,12 +74,13 @@ class UiApp:
         self.server = UiServer(self.hub, self.command, self.cfg.ui.port)
         self.server.start()
         if self.open_panels and self.cfg.ui.single_window:
-            # The host is a window of its own, not part of the game: a copy saved for another build serves as well.
+            # The host is a window of its own, not part of the game or of any mod: one copy beside the saved
+            # game copies serves every build.
             self.frame_exe = windows.find_frame_host(
-                game_pin.frozen_copy(self.cfg.pinned_game_dir), self.cfg.game_dir,
+                self.cfg.pinned_game_dir, game_pin.frozen_copy(self.cfg.pinned_game_dir),
                 *(Path(self.cfg.pinned_game_dir) / key for key in builds.BUILDS))
             if self.frame_exe is None and windows.WINDOWS:
-                print(f"interface: no frame host ({windows.FRAME_HOST}) in the game folder; "
+                print(f"interface: no frame host ({windows.FRAME_HOST}) under {self.cfg.pinned_game_dir}; "
                       "using separate panel windows")
         area = None if self.frame_exe else windows.work_area()
         self.layout = windows.compute_layout(area, self.cfg.ui.game_fraction) if area else None
@@ -127,7 +127,7 @@ class UiApp:
                 pass
             if session.is_alive() and self.cfg.autobattle.enabled:
                 try:   # do not leave Autobattle playing a fight nobody is watching
-                    autobattle_for_build(self.probe).control("off")
+                    CombatSolverAutobattle(self.probe).control("off")
                 except GameClientError:
                     pass
         self._close_frame()
@@ -331,7 +331,6 @@ class UiApp:
         self._booting = True
         try:
             self._replace_other_build()
-            pilot_install.sync(self.cfg, self.hub.log)
             game_pin.start_pinned(self.client, game_dir=self.cfg.game_dir, copy_root=self.cfg.pinned_game_dir,
                                   log=self.hub.log, launcher=self._launcher())
         except (game_pin.GamePinError, GameClientError, OSError) as exc:
@@ -464,7 +463,7 @@ class UiApp:
 
     def _check_autobattle(self):
         try:
-            status = autobattle_for_build(self.probe).control("status")
+            status = CombatSolverAutobattle(self.probe).control("status")
         except GameClientError as exc:
             self.hub.set_health("autobattle", "down", str(exc))
             return
@@ -534,11 +533,10 @@ class UiApp:
             model = cli._build_model(cfg)   # fails before anything touches the game
             if mode == "new":
                 self._replace_other_build()
-                pilot_install.sync(cfg, hub.log)
                 game_pin.start_pinned(client, game_dir=cfg.game_dir, copy_root=cfg.pinned_game_dir, log=hub.log,
                                       launcher=self._launcher())
                 if cfg.autobattle.enabled:
-                    autobattle_for_build(client).control("off")
+                    CombatSolverAutobattle(client).control("off")
                 timeout = {"timeout_s": self.setup_timeout_s} if self.setup_timeout_s else {}
                 RunStartup(client, poll_interval_s=cfg.limits.poll_interval_s, log=hub.log,
                            **timeout).start(character, ascension)

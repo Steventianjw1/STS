@@ -4,7 +4,9 @@
 // a CombatSolver build that renamed one of these members answers with a message instead of failing the mod.
 // What is used: SolverController.SetFullAuto / FullAutoEnabled / IsSearching / IsDeploying / SolverDisabled,
 // SolverSettings.Current / Update / Capture and its JSON options, SolverController.ApplyPersistentSettings,
-// and the public LiveAutoPilotApi.CaptureTelemetry. Read from CombatSolver 1.0.6 (commit b3398d8).
+// and the public LiveAutoPilotApi.CaptureTelemetry. Read from CombatSolver 1.0.6 (commit b3398d8) and 1.0.2
+// (commit 131d10a, the release for game v0.113.1, which has everything here but the telemetry and Entry's
+// unattended mode: both are optional below).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,6 +15,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace STS2_MCP;

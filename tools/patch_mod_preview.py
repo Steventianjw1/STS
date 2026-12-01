@@ -6,8 +6,9 @@ Then rebuild/install the mod normally. The patch is idempotent. It adds the agen
 extension files and lines, and it replaces the four upstream lines that stopped
 compiling on STS2 v0.111 (StartRunLobby.MaxPlayers, LoadRunLobby.ConnectedPlayerIds)
 with reflection helpers from mod/McpMod.AgentCompat.cs, which read the same values
-on v0.107.1 and report them as unknown where v0.111 has no such member. Upstream
-(Gennadiyev/STS2MCP main, 55e0648) has no v0.111 fix of its own.
+on v0.107.1 and report them as unknown where v0.111 has no such member. The same
+file carries the merchant's inventory and purchase, which v0.113 moved off the room
+and renamed. Upstream (Gennadiyev/STS2MCP main, 55e0648) has no fix of its own for either.
 """
 from pathlib import Path
 import shutil
@@ -73,10 +74,23 @@ def patch(source: Path) -> None:
             raise SystemExit("Unsupported STS2MCP source: expected one ancient event anchor.")
         text = text.replace(map_anchor, map_anchor + "\n" + map_addition)
         changed = True
+    # v0.113: the merchant's inventory left MerchantRoom; read through McpMod.AgentCompat.cs.
+    shop_old, shop_new = "merchantRoom.GetLocalInventory()", "AgentCompatLocalInventory(merchantRoom)"
+    if shop_old in text:
+        text = text.replace(shop_old, shop_new)
+        changed = True
     if changed:
         builder.write_text(text, encoding="utf-8")
     actions = source / "McpMod.Actions.cs"
     action_text = actions.read_text(encoding="utf-8-sig")
+    # v0.113: the same inventory, and the purchase that was renamed and moved to the merchant synchronizer.
+    for old, new in ((shop_old, shop_new),
+                     ("_ = entry.OnTryPurchaseWrapper(inventory);", "AgentCompatPurchase(entry, inventory);")):
+        if old in action_text:
+            action_text = action_text.replace(old, new)
+            actions.write_text(action_text, encoding="utf-8")
+    if "GetLocalInventory()" in text or "GetLocalInventory()" in action_text or "OnTryPurchaseWrapper" in action_text:
+        raise SystemExit("Unsupported STS2MCP source: a merchant member that v0.113 moved is still called directly.")
     startup_anchor = '        // Game over screen. Prefer the active overlay stack entry so hidden or'
     startup_addition = ('        var startupResult = ExecuteAgentStartupOption(option, tree.Root);\n'
                         '        if (startupResult != null) return startupResult;\n\n')
@@ -93,7 +107,7 @@ def patch(source: Path) -> None:
     shutil.copyfile(Path(__file__).resolve().parents[1] / "mod" / "McpMod.AgentSolver.cs",
                     source / "McpMod.AgentSolver.cs")
     print("Patched previews, deck and its keyword tooltips, enemy moves, ancient map, run setup, the Autobattle "
-          "bridges (CombatSolver, Spire Mentor) and the v0.111 lobby members. Rebuild and install STS2_MCP.dll.")
+          "bridge to CombatSolver, the v0.111 lobby members and the v0.113 merchant members. Rebuild and install STS2_MCP.dll.")
 
 
 if __name__ == "__main__":

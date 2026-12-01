@@ -1,5 +1,6 @@
 {
-"build":"v0.111.0",
+"build":"v0.113.1",
+"graded_on":"v0.111.0",
 "characters":{
 "IRONCLAD":{
 "BLOODLETTING":{
@@ -165,7 +166,8 @@
 "jobs":[
 "Energy"
 ],
-"views":"NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)"
+"views":"NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)",
+"changed":"v0.113 weakened it after these grades: it gives its Energy only if a card was Exhausted this turn. The grade is of the unconditional card, so count it at that grade only in a deck that Exhausts every turn."
 },
 "NOT_YET":{
 "name":"Not Yet",
@@ -492,9 +494,10 @@
 "type":"Skill",
 "jobs":[
 "Block",
-"Strength"
+"Energy"
 ],
-"views":"NaveGreed v0.111: Good"
+"views":"NaveGreed v0.111: Good",
+"changed":"v0.113 reworked it after these grades: it now gains 15 (20) Block and makes the Attacks in hand cost 1 less until played, and no longer gains Block from Strength. Judge it by that text; the grade is of the old card."
 },
 "PACTS_END":{
 "name":"Pact's End",
@@ -1136,7 +1139,8 @@
 "disputed":true,
 "notes":[
 "Gets the deck into Shivs cleanly."
-]
+],
+"changed":"v0.113 lowered its extra Shiv damage from 9 (12) to 8 (11) after these grades: a small cut, the card does the same job."
 },
 "PREPARED":{
 "name":"Prepared",
@@ -1551,7 +1555,8 @@
 "disputed":true,
 "notes":[
 "Opem: F (Sly cards cost energy the Silent rarely has spare). NaveGreed: Good."
-]
+],
+"changed":"v0.113 reworked it after these grades: it now draws 2 (3) and Retains the whole hand this turn. Judge it by that text; the grade is of the old card."
 },
 "SLICE":{
 "name":"Slice",
@@ -1831,7 +1836,8 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Kinda just bad"
+"views":"JapaneseExport v0.110.1: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Kinda just bad",
+"changed":"v0.113 reworked it after these grades: now a 3-cost Attack with Sly that deals 19 (23) to the enemy with the lowest HP. Judge it by that text; the grade is of the old card."
 },
 "SPEEDSTER":{
 "name":"Speedster",
@@ -1843,7 +1849,8 @@
 "Card draw",
 "Damage scaling power"
 ],
-"views":"JapaneseExport v0.110.1: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Kinda just bad"
+"views":"JapaneseExport v0.110.1: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Kinda just bad",
+"changed":"v0.113 raised its damage from 2 to 3 after these grades."
 }
 },
 "DEFECT":{
@@ -2806,7 +2813,8 @@
 "jobs":[
 "Card draw"
 ],
-"views":"JapaneseExport v0.103.2: S; NaveGreed v0.111: SSSS; Opem v0.111: high (exact tier not read)"
+"views":"JapaneseExport v0.103.2: S; NaveGreed v0.111: SSSS; Opem v0.111: high (exact tier not read)",
+"changed":"v0.113 lowered the Minion Dive Bomb damage from 13 (16) to 11 (13) after these grades: a small cut, the card does the same job."
 },
 "CHILD_OF_THE_STARS":{
 "name":"Child of the Stars",

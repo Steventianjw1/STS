@@ -261,7 +261,7 @@ def offered_answers(offered_ids, cards, bosses, *, character=None) -> list:
             out.append({"id": cid, "status": "unknown_card"})
             continue
         traits = card_traits(card)
-        answers, builds = [], []
+        answers = []
         for boss in bosses:
             for d in boss.get("demands") or []:
                 need = d["need"]
@@ -270,9 +270,5 @@ def offered_answers(offered_ids, cards, bosses, *, character=None) -> list:
                     if own_scaling is not None and need in _SCALING_NEEDS:
                         answer["basis"] = _SCALING_BASIS
                     answers.append(answer)
-            for b in (boss.get("builds") or {}).get("lowest_death_rate") or []:
-                if cid in b["defining_cards"]:
-                    builds.append({"boss": boss.get("name"), "build": b["name"], "death_rate_pct": b["death_rate_pct"]})
-        out.append({"id": cid, "name": card.get("name"), "answers_boss_demands": answers,
-                    "defines_low_death_builds": builds})
+        out.append({"id": cid, "name": card.get("name"), "answers_boss_demands": answers})
     return out

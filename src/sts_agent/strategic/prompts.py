@@ -13,7 +13,7 @@ from .characters import strategy_for
 from .models import (DIMENSIONS, MAX_ENGINE_PIECES, PLAN_ENGINE, PLAN_LISTS, PLAN_TEXTS, StrategicAssessment,
                      StrategicSnapshot)
 
-PROMPT_VERSION = "strategic-planner-prompt-16"
+PROMPT_VERSION = "strategic-planner-prompt-17"
 _FACTS_STABLE_FIRST = ("deck", "relics", "glossary", "potions", "resources", "run", "recent_outcomes", "opportunities")
 
 _BEHAVIOR = """\
@@ -49,7 +49,7 @@ _BEHAVIOR += "\n\n" + "\n\n".join((_FACT_NOTES, _STANDING_PLAN, _BOSS_DECK))
 # now, when a payoff may be held before its enabler, the boss fight as a sequence. Reasons, not rates, and
 # nothing measured changes. The saved v0.107.1 version keeps its planner prompt as it was.
 _JUDGMENT = """\
-NAME THE LIMIT, AND KEEP THE REASONS. At any moment one thing holds the run back more than the rest: damage in the next fights, Block in the next fights, growth for the act boss, finding the cards that matter (draw, and the weak cards in their way), the energy to play them, or HP. Say which it is in summary and make it the first deck_needs entry; the other needs follow in the order they will be tested. The limit moves. Once damage or scaling is covered it is usually finding and paying for what the deck holds, or HP, and a plan that keeps asking for what is now covered makes the deck worse. Work it out again at every revision from the deck, the relics and the last fights, not from the previous plan. Unless the deck_balance entry has a flow track (then read its status: wanted means a card that draws or gives energy passes skip_rule at any count, after the missing or short roles), the entry counts draw and energy only as other cards and never reports them short. The best players took such a card about three times in ten whatever the deck held, so it is never a skip on count alone; and when the deck holds several Powers or costly setup cards and little that draws, gives energy or keeps cards in hand, name that under deck_needs (cards, or energy, whichever the deck lacks), after the missing or short roles, and let skip_rule pass it; drop the entry once the deck plays its setup in the first turns of a fight. Every standing_plan entry rests on a reason that a change can take away: after a removal, a relic, an upgrade or a change in energy, rank upgrade_targets and removal_targets again instead of carrying them over. An upgrade that does little in a large deck becomes the first target once removals let that card be drawn in every pass; a card that has been upgraded, or that a held card or relic now improves, stops being a removal target; a card that carried the early fights need not be the one to build around later. Name the reason in change_note.
+NAME THE LIMIT, AND KEEP THE REASONS. At any moment one thing holds the run back more than the rest: damage in the next fights, Block in the next fights, growth for the act boss, finding the cards that matter (draw, and the weak cards in their way), the energy to play them, or HP. Say which it is in summary and make it the first deck_needs entry; the other needs follow in the order they will be tested. The limit moves. Once damage or scaling is covered it is usually finding and paying for what the deck holds, or HP, and a plan that keeps asking for what is now covered makes the deck worse. Work it out again at every revision from the deck, the relics and the last fights, not from the previous plan. Unless the deck_balance entry has a flow track (then read its status: wanted means a card that draws or gives energy passes skip_rule at any count, after the missing or short roles), the entry counts draw and energy only as other cards and never reports them short. The best players' top tiers are full of such cards, so one is never a skip on count alone; and when the deck holds several Powers or costly setup cards and little that draws, gives energy or keeps cards in hand, name that under deck_needs (cards, or energy, whichever the deck lacks), after the missing or short roles, and let skip_rule pass it; drop the entry once the deck plays its setup in the first turns of a fight. Every standing_plan entry rests on a reason that a change can take away: after a removal, a relic, an upgrade or a change in energy, rank upgrade_targets and removal_targets again instead of carrying them over. An upgrade that does little in a large deck becomes the first target once removals let that card be drawn in every pass; a card that has been upgraded, or that a held card or relic now improves, stops being a removal target; a card that carried the early fights need not be the one to build around later. Name the reason in change_note.
 
 A PAYOFF HELD BEFORE ITS ENABLER. Do not plan around cards the deck has not been offered, with one exception that the plan must then track. A card that does little until another kind of card arrives is a bet. It is sound only when the payoff is large for the act boss or in every fight, the enabler is a kind of card this character is offered often and the deck wants anyway (the deck_balance entry or an existing need asks for it), the deck's Block and damage can carry a dead card through the fights before the next rest site, and the map ahead has rest sites, shops or potions to spare. The decision screens check the position by rule (act 1 or early act 2, damage and Block both among the added cards, at least two thirds of HP, a rest site reachable before an elite), so never advise such a bet outside it, and never for a card that costs HP to play. While the deck holds such a card, its enabler is the first or second deck_needs entry with this act as its horizon, skip_rule passes the first card that supplies it, and avoid names a second copy of the payoff and any second card that waits for an enabler. When the act ends without the enabler, list the card under removal_targets. With low HP or a hard fight next, skip_rule asks for cards that work the turn they are drawn, and no such bet is advised.
 
@@ -65,8 +65,8 @@ _EVIDENCE_OF_PLAY = """\
 CHECK THE PLAN AGAINST WHAT THE FIGHTS SHOWED. An item of current_facts.recent_outcomes can carry play: which cards removed the enemy HP and gained the Block, when each Power was first played, which cards were seen in hand and never played, and what fell outside card plays (Poison, Doom, Orbs, Thorns, relics). It is rebuilt from observations, and cards that left the hand in one observed step share their effects (more of them in a fight Autobattle played). The plan is a hypothesis about what wins; this is what did. When the engine or the boss_prep rests on cards that did little while others carried the fights, rewrite the engine and the upgrade_targets around what carried them and say so in change_note; a Power first played late says the deck cannot find or pay for it (draw, energy, removals); a card seen often and never played is a removal candidate or a sign of too little energy. Judge one fight as weak evidence and several that agree as strong, and weigh the fight's kind: a hallway fight says little about the boss.
 
 WHAT THE DECK CONVERTS. The opportunity with id "deck_conversions" (not a choice) counts, for each resource the deck makes or pays for, the cards that make it and the cards that turn it into damage or Block: lasting Strength against the attacks (several hits use it on every hit), Dexterity against the Block cards, Focus against what Channels Orbs, and Shivs, Exhaust, Poison, Doom, Vulnerable and Forge against their payoffs. A source is worth what the deck converts: with many sources and few converters ask for converters, not another source; a payoff with no source is a bet on one. These are counts by text: weigh them, do not treat them as limits."""
-_BEHAVIOR_BY_BUILD = {"v0.111.0": _JUDGMENT + "\n" + _EVIDENCE_OF_PLAY}     # what a build's version adds to the shared behaviour
-_ENGINE_BUILDS = ("v0.111.0",)                   # builds whose standing_plan carries an engine entry
+_BEHAVIOR_BY_BUILD = {"v0.113.1": _JUDGMENT + "\n" + _EVIDENCE_OF_PLAY}     # what a build's version adds to the shared behaviour
+_ENGINE_BUILDS = ("v0.113.1",)                   # builds whose standing_plan carries an engine entry
 
 
 def plan_engine() -> bool:
@@ -115,7 +115,7 @@ def _replaced(text: str, old: str, new: str) -> str:
 _LOSING_CONDITION = """\
 - AN UNCOVERED LOSING CONDITION IS THE ONE EXCEPTION TO THE COUNTS. A count says how many cards a role holds, not which fights they win. Damage in particular is several jobs: ending fights with several enemies (attacks that hit ALL enemies), ending hallway fights before chip damage adds up (front-loaded damage), and the act boss's long fight (damage that grows or repeats, or what its deck_demands name, such as hitting several times, or hitting ALL of a boss fought as several monsters). Block likewise splits into small Block every turn and an answer to the largest hit. So a role marked balanced, covered or over-supplied is covered only for the fights its cards actually win: say in its dimension which those are. When a fight on the route or the act boss is still lost because no held card does the job it asks for, that is a losing condition. Name it in deck_needs with the fight, the kind of card that answers it and why the cards held in that role do not (for example "an attack that hits ALL enemies for a boss of three monsters: the seven added attacks are all single-target"), and word skip_rule so that the first card that answers it passes although it adds to a role marked over-supplied or full. It admits that one card, judged against the other offers, not more of the role: once a held card answers the fight, the counts decide again. A fight that might go badly, a card that is merely strong, or a boss need some held card already supplies is not a losing condition.
 """
-_BALANCE_CHARACTER_BY_BUILD = {"v0.111.0": _replaced(_replaced(_replaced(_replaced(
+_BALANCE_CHARACTER_BY_BUILD = {"v0.113.1": _replaced(_replaced(_replaced(_replaced(
     _BALANCE_CHARACTER,
     "One marked balanced, covered, over-supplied or full is then never a deck_needs entry, even when the boss or the elites reward it.",
     "One marked balanced, covered, over-supplied or full is then not a deck_needs entry because the boss or the elites reward it, except for the losing condition below."),
@@ -133,29 +133,6 @@ PLAN AROUND THE RELICS HELD. current_facts.relics lists every relic with the gam
 _ELITES_BY_ACT = """\
 ELITES BY ACT (current_facts.run.act). In act 1 the run routes toward elites: an elite pays a relic on top of gold and a card reward, a relic keeps paying for the rest of the run, and act 1 elites are the cheapest elites in the game to beat, most of all for Ironclad with his strong starting deck and the healing his starting relic gives after every fight. So in act 1 never advise avoiding elites because the deck lacks something. Solve them instead: put what act 1 elites test at the top of deck_needs (an attack that hits ALL enemies for elites with several enemies or summons, non-starter Block for their big attack turns, big or scaling damage to end the fight sooner) as things to pick up from the hallway rewards, shops and events before the first elite, let skip_rule pass cards that supply them, and treat gold as there to be spent on them. Advise leaving an act 1 elite out only for HP: too low for the fight with no rest site before it. From act 2 on still plan for elites, because their relics and card rewards are what scale the deck for the boss: usually at least one in the act and ideally two, leaning to two with HP to spare and several rest sites ahead, and more than two when the deck handles the act's elites and the extra relics would scale it better for the boss. Keep solving them through deck_needs as in act 1. Be more reserved than in act 1 only about risk, because these elites hit harder: advise one elite instead of two, and none only in the worst case, when HP is low with no rest site before the elite, when recent elite or boss outcomes were clearly worse than expected, or when a need that no coming room can fill is still open; then say what would restore the second elite.
 """
-
-_POTIONS_SPENT = """\
-- Potions cannot be held for a later fight. In observed runs Autobattle used nearly every potion in the first round of the first fight after it was obtained, easy fights included; recent_outcomes notes say which held potions a delegated fight used. potion_needs should therefore say whether the NEXT fight warrants taking or buying one, never that potions are being reserved for an elite or boss, and boss_prep must not count on potions unless the boss is the next fight.
-"""
-
-_POTIONS_HELD = """\
-- Potions are usually kept for the fights that need them. In hallway fights and elites, the combat pilot considers spending one potion early when the estimated drop chance on winning exceeds 80%, then returns to holding the rest unless they materially help win. It can spend freely at bosses. Simulated fights against the hardest bosses were won 27% of the time with no potion and 44% with two. potion_needs should say which potions are worth carrying to the next fight that will be in doubt and whether the belt has room. In those boss simulations, effects that last the whole fight, such as Strength, Dexterity or a Power, helped most. Holding potions in simulation cost about 5 more HP per hallway fight and about 9 per elite. recent_outcomes notes say which held potions a delegated fight used.
-"""
-
-# The same paragraph with the prices the pilot benches measured on v0.111 (see decision.prompts._v0111_potions_held).
-_POTIONS_HELD_BY_BUILD = {"v0.111.0": _POTIONS_HELD.replace(
-    "Simulated fights against the hardest bosses were won 27% of the time with no potion and 44% with two.",
-    "On the previous game version, simulated fights against the hardest bosses were won 27% of the time with no potion and 44% with two; that was not measured again on this one.").replace(
-    "Holding potions in simulation cost about 5 more HP per hallway fight and about 9 per elite.",
-    "On this game version, keeping a potion cost about 4 HP in a simulated hallway fight and about 7 at an elite.")}
-if "previous game version" not in _POTIONS_HELD_BY_BUILD["v0.111.0"] or "about 7 at an elite" not in _POTIONS_HELD_BY_BUILD["v0.111.0"]:
-    raise ValueError("the planner's potion paragraph no longer holds the sentences its v0.111 prices replace")
-
-_AUTOBATTLE = """\
-COMBAT IS DELEGATED IN THIS RUN. Spire Mentor's Autobattle plays every fight; neither you nor the decision model chooses a card play, a target or the moment a potion is used. Write the assessment for that pilot:
-{potions}- A card with a lasting cost per play (Max HP, gold, a permanent stat) is played in almost every fight. Judge it by cost per play times the fights remaining.
-- Do not rest a judgment on a particular order of plays, a chosen exhaust target or a card being held for the right turn; credit only what a card does when played whenever it is drawn and affordable.
-- Never put card-play, targeting or potion-timing instructions in the plan: nothing executes them."""
 
 _CONTRACT = f"""\
 OUTPUT CONTRACT. Reply with exactly one bare JSON object (no prose, no markdown, no code fences) with exactly these keys:
@@ -202,26 +179,16 @@ PLAN UPDATE CONTRACT. On this screen your reply MUST carry one more key, "plan_u
 Give every standing_plan key in full, including entries that did not change: this object replaces the previous plan. Keep entries short and do not repeat the card inventory or rules text. Add no evidence pointers, no confidence values and no other key."""
 
 
-# CombatSolver plays the fights (``game.builds``: ``combat = "combat_solver"``); see ``decision.prompts._SOLVER_INTRO``.
+# CombatSolver plays the delegated fights (``game.combat_solver``); see ``decision.prompts._SOLVER_INTRO``.
 _AUTOBATTLE_SOLVER = """\
 COMBAT IS DELEGATED IN THIS RUN. CombatSolver plays every fight: it reads the exact fight state, searches the whole fight ahead and plays the route it finds. Neither you nor the decision model chooses a card play, a target or the moment a potion is used. Write the assessment for that pilot:
 - Potions are kept for the fights that need them. The pilot drinks one when the fight is lost without it, or when it saves more HP than the potion is worth to the rest of the run (about 9 HP for most potions, 14 or 18 for the strongest); with a full belt it also drinks one when the fight will drop another. At an act 1 or act 2 boss, where the game heals most of the HP lost, it drinks one to win the fight and rarely to save HP; at the run's last boss it spends whatever helps. potion_needs should say which potions are worth carrying to the next fight that will be in doubt and whether the belt has room. Effects that last the whole fight, such as Strength, Dexterity or a Power, do most in a long fight. recent_outcomes notes say which held potions a delegated fight used.
 - Sequencing is searched: the pilot tries the orders of play, the targets and the exhaust and discard choices over the turns ahead, and holds a card for the turn it does most. Credit a card with what this deck can do with it, the right order, target and turn included. The search plays the fight in front of it; it does not make a weak deck strong.
 - A card with a lasting cost per play (Max HP, gold, a permanent stat) may be played in most fights. Judge it by cost per play times the fights remaining.
 - Never put card-play, targeting or potion-timing instructions in the plan: nothing executes them."""
-SOLVER_PROMPT_SUFFIX = "+combat-solver-1"       # added to a character's prompt version when this paragraph is in the prompt
 
 
-def _delegated(potions_held: bool) -> str:
-    """The paragraph about the pilot that plays the fights: CombatSolver's on a build it fights, else Mentor's."""
-    if builds.active().combat == "combat_solver":
-        return _AUTOBATTLE_SOLVER
-    held = _POTIONS_HELD_BY_BUILD.get(builds.active().key, _POTIONS_HELD)
-    return _AUTOBATTLE.replace("{potions}", held if potions_held else _POTIONS_SPENT)
-
-
-def plan_update_rules(*, character: str | None = None, combat_delegated: bool = False,
-                      potions_held: bool = False) -> str:
+def plan_update_rules(*, character: str | None = None, combat_delegated: bool = False) -> str:
     """What a decision that also updates the plan reads about writing it: the planner's rules for
     standing_plan, without its role, its dimensions and its output contract. The character's own guidance is
     left out because the map screen's prompt already carries it."""
@@ -234,7 +201,7 @@ def plan_update_rules(*, character: str | None = None, combat_delegated: bool = 
     parts.append(_BALANCE_CHARACTER if strategy.own_balance else _BALANCE)
     parts.append(_RELIC_GUIDANCE)
     if combat_delegated:
-        parts.append(_delegated(potions_held))
+        parts.append(_AUTOBATTLE_SOLVER)
     return "\n\n".join(part.rstrip() for part in parts)
 
 
@@ -246,18 +213,17 @@ def plan_update_contract() -> str:
 
 
 def prompt_version_for(character: str | None) -> str:
-    version = strategy_for(character).prompt_version or PROMPT_VERSION
-    return version + (SOLVER_PROMPT_SUFFIX if builds.active().combat == "combat_solver" else "")
+    return strategy_for(character).prompt_version or PROMPT_VERSION
 
 
-def system_instruction(*, character: str | None = None, combat_delegated: bool = False,
-                       potions_held: bool = False) -> str:
+def system_instruction(*, character: str | None = None, combat_delegated: bool = False) -> str:
     """Build the selected character's strategy with the shared assessment contract."""
     strategy = strategy_for(character)
     behavior = [f"[{prompt_version_for(character)}]\n{_BEHAVIOR}"]
     if builds.active().tables in _BEHAVIOR_BY_BUILD:
         behavior.append(_BEHAVIOR_BY_BUILD[builds.active().tables])
-    behavior.extend(text for text in (strategy.deck_guidance, expert_grades.planner_text(strategy.key),
+    # the best players' guide first: the deck guidance is written from it
+    behavior.extend(text for text in (expert_grades.planner_text(strategy.key), strategy.deck_guidance,
                                       strategy.elite_guidance) if text)
     if strategy.act_stance:
         behavior.append(_ELITES_BY_ACT)
@@ -265,7 +231,7 @@ def system_instruction(*, character: str | None = None, combat_delegated: bool =
     behavior.append(balance_character if strategy.own_balance else _BALANCE)
     behavior.append(_RELIC_GUIDANCE)
     if combat_delegated:
-        behavior.append(_delegated(potions_held))
+        behavior.append(_AUTOBATTLE_SOLVER)
     return "\n\n".join(part.rstrip() for part in (*behavior, _CONTRACT_ENGINE if plan_engine() else _CONTRACT))
 
 

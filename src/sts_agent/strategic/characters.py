@@ -1,14 +1,11 @@
 """Each character's version of the strategy: which guidance the planner and the decisions get.
 
-A strategy belongs to a game build (``game.builds``): the text and the numbers in it describe
-that build's cards and what its best players' decks hold. ``strategy_for`` answers for the build
-in use.
-
-On v0.107.1 Ironclad's version is the shared text itself: it was written from the logged Ironclad
-runs and carries no extra guidance. The other four add their own deck guidance and elite stance
-(one module each, from the owner's guidance for that character) and read the deck balance with
-their own plan and tracks (``evidence.deck_balance``). On v0.111 every character has its own
-module. A character none of this knows plays by Ironclad's version.
+A strategy belongs to a game build (``game.builds``): the text describes that build's cards. Every
+character has its own module (``strategic.v0113``), written from what the best players say and
+rate: their tier lists (``evidence.expert_grades``), the reasons they give in their videos, one
+narrated run for three of the characters, and the owner's guidance. It reads the deck balance with
+its own plan and tracks (``evidence.deck_balance``). ``strategy_for`` answers for the build in use; a
+character none of this knows plays by Ironclad's version.
 """
 from __future__ import annotations
 
@@ -16,9 +13,7 @@ from dataclasses import dataclass
 
 from ..game import builds
 from ..game.characters import character_key
-from .v0107 import defect as defect_0107, necrobinder as necrobinder_0107, regent as regent_0107, silent as silent_0107
-from .v0111 import (defect as defect_0111, ironclad as ironclad_0111, necrobinder as necrobinder_0111,
-                    regent as regent_0111, silent as silent_0111)
+from .v0113 import defect, ironclad, necrobinder, regent, silent
 
 
 @dataclass(frozen=True)
@@ -31,29 +26,19 @@ class CharacterStrategy:
     own_balance: bool               # whether the deck balance is read with the character's plan and tracks
 
 
-IRONCLAD = CharacterStrategy("IRONCLAD", None, None, None, act_stance=True, own_balance=False)
-
-
 def _own(key, module, *, act_stance) -> CharacterStrategy:
     return CharacterStrategy(key, module.PROMPT_VERSION, module.DECK_GUIDANCE, module.ELITE_GUIDANCE,
                              act_stance=act_stance, own_balance=True)
 
 
 STRATEGIES_BY_BUILD = {
-    "v0.107.1": {
-        "IRONCLAD": IRONCLAD,
+    "v0.113.1": {
+        "IRONCLAD": _own("IRONCLAD", ironclad, act_stance=True),
         # The Silent and the Necrobinder take elites selectively in every act: their own stance replaces the shared one.
-        "SILENT": _own("SILENT", silent_0107, act_stance=False),
-        "NECROBINDER": _own("NECROBINDER", necrobinder_0107, act_stance=False),
-        "REGENT": _own("REGENT", regent_0107, act_stance=True),
-        "DEFECT": _own("DEFECT", defect_0107, act_stance=True),
-    },
-    "v0.111.0": {
-        "IRONCLAD": _own("IRONCLAD", ironclad_0111, act_stance=True),
-        "SILENT": _own("SILENT", silent_0111, act_stance=False),
-        "NECROBINDER": _own("NECROBINDER", necrobinder_0111, act_stance=False),
-        "REGENT": _own("REGENT", regent_0111, act_stance=True),
-        "DEFECT": _own("DEFECT", defect_0111, act_stance=True),
+        "SILENT": _own("SILENT", silent, act_stance=False),
+        "NECROBINDER": _own("NECROBINDER", necrobinder, act_stance=False),
+        "REGENT": _own("REGENT", regent, act_stance=True),
+        "DEFECT": _own("DEFECT", defect, act_stance=True),
     },
 }
 

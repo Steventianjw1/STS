@@ -62,6 +62,8 @@ class LLMConfig:
 
 @dataclass
 class ExpertStatsConfig:
+    # Reference evidence read from Spire Codex (``evidence.expert_stats``): the game's catalogs, boss fight
+    # statistics and the route model. No statistics of what players picked are read.
     enabled: bool = True
     cohort_size: int = 5
     min_character_runs: int = 30
@@ -72,13 +74,10 @@ class ExpertStatsConfig:
     cache_ttl_s: float = 86400.0
     request_timeout_s: float = 3.0
     max_fetch_s: float = 12.0
-    history_enabled: bool = True
+    history_enabled: bool = True           # the indexed runs behind the map's HP-risk model and route projections
     history_runs_per_player: int = 100     # bounded local corpus, not every submitted run
     history_new_runs_per_decision: int = 3
-    floor_window: int = 3
     min_context_samples: int = 20
-    deck_similarity_min: float = 0.5      # multiset Jaccard over base card IDs
-    deck_advice_enabled: bool = True
     route_planning_enabled: bool = True    # map screens: HP-loss model + path enumeration
     route_candidates: int = 6              # non-dominated paths shown to the model
     route_max_routes: int = 2000           # distinct node-type sequences kept per map node
@@ -88,23 +87,18 @@ class ExpertStatsConfig:
     elite_readiness_enabled: bool = True   # elite threats vs. observed deck (needs the patched mod's deck)
     elite_block_attack_pct: float = 20.0   # block gap: elite attack turn >= this % of max HP (or Strength gain)
     elite_trigger_steps: int = 3           # re-plan trigger: planned elite this close while gaps remain
-    boss_readiness_enabled: bool = True    # card/shop screens: the act boss's deck demands vs. the deck, fight stats, builds
-    ancient_advisor_enabled: bool = True   # ancient screens: relic effects vs. deck/state + offer-conditioned stats
+    boss_readiness_enabled: bool = True    # card/shop screens: the act boss's deck demands vs. the deck, fight stats
+    ancient_advisor_enabled: bool = True   # ancient screens: relic effects vs. deck/state, and the act map projected
 
 
 @dataclass
 class AutobattleConfig:
-    enabled: bool = False                  # the build's combat mod plays whole fights; no LLM combat fallback.
-                                           # CombatSolver on v0.114, Spire Mentor on the older builds (game.builds)
-    # CombatSolver builds:
-    solve_seconds: int = 30                # the longest CombatSolver searches one decision (its own default; 1-600)
-    rust_kernel: bool = False              # its native search kernel (Windows), faster; off as in its unattended mode
+    enabled: bool = False                  # CombatSolver plays whole fights; no LLM combat fallback
+    solve_seconds: int = 30                # the longest CombatSolver searches one decision, cut to what the build's
+                                           # release accepts (game.builds: 15 on v0.113.1, 600 on v0.114.0)
+    rust_kernel: bool = False              # its native search kernel where the release has one (v0.114.0); off as in
+                                           # its unattended mode
     act_boss_potion_hp: int = 0            # >0: ordinary potions cost this much HP at an act 1/2 boss; 0 = its own prices
-    # Spire Mentor builds:
-    offer_handoff: bool = True             # Mentor holds in-fight card offers; the LLM decides the ones an enemy
-                                           # opens, Mentor's own pick answers the rest
-    pilot: bool = False                    # the agent's own per-fight combat search decides inside Mentor's advisor
-    pilot_source: str = "data/mentor_source"   # Mentor's advisor source (tools/fetch_mentor_source.py)
 
 
 @dataclass
@@ -114,7 +108,7 @@ class UiConfig:
     browser: str | None = None             # path of a Chromium browser (Edge/Chrome); None = find one
     live_thinking: bool = True             # stream the model's reasoning into the Thinking panel (DeepSeek)
     place_game_window: bool = True         # tiled layout only: move/resize the game window on launch
-    single_window: bool = True             # game and panels in one window (Spire Mentor's frame host)
+    single_window: bool = True             # game and panels in one window (needs the frame host, ui.windows)
 
 
 @dataclass
