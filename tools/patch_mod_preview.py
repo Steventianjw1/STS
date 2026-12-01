@@ -90,8 +90,10 @@ def patch(source: Path) -> None:
                     source / "McpMod.AgentStartup.cs")
     shutil.copyfile(Path(__file__).resolve().parents[1] / "mod" / "McpMod.AgentCompat.cs",
                     source / "McpMod.AgentCompat.cs")
-    print("Patched previews, deck and its keyword tooltips, enemy moves, ancient map, run setup and the "
-          "v0.111 lobby members. Rebuild and install STS2_MCP.dll.")
+    shutil.copyfile(Path(__file__).resolve().parents[1] / "mod" / "McpMod.AgentSolver.cs",
+                    source / "McpMod.AgentSolver.cs")
+    print("Patched previews, deck and its keyword tooltips, enemy moves, ancient map, run setup, the Autobattle "
+          "bridges (CombatSolver, Spire Mentor) and the v0.111 lobby members. Rebuild and install STS2_MCP.dll.")
 
 
 if __name__ == "__main__":

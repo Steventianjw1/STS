@@ -23,15 +23,20 @@ from .models import DecisionFrame, plan_update_due, route_plan_mode
 
 # One version per game build (``game.builds``): a build's prompt carries its characters' guidance, so the
 # version that names the text is the build's own. ``DECISION_PROMPT_VERSION`` is the one of the build in use.
-DECISION_PROMPT_VERSIONS = {"v0.107.1": "decision-prompt-38", "v0.111.0": "decision-prompt-48"}
+# v0.114.0 reads v0.111's modules (``builds.Build.strategy``) with CombatSolver's in place of the Mentor pilots'.
+DECISION_PROMPT_VERSIONS = {"v0.107.1": "decision-prompt-38", "v0.111.0": "decision-prompt-48",
+                            "v0.114.0": "decision-prompt-49"}
 
 
 def decision_prompt_version(build=None) -> str:
-    return DECISION_PROMPT_VERSIONS[builds.get(build).key]
+    build = builds.get(build)
+    return DECISION_PROMPT_VERSIONS.get(build.key) or DECISION_PROMPT_VERSIONS[build.tables]
 
 
 DEFAULT_MAX_INPUT_BYTES = None
-MENTOR_PILOT, OWN_PILOT = "spire_mentor_autobattle", "sts_agent_pilot"   # screen.combat_pilot: whose search plays the fights
+# screen.combat_pilot: whose search plays the fights
+MENTOR_PILOT, OWN_PILOT, SOLVER_PILOT = "spire_mentor_autobattle", "sts_agent_pilot", "combat_solver"
+POTION_KEEPERS = (OWN_PILOT, SOLVER_PILOT)      # the pilots that keep potions for the fights that need them
 DEFAULT_OBJECTIVE = ("Win the run (ordinary victory) with the current character at the current difficulty. "
                      "No extra challenge objectives.")
 
@@ -79,6 +84,22 @@ This is not a reason to avoid strong cards; it is the price list they will actua
 
 _AUTOBATTLE = _AUTOBATTLE_INTRO + _AUTOBATTLE_POTIONS_SPENT + _AUTOBATTLE_REST          # Mentor's own search plays
 _AUTOBATTLE_PILOT = _AUTOBATTLE_INTRO + _AUTOBATTLE_POTIONS_HELD + _AUTOBATTLE_REST     # the agent's pilot decides inside it
+
+# CombatSolver plays the fights (game builds with ``combat = "combat_solver"``). It searches the exact fight state,
+# so what the model is told differs from the two Mentor pilots in two ways: sequencing is searched instead of left
+# to chance, and potions are priced in HP (``pilot.solver`` has the numbers and how they follow from the pilot's).
+# Nothing in this module was measured in a running game.
+_SOLVER_INTRO = """\
+COMBAT IS DELEGATED IN THIS RUN (screen.combat_pilot). CombatSolver plays every fight from the first card to the last: it reads the exact fight state, searches the whole fight ahead and plays the route it finds. You choose only between fights (rewards, shops, maps, rest sites, events). You never choose a card play, a target, an end of turn, or the moment a potion is used, so judge every card, relic, potion and upgrade by what it does when that pilot plays it:
+- Potions are kept for the fights that need them. This pilot drinks a potion when the fight is lost without it, or when it saves more HP than the potion is worth to the rest of the run: about 9 HP for most potions, 14 or 18 for the strongest. With a full belt it also drinks one when the fight will drop another. At an act 1 or act 2 boss it spends more readily, because the game heals most of the HP lost there and the belt refills in the next act; at the run's last boss it spends whatever helps. So a potion is not wasted on an easy fight: value it by what it does in the hardest fight ahead, where effects that last the whole fight (Strength, Dexterity, a Power) do most and a single hit or a single Block least. Keep the belt full before a boss, and when it is full compare an offered potion with the weakest one held. recent_combat_outcomes notes say which held potions a delegated fight used.
+- A card that costs something lasting each time it is played (Max HP, gold, a permanent stat) may be played in most fights, whenever it helps win that fight. Count that cost as cost per play times the fights left in the run, and take the card only if it is worth that total.
+"""
+_SOLVER_REST = """\
+- Sequencing is searched. This pilot tries the orders of play, the targets and the exhaust and discard choices over the turns ahead, and it holds a card for the turn it does most. Do not discount a card for needing the right order, target or turn: value it by what this deck can do with it. A relic's payout is counted the same way, whenever the cards that cause it are in the deck. The search plays the fight in front of it; it does not make a weak deck strong.
+- turn_intent is only for your own later choices (route, rest site, shop, rewards). Never write card-play, targeting or potion-timing instructions there or in a route_plan: nothing executes them.
+This is the price list cards will actually be used at.
+"""
+_AUTOBATTLE_SOLVER = _SOLVER_INTRO + _SOLVER_REST         # CombatSolver plays
 
 
 _COMBAT_STATE = """\
@@ -341,6 +362,7 @@ WHAT-IF TOOLS. available_tools in the user message lists read-only calculations 
 
 _SHARED_MODULES = {
     "core": _CORE, "noncombat": _NONCOMBAT, "autobattle_pilot": _AUTOBATTLE, "autobattle_own_pilot": _AUTOBATTLE_PILOT,
+    "autobattle_solver": _AUTOBATTLE_SOLVER,
     "combat_state": _COMBAT_STATE, "combat_play": _COMBAT_PLAY,
     "fight_picker": _FIGHT_PICKER, "deck_balance": _BALANCE, "card_reward": _CARD_REWARD, "shop": _SHOP, "map": _MAP,
     "rest": _REST,
@@ -521,6 +543,7 @@ _V0111_MODULES = {
     "noncombat": _v0111_noncombat(),
     "autobattle_pilot": _v0111_autobattle(_AUTOBATTLE),
     "autobattle_own_pilot": _v0111_potions_held(_v0111_autobattle(_AUTOBATTLE_PILOT)),
+    "autobattle_solver": _SOLVER_INTRO + _HP_EACH_FIGHT + "\n" + _SOLVER_REST,
     "deck_balance": _v0111_balance(_BALANCE, "Skipping is wrong here whenever a damage card is offered"),
     "deck_balance_character": _v0111_balance(_BALANCE_CHARACTER,
                                              "Skipping is wrong here whenever a card for that list is offered"),
@@ -549,7 +572,7 @@ _MODULES_BY_BUILD = {"v0.111.0": _V0111_MODULES}
 def _modules() -> dict:
     """Every instruction module by name, for the game build in use: the shared ones, that build's own, and each
     character's guidance, the same text the planner gets ("<character>_deck", "<character>_elites")."""
-    return {**_SHARED_MODULES, **_MODULES_BY_BUILD.get(builds.active().key, {}),
+    return {**_SHARED_MODULES, **_MODULES_BY_BUILD.get(builds.active().tables, {}),
             **{f"{key.lower()}_{part}": text for key, strategy in strategies().items()
                for part, text in (("deck", strategy.deck_guidance), ("elites", strategy.elite_guidance)) if text}}
 
@@ -606,14 +629,15 @@ def prompt_modules(frame: DecisionFrame, *, tools: bool = False) -> list[str]:
     elif kind == "event" and (frame.facts.get("screen_details") or {}).get("is_ancient") is True:
         body = ("noncombat", "deck_balance", "evidence_ancient", "evidence_upgrade_choice")
     else:
-        body = _KINDS_BY_BUILD.get(builds.active().key, _BY_KIND).get(kind, _DEFAULT)
+        body = _KINDS_BY_BUILD.get(builds.active().tables, _BY_KIND).get(kind, _DEFAULT)
     # An ancient that shows the act map, in any act: its relic and the act's route are one decision.
     plans_route = route_plan_mode(frame) == "required"
     if plans_route:
         body = (*body, "ancient_route")
     if screen.get("combat_pilot") and not screen.get("during_combat") and "noncombat" in body:
-        # right after the plan rules it qualifies; the agent's own pilot keeps potions, Mentor's search does not
-        body = ("noncombat", "autobattle_own_pilot" if screen["combat_pilot"] == OWN_PILOT else "autobattle_pilot", *body[1:])
+        # right after the plan rules it qualifies; CombatSolver and the agent's own pilot keep potions, Mentor's search does not
+        pilot_module = {SOLVER_PILOT: "autobattle_solver", OWN_PILOT: "autobattle_own_pilot"}.get(screen["combat_pilot"], "autobattle_pilot")
+        body = ("noncombat", pilot_module, *body[1:])
     run = frame.facts.get("run") or {}
     strategy = strategy_for(run.get("character"))
     own = strategy.key.lower()
@@ -629,8 +653,8 @@ def prompt_modules(frame: DecisionFrame, *, tools: bool = False) -> list[str]:
             body = (*body, f"{own}_elites")
         if strategy.act_stance:
             body = (*body, "elite_stance_act1" if act == 1 else "elite_stance_later")
-        if act in _STANCE_BY_BUILD.get(builds.active().key, {}):
-            body = (*body, _STANCE_BY_BUILD[builds.active().key][act])
+        if act in _STANCE_BY_BUILD.get(builds.active().tables, {}):
+            body = (*body, _STANCE_BY_BUILD[builds.active().tables][act])
     # A reply that also rewrites the run's plan: the planner's rules for it come last in the body, after
     # everything this screen shares with a reply that does not, so both start with the same cached prefix.
     plans = plan_update_due(frame)
@@ -653,7 +677,7 @@ def system_instruction(frame: DecisionFrame, *, tools: bool = False) -> tuple[st
         pilot = (frame.screen or {}).get("combat_pilot")
         modules["plan_update"] = planner_prompts.plan_update_rules(
             character=(frame.facts.get("run") or {}).get("character"), combat_delegated=bool(pilot),
-            potions_held=pilot == OWN_PILOT)
+            potions_held=pilot in POTION_KEEPERS)
         modules["contract_plan_update"] = planner_prompts.plan_update_contract()
     return f"[{decision_prompt_version()}]\n" + "\n\n".join(modules[n] for n in names), names
 

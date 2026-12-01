@@ -60,7 +60,7 @@ STRATEGIES_BY_BUILD = {
 
 def strategies(build=None) -> dict:
     """Every character's strategy for ``build`` (the build in use when None)."""
-    return STRATEGIES_BY_BUILD[builds.get(build).key]
+    return STRATEGIES_BY_BUILD[builds.get(build).tables]
 
 
 def strategy_for(character, build=None) -> CharacterStrategy:

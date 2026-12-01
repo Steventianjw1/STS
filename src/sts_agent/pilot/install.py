@@ -70,6 +70,8 @@ def launcher_text(cfg) -> str:
 
 def status(cfg) -> tuple[bool, str]:
     """(ready, why): whether a game started now would fight with the pilot."""
+    if builds.active().combat != "mentor":
+        return False, f"not used on {builds.active().key}: CombatSolver plays its fights (pilot.solver)"
     path = mod_dir(cfg) / LAUNCHER
     if not cfg.autobattle.pilot:
         return False, "off ([autobattle] pilot = false); Mentor's packaged advisor decides combat"
@@ -83,6 +85,8 @@ def status(cfg) -> tuple[bool, str]:
 
 def sync(cfg, log=print) -> bool:
     """Make the launcher match ``[autobattle] pilot``. Returns whether the pilot is installed."""
+    if builds.active().combat != "mentor":      # no Spire Mentor on this build: nothing to write or remove
+        return False
     path = mod_dir(cfg) / LAUNCHER
     wanted = bool(cfg.autobattle.enabled and cfg.autobattle.pilot)
     if not wanted:

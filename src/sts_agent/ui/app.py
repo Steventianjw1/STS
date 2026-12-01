@@ -28,8 +28,8 @@ from pathlib import Path
 from .. import cli
 from ..config import save_llm_setting
 from ..env import load_env
-from ..game import game_pin
-from ..game.autobattle import MentorAutobattle
+from ..game import builds, game_pin
+from ..game.autobattle import for_build as autobattle_for_build
 from ..game.client import GameClient, GameClientError, parse_mod_version
 from ..pilot import install as pilot_install
 from ..llm import API_KEY_ENV
@@ -75,7 +75,10 @@ class UiApp:
         self.server = UiServer(self.hub, self.command, self.cfg.ui.port)
         self.server.start()
         if self.open_panels and self.cfg.ui.single_window:
-            self.frame_exe = windows.find_frame_host(game_pin.frozen_copy(self.cfg.pinned_game_dir), self.cfg.game_dir)
+            # The host is a window of its own, not part of the game: a copy saved for another build serves as well.
+            self.frame_exe = windows.find_frame_host(
+                game_pin.frozen_copy(self.cfg.pinned_game_dir), self.cfg.game_dir,
+                *(Path(self.cfg.pinned_game_dir) / key for key in builds.BUILDS))
             if self.frame_exe is None and windows.WINDOWS:
                 print(f"interface: no frame host ({windows.FRAME_HOST}) in the game folder; "
                       "using separate panel windows")
@@ -124,7 +127,7 @@ class UiApp:
                 pass
             if session.is_alive() and self.cfg.autobattle.enabled:
                 try:   # do not leave Autobattle playing a fight nobody is watching
-                    MentorAutobattle(self.probe).control("off")
+                    autobattle_for_build(self.probe).control("off")
                 except GameClientError:
                     pass
         self._close_frame()
@@ -461,7 +464,7 @@ class UiApp:
 
     def _check_autobattle(self):
         try:
-            status = MentorAutobattle(self.probe).control("status")
+            status = autobattle_for_build(self.probe).control("status")
         except GameClientError as exc:
             self.hub.set_health("autobattle", "down", str(exc))
             return
@@ -535,7 +538,7 @@ class UiApp:
                 game_pin.start_pinned(client, game_dir=cfg.game_dir, copy_root=cfg.pinned_game_dir, log=hub.log,
                                       launcher=self._launcher())
                 if cfg.autobattle.enabled:
-                    MentorAutobattle(client).control("off")
+                    autobattle_for_build(client).control("off")
                 timeout = {"timeout_s": self.setup_timeout_s} if self.setup_timeout_s else {}
                 RunStartup(client, poll_interval_s=cfg.limits.poll_interval_s, log=hub.log,
                            **timeout).start(character, ascension)

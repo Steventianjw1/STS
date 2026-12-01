@@ -35,12 +35,13 @@ from ..config import Limits
 from ..session.hooks import SessionHooks
 from ..evidence.route_paths import enumerate_routes, map_type
 from ..evidence.route_risk import agent_loss_scale, node_class
+from ..pilot import solver as combat_solver
 from ..pilot.potion_context import publish as publish_potion_context
 from ..strategic import StrategicSnapshot
 from .fight_tally import FightTally
 from .models import SMITH, Choice, DecisionFrame, is_rest_destination, names_card
 from .policy import LLMDecisionPolicy, model_identity
-from .prompts import MENTOR_PILOT, OWN_PILOT
+from .prompts import MENTOR_PILOT, OWN_PILOT, SOLVER_PILOT
 from .screens import CAPABILITIES, MOD_REVISION, ScreenView, automatic_action, build_view
 from .whatif import WhatIfTools
 
@@ -168,9 +169,14 @@ class RunCoordinator:
         self.client, self.policy, self.planner, self.rec = client, policy, planner, recorder
         self.expert_stats = expert_stats
         self.autobattle = autobattle
-        self.own_pilot = own_pilot                   # the agent's pilot decides inside Autobattle (it keeps potions)
+        # What the bridge says of the mod behind it (``game.autobattle``); a bridge that says nothing is Mentor's.
+        self._ab_label = getattr(autobattle, "label", "Spire Mentor Autobattle")
+        self._ab_source = getattr(autobattle, "source", "spire_mentor_autobattle")
+        self._ab_solver = getattr(autobattle, "engine", None) == "combat_solver"
+        # The fights' player keeps potions for the fights that need them: the agent's pilot inside Mentor, or CombatSolver.
+        self.own_pilot = own_pilot or self._ab_solver
         self.pilot_potion_context = pilot_potion_context
-        self.offer_handoff = offer_handoff and autobattle is not None
+        self.offer_handoff = offer_handoff and autobattle is not None and getattr(autobattle, "holds_offers", True)
         self._offer_hold: bool | None = None         # Mentor's answer to the last hold request (None: not asked)
         self._offers_answered: dict = {}             # held offer id -> clock time one answer was sent
         # Fingerprint of a card grid on which this agent's own toggle just made Confirm available.
@@ -297,7 +303,7 @@ class RunCoordinator:
                     stable, prev = 0, None
                     self.hooks.step("waiting", "Waiting for a screen that is ready for a decision")
                     continue
-                if status.get("mode") != "Off" or status.get("autoplay"):
+                if self._ab_armed(status):
                     self._autobattle_control("off", v)
             if v is not None:
                 stable = stable + 1 if v.fingerprint == prev else 1
@@ -317,6 +323,37 @@ class RunCoordinator:
         except GameClientError as exc:
             raise _Stop(STOP_AUTOBATTLE_FAILED, str(exc), view) from exc
 
+    @staticmethod
+    def _ab_playing(status) -> bool:
+        """Whether the mod behind the bridge is playing the open fight."""
+        if "playing" in status:
+            return bool(status["playing"])
+        return bool(status.get("mode") == "Advisor" and status.get("autobattle") and status.get("autoplay"))
+
+    @staticmethod
+    def _ab_armed(status) -> bool:
+        """Whether that mod is still switched on and has to be switched off between fights."""
+        if "armed" in status:
+            return bool(status["armed"])
+        return bool(status.get("mode") != "Off" or status.get("autoplay"))
+
+    def _send_fight_policy(self, view):
+        """CombatSolver only: tell it this fight's potion prices before it is switched on (``pilot.solver``)."""
+        combat = self.combat
+        policy = combat_solver.fight_policy(combat.encounter_type if combat else None, combat.act if combat else None,
+                                            (view.facts or {}).get("potions"))
+        try:
+            self.autobattle.configure(policy)
+        except GameClientError as exc:
+            raise _Stop(STOP_AUTOBATTLE_FAILED, f"CombatSolver did not take this fight's policy: {exc}", view) from exc
+        self.log(f"combat: {combat_solver.describe(policy)}")
+        if self.rec:
+            self.rec.event("autobattle_policy", {"source": self._ab_source, "encounter": view.encounter_key,
+                                                 "encounter_type": combat.encounter_type if combat else None,
+                                                 "act": combat.act if combat else None, "policy": policy,
+                                                 "next_fight_drop_chance_pct":
+                                                     drop_state(self.route_outcomes)["next_fight_drop_chance_pct"]})
+
     def _delegate_autobattle(self, view):
         """Yield the whole fight to native Autobattle; a held in-fight offer is answered once (offer_handoff)."""
         if self._restore_pending:
@@ -324,6 +361,9 @@ class RunCoordinator:
             self._load_state(view)
         if view.in_combat:
             self._track_encounter(view)
+        if self._ab_solver:
+            self._send_fight_policy(view)
+            return self._play_autobattle(view)
         if self.pilot_potion_context is None or self.combat is None:
             return self._play_autobattle(view)
         combat = self.combat
@@ -338,15 +378,19 @@ class RunCoordinator:
     def _play_autobattle(self, view):
         hold = self._request_offer_hold()
         self._offers_answered.clear()
-        self._autobattle_control("on", view)
-        self.log("combat: handing the fight to Spire Mentor Autobattle (no LLM combat actions"
+        # A mod that cannot take the fight yet says so (``can_play`` false: the play phase has not opened) and is
+        # asked again; one that was playing and stopped is switched on again ``rearms`` times, then the session stops.
+        played, rearms = self._ab_playing(self._autobattle_control("on", view)), getattr(self.autobattle, "rearms", 0)
+        handed = asked = self.clock()
+        idle_since = None
+        self.log(f"combat: handing the fight to {self._ab_label} (no LLM combat actions"
                  + ("; offers an enemy opens come back to the model)" if hold else ")"))
         if self.rec:
-            self.rec.event("autobattle_started", {"source": "spire_mentor_autobattle", "encounter": view.encounter_key})
+            self.rec.event("autobattle_started", {"source": self._ab_source, "encounter": view.encounter_key})
         self.hooks.step("autobattle", "Autobattle is playing this fight")
         while True:
             if self.hooks.pause_requested() or self.hooks.stop_requested():
-                # Mentor must stop playing before the session waits; it is switched back on after resume.
+                # The mod must stop playing before the session waits; it is switched back on after resume.
                 self._autobattle_control("off", view)
                 if self.rec:
                     self.rec.event("autobattle_paused", {"encounter": view.encounter_key})
@@ -369,13 +413,39 @@ class RunCoordinator:
                 self.stats.autobattle_combats += 1
                 self._save_state()
                 if self.rec:
-                    self.rec.event("autobattle_finished", {"source": "spire_mentor_autobattle", "screen": after.kind})
+                    self.rec.event("autobattle_finished", {"source": self._ab_source, "screen": after.kind})
                 self.log(f"combat: Autobattle finished; the model resumes on {after.kind}")
                 if self.scope in ("combat", "step"):
-                    raise _Stop(STOP_COMBAT_ENDED, "Spire Mentor Autobattle finished", after)
+                    raise _Stop(STOP_COMBAT_ENDED, f"{self._ab_label} finished", after)
                 return
-            if status.get("mode") != "Advisor" or not status.get("autobattle") or not status.get("autoplay"):
+            if self._ab_playing(status):
+                played, idle_since = True, None
+                if status.get("searching"):
+                    self.last_progress = self.clock()   # a search the mod bounds itself is not a stalled game
+            elif not self._ab_solver:
                 raise _Stop(STOP_AUTOBATTLE_FAILED, "Mentor stopped Autobattle; no LLM combat fallback", view)
+            else:
+                now = self.clock()
+                idle_since = now if idle_since is None else idle_since
+                why = str(status.get("refused") or status.get("solver_stop_reason") or status.get("solver_status")
+                          or "no reason given")[:200]
+                if played and rearms <= 0:
+                    raise _Stop(STOP_AUTOBATTLE_FAILED, f"CombatSolver stopped playing this fight ({why}) and stopped "
+                                "again each time it was switched on; no LLM combat fallback", view)
+                if not played and now - handed >= self.lim.ready_timeout_s:
+                    raise _Stop(STOP_AUTOBATTLE_FAILED, f"CombatSolver did not take the fight ({why}); "
+                                                        "no LLM combat fallback", view)
+                # Not the player's play phase: nothing to switch on yet. Asked all the same after a while, because
+                # the solver also takes over a start-of-turn choice, which it does not report as playable.
+                waiting = status.get("can_play") is False and now - idle_since < self.lim.ready_timeout_s / 4
+                if not waiting and now - asked >= 1.0:
+                    if played:
+                        rearms -= 1
+                        self.log(f"combat: CombatSolver stopped playing ({why}); switching it on again")
+                        if self.rec:
+                            self.rec.event("autobattle_rearmed", {"source": self._ab_source, "reason": why, "left": rearms})
+                    asked, idle_since = now, None
+                    played = self._ab_playing(self._autobattle_control("on", view)) or played
             if hold and status.get("fight_offer_held") is not None:
                 self._answer_held_offer(str(status["fight_offer_held"]))
             self.sleep(self.lim.poll_interval_s)
@@ -639,7 +709,7 @@ class RunCoordinator:
         monsters, or that loses only 1 HP to each hit, is lost all the same. Such a card is marked as the losing
         condition the balance rules admit instead of being advised against, and the model judges it by that fight.
         On the builds whose prompts describe that exception."""
-        if not rejects or builds.active().key not in _BOSS_ANSWER_BUILDS:
+        if not rejects or builds.active().tables not in _BOSS_ANSWER_BUILDS:
             return {}
         open_needs = boss_demands.open_text_needs(self._act_boss(v), v.facts.get("deck"))
         if not open_needs:
@@ -992,7 +1062,7 @@ class RunCoordinator:
                                  "description": "Balance of the current deck over damage, Block and the scaling of "
                                                 "each (not a choice on this screen).",
                                  "details": _clip(deck_balance.summary_text(state))})
-            if builds.active().key in _CONVERSION_BUILDS and isinstance(f.get("deck"), list):
+            if builds.active().tables in _CONVERSION_BUILDS and isinstance(f.get("deck"), list):
                 extra.insert(1 if state else 0, {
                     "id": "deck_conversions", "kind": "other",
                     "description": "What the deck makes (Strength, Dexterity, Focus, Shivs, Exhaust, Poison, Doom, "
@@ -1268,7 +1338,7 @@ class RunCoordinator:
                     facts = {**facts, "deck_balance_offers": offered}
             card_offers = [(c["action_id"], c["details"]) for c in cands if c["kind"] == "select_card_reward"
                            or (c["kind"] == "shop_purchase" and c["details"].get("category") == "card")]
-            if builds.active().key in _CONVERSION_BUILDS:
+            if builds.active().tables in _CONVERSION_BUILDS:
                 rows = conversions.deck_conversions(v.facts.get("deck"))
                 if rows is not None:   # what the deck makes and what turns it into damage or Block; facts, not limits
                     facts = {**facts, "deck_conversions": {
@@ -1320,7 +1390,8 @@ class RunCoordinator:
                     **({"autobattle_handoff": True} if self._handoff else {}),
                     **({"plan_update": True} if plan else {}),   # the reply carries the revised plan as well
                     # Who plays the fights: the prompt prices potions and per-play costs for that pilot.
-                    **({"combat_pilot": OWN_PILOT if self.own_pilot else MENTOR_PILOT} if self.autobattle is not None and not overlay
+                    **({"combat_pilot": SOLVER_PILOT if self._ab_solver else OWN_PILOT if self.own_pilot else MENTOR_PILOT}
+                       if self.autobattle is not None and not overlay
                        else {}),
                     "capability": {"status": cap.get("status"), "live_validated": False, "mod_revision": MOD_REVISION}},
             observation_fingerprint=v.fingerprint, facts_source=self.facts_source, facts=facts,
@@ -1973,7 +2044,7 @@ class RunCoordinator:
                     self.autobattle.control("off")
                 except GameClientError as exc:
                     stop = STOP_AUTOBATTLE_FAILED
-                    detail = f"{detail}; could not turn Mentor off: {exc}".lstrip("; ")
+                    detail = f"{detail}; could not turn {self._ab_label} off: {exc}".lstrip("; ")
         self._save_state()
         return self.summary(stop, detail, final)
 

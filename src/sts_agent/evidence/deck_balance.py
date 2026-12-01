@@ -316,7 +316,7 @@ PLANS_BY_BUILD = {"v0.107.1": PLANS_V0107, "v0.111.0": PLANS_V0111}
 
 def plans(build=None) -> dict:
     """Every character's deck plan for a game build (the build in use when None)."""
-    return PLANS_BY_BUILD[builds.get(build).key]
+    return PLANS_BY_BUILD[builds.get(build).tables]
 
 
 def plan_for(character, build=None) -> DeckPlan:
@@ -484,7 +484,7 @@ def _star_cost(card) -> int:
     raw = _field(card, "star_cost")
     if raw is not None and not _STAR_COST_ONLY.search(str(raw).strip() or "x"):
         return int(str(raw).strip())
-    return _STAR_COSTS[builds.active().key].get(_cid(card), 0)
+    return _STAR_COSTS[builds.active().tables].get(_cid(card), 0)
 
 
 def card_marks(card) -> dict:

@@ -144,12 +144,18 @@ def _table(report) -> str:
     return "\n".join(lines)
 
 
+def _simulated() -> list:
+    """The game builds Spire Mentor's simulator models, oldest first: the ones these tools work on."""
+    return [key for key, build in builds.BUILDS.items() if build.combat == "mentor"]
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m sts_agent.pilot", description=__doc__.splitlines()[0])
     ap.add_argument("--game-dir", default="data/game", help="pinned_game_dir holding the game copy with Spire Mentor")
     ap.add_argument("--logs", default=None, help="Spire Mentor's log folder (default: %%LOCALAPPDATA%%/SpireMentor/logs)")
-    ap.add_argument("--build", default=None, help=f"the game build to work on: {', '.join(builds.BUILDS)} "
-                                                   f"(default: {builds.ENV} or {builds.DEFAULT})")
+    ap.add_argument("--build", default=None, help=f"the game build to work on: {', '.join(_simulated())} "
+                                                   f"(default: {builds.ENV} or {builds.DEFAULT}, or the newest of "
+                                                   f"these when that build has no Spire Mentor simulator)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scenarios")
     s.add_argument("--save", action="store_true", help="keep them in the repository (snapshots.json), for machines without the logs")
@@ -223,6 +229,14 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.build and builds.select(args.build) is None:
         ap.error(f"no version of the agent for game build {args.build!r}; it has {', '.join(builds.BUILDS)}")
+    if builds.active().combat != "mentor":
+        # Everything here runs on Spire Mentor's simulator, which the build CombatSolver fights does not have.
+        if args.build:
+            ap.error(f"game build {builds.active().key} has no Spire Mentor simulator (CombatSolver plays its fights); "
+                     f"these tools work on {', '.join(_simulated())}")
+        builds.select(_simulated()[-1])
+        print(f"pilot: {builds.DEFAULT} has no Spire Mentor simulator; working on {builds.active().key} (--build to choose)",
+              file=sys.stderr)
 
     if args.cmd == "report":
         fights = sim.read_fights(args.file)

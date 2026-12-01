@@ -36,7 +36,7 @@ _LOSE_HP = re.compile(r"(?<!enemy )(?<!enemies )(?<!they )(?<!it )\blose (\d+) H
 
 def active() -> bool:
     """Whether the game build in use carries these budgets in its frames."""
-    return builds.active().key in BUILDS
+    return builds.active().tables in BUILDS
 
 
 def hp_costs(deck, relics) -> dict | None:

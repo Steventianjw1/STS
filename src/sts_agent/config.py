@@ -94,7 +94,12 @@ class ExpertStatsConfig:
 
 @dataclass
 class AutobattleConfig:
-    enabled: bool = False                  # Spire Mentor's native Autobattle plays whole fights; no LLM combat fallback
+    enabled: bool = False                  # the build's combat mod plays whole fights; no LLM combat fallback.
+                                           # CombatSolver on v0.114, Spire Mentor on the older builds (game.builds)
+    # CombatSolver builds:
+    solve_seconds: int = 30                # the longest CombatSolver searches one decision (its own default; 1-600)
+    rust_kernel: bool = True               # its native search kernel, checked move by move against its C# one
+    # Spire Mentor builds:
     offer_handoff: bool = True             # Mentor holds in-fight card offers; the LLM decides the ones an enemy
                                            # opens, Mentor's own pick answers the rest
     pilot: bool = False                    # the agent's own per-fight combat search decides inside Mentor's advisor

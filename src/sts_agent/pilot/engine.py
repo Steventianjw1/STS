@@ -58,6 +58,10 @@ def load(pinned_game_dir="data/game"):
     """The ``sts2_rs`` module: the installed Spire Mentor's, else a build kept in ``data/engine``."""
     global _engine
     if _engine is None:
+        if builds.active().combat != "mentor" and not os.environ.get(ENGINE_ENV):
+            raise EngineError(f"game build {builds.active().key} has no Spire Mentor simulator: CombatSolver plays its "
+                              f"fights. The pilot's simulator tools work on "
+                              f"{', '.join(k for k, b in builds.BUILDS.items() if b.combat == 'mentor')} (--build)")
         named = os.environ.get(ENGINE_ENV)
         folders = [Path(named)] if named else [engine_dir(pinned_game_dir), build_dir()]
         folder = next((f for f in folders if any(f.glob("sts2_rs*"))), None)

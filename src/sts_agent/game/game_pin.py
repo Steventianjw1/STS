@@ -270,6 +270,18 @@ def _game_exe(copy: Path) -> Path:
     return exe
 
 
+def launch_env() -> dict:
+    """What the agent's own game is started with, beyond the caller's environment.
+
+    On a build CombatSolver fights, its unattended mode: the game the agent starts shows no solver overlay, sends
+    nothing to CombatSolver's online statistics and saves none of the settings the agent gives it, so the player's
+    own CombatSolver settings stay as they were. A game the agent only adopts was started without it."""
+    env = {"SteamAppId": STEAM_APP_ID, "SteamGameId": STEAM_APP_ID}
+    if builds.active().combat == "combat_solver":
+        env["STS2_AI_LIVE_MODE"] = "1"
+    return env
+
+
 def launch(copy: Path, log=print, args=()) -> None:
     """Start the frozen copy directly, so Steam neither updates nor substitutes it.
 
@@ -280,8 +292,7 @@ def launch(copy: Path, log=print, args=()) -> None:
     detach = ({"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
               if sys.platform == "win32" else {"start_new_session": True})
     subprocess.Popen([str(exe), *args], cwd=str(exe.parent), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, env={**os.environ, "SteamAppId": STEAM_APP_ID,
-                                                     "SteamGameId": STEAM_APP_ID}, **detach)
+                     stderr=subprocess.DEVNULL, env={**os.environ, **launch_env()}, **detach)
 
 
 def launch_own(game_dir=None, log=print) -> Path:

@@ -40,7 +40,7 @@ BASIS = ("grade from the best players' v0.111 tier lists (NaveGreed's v0.111 lis
 
 
 def active() -> bool:
-    return builds.active().key in BUILDS
+    return builds.active().tables in BUILDS
 
 
 @lru_cache(maxsize=1)

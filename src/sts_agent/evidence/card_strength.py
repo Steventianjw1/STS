@@ -48,7 +48,7 @@ OWNER = "Owner's guidance: "
 
 def active() -> bool:
     """Whether the game build in use carries card strength in its frames."""
-    return builds.active().key in BUILDS
+    return builds.active().tables in BUILDS
 
 
 def _id(value) -> str:

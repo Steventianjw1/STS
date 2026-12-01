@@ -20,8 +20,14 @@ public static partial class McpMod
     private static Dictionary<string, object?>? ExecuteAgentStartupOption(string option, Node root)
     {
         if (option is "agent_autobattle_status" or "agent_autobattle_on" or "agent_autobattle_off"
-            or "agent_autobattle_hold_offers" or "agent_autobattle_ai_pick")
-            return ExecuteAgentAutobattle(option);
+            or "agent_autobattle_hold_offers" or "agent_autobattle_ai_pick"
+            || option.StartsWith(AgentSolverPolicyPrefix, StringComparison.Ordinal))
+        {
+            // Whichever combat mod this game build is played with answers: CombatSolver (McpMod.AgentSolver.cs,
+            // autobattle_version 2) where it is loaded, Spire Mentor (below, autobattle_version 1) otherwise.
+            var solver = AgentSolverAssembly();
+            return solver != null ? ExecuteAgentSolver(option, solver) : ExecuteAgentAutobattle(option);
+        }
         if (option != "agent_startup_status" && option != "agent_abandon_run" &&
             !option.StartsWith("agent_ascension_", StringComparison.Ordinal)) return null;
 
@@ -69,7 +75,9 @@ public static partial class McpMod
     {
         // Optional dependency: use the installed Mentor's public API on the game thread.
         var assembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "SpireMentor");
-        if (assembly == null) return Error("Spire Mentor is not loaded; install and enable it first.");
+        if (assembly == null) return Error("Neither CombatSolver nor Spire Mentor is loaded; install and enable the one this game build is played with.");
+        if (option.StartsWith(AgentSolverPolicyPrefix, StringComparison.Ordinal))
+            return Error("Spire Mentor takes no policy from the agent.");
         try
         {
             var advisorType = assembly.GetType("SpireMentor.SimAdvisor", true)!;

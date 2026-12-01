@@ -71,7 +71,7 @@ _ENGINE_BUILDS = ("v0.111.0",)                   # builds whose standing_plan ca
 
 def plan_engine() -> bool:
     """Whether the planner prompt of the game build in use asks for standing_plan.engine."""
-    return builds.active().key in _ENGINE_BUILDS
+    return builds.active().tables in _ENGINE_BUILDS
 
 _BALANCE = """\
 KEEP THE DECK BALANCED. This comes before every other deck-building consideration in standing_plan, the act boss's needs and the elite needs included. A deck that wins has four things at once and not too much of any one: damage, Block, something that makes its damage grow during a fight, and something that makes its Block grow or repeat. The opportunity with id "deck_balance" (not a choice on this screen) counts the cards added beyond the starter in each of those four roles by rules over their text, and gives each role a status: missing or short (the deck needs it), balanced or covered (it needs nothing more), over-supplied or full (another card of it would make the deck worse). It also names a phase and the roles to take first:
@@ -202,6 +202,24 @@ PLAN UPDATE CONTRACT. On this screen your reply MUST carry one more key, "plan_u
 Give every standing_plan key in full, including entries that did not change: this object replaces the previous plan. Keep entries short and do not repeat the card inventory or rules text. Add no evidence pointers, no confidence values and no other key."""
 
 
+# CombatSolver plays the fights (``game.builds``: ``combat = "combat_solver"``); see ``decision.prompts._SOLVER_INTRO``.
+_AUTOBATTLE_SOLVER = """\
+COMBAT IS DELEGATED IN THIS RUN. CombatSolver plays every fight: it reads the exact fight state, searches the whole fight ahead and plays the route it finds. Neither you nor the decision model chooses a card play, a target or the moment a potion is used. Write the assessment for that pilot:
+- Potions are kept for the fights that need them. The pilot drinks one when the fight is lost without it, or when it saves more HP than the potion is worth to the rest of the run (about 9 HP for most potions, 14 or 18 for the strongest); with a full belt it also drinks one when the fight will drop another. At an act 1 or act 2 boss it spends more readily, and at the run's last boss it spends whatever helps. potion_needs should say which potions are worth carrying to the next fight that will be in doubt and whether the belt has room. Effects that last the whole fight, such as Strength, Dexterity or a Power, do most in a long fight. recent_outcomes notes say which held potions a delegated fight used.
+- Sequencing is searched: the pilot tries the orders of play, the targets and the exhaust and discard choices over the turns ahead, and holds a card for the turn it does most. Credit a card with what this deck can do with it, the right order, target and turn included. The search plays the fight in front of it; it does not make a weak deck strong.
+- A card with a lasting cost per play (Max HP, gold, a permanent stat) may be played in most fights. Judge it by cost per play times the fights remaining.
+- Never put card-play, targeting or potion-timing instructions in the plan: nothing executes them."""
+SOLVER_PROMPT_SUFFIX = "+combat-solver-1"       # added to a character's prompt version when this paragraph is in the prompt
+
+
+def _delegated(potions_held: bool) -> str:
+    """The paragraph about the pilot that plays the fights: CombatSolver's on a build it fights, else Mentor's."""
+    if builds.active().combat == "combat_solver":
+        return _AUTOBATTLE_SOLVER
+    held = _POTIONS_HELD_BY_BUILD.get(builds.active().key, _POTIONS_HELD)
+    return _AUTOBATTLE.replace("{potions}", held if potions_held else _POTIONS_SPENT)
+
+
 def plan_update_rules(*, character: str | None = None, combat_delegated: bool = False,
                       potions_held: bool = False) -> str:
     """What a decision that also updates the plan reads about writing it: the planner's rules for
@@ -209,15 +227,14 @@ def plan_update_rules(*, character: str | None = None, combat_delegated: bool = 
     left out because the map screen's prompt already carries it."""
     strategy = strategy_for(character)
     parts = [_PLAN_UPDATE, _FACT_NOTES, _STANDING_PLAN, _BOSS_DECK]
-    if builds.active().key in _BEHAVIOR_BY_BUILD:
-        parts.append(_BEHAVIOR_BY_BUILD[builds.active().key])
+    if builds.active().tables in _BEHAVIOR_BY_BUILD:
+        parts.append(_BEHAVIOR_BY_BUILD[builds.active().tables])
     if strategy.act_stance:
         parts.append(_ELITES_BY_ACT)
     parts.append(_BALANCE_CHARACTER if strategy.own_balance else _BALANCE)
     parts.append(_RELIC_GUIDANCE)
     if combat_delegated:
-        held = _POTIONS_HELD_BY_BUILD.get(builds.active().key, _POTIONS_HELD)
-        parts.append(_AUTOBATTLE.replace("{potions}", held if potions_held else _POTIONS_SPENT))
+        parts.append(_delegated(potions_held))
     return "\n\n".join(part.rstrip() for part in parts)
 
 
@@ -229,7 +246,8 @@ def plan_update_contract() -> str:
 
 
 def prompt_version_for(character: str | None) -> str:
-    return strategy_for(character).prompt_version or PROMPT_VERSION
+    version = strategy_for(character).prompt_version or PROMPT_VERSION
+    return version + (SOLVER_PROMPT_SUFFIX if builds.active().combat == "combat_solver" else "")
 
 
 def system_instruction(*, character: str | None = None, combat_delegated: bool = False,
@@ -237,18 +255,17 @@ def system_instruction(*, character: str | None = None, combat_delegated: bool =
     """Build the selected character's strategy with the shared assessment contract."""
     strategy = strategy_for(character)
     behavior = [f"[{prompt_version_for(character)}]\n{_BEHAVIOR}"]
-    if builds.active().key in _BEHAVIOR_BY_BUILD:
-        behavior.append(_BEHAVIOR_BY_BUILD[builds.active().key])
+    if builds.active().tables in _BEHAVIOR_BY_BUILD:
+        behavior.append(_BEHAVIOR_BY_BUILD[builds.active().tables])
     behavior.extend(text for text in (strategy.deck_guidance, expert_grades.planner_text(strategy.key),
                                       strategy.elite_guidance) if text)
     if strategy.act_stance:
         behavior.append(_ELITES_BY_ACT)
-    balance_character = _BALANCE_CHARACTER_BY_BUILD.get(builds.active().key, _BALANCE_CHARACTER)
+    balance_character = _BALANCE_CHARACTER_BY_BUILD.get(builds.active().tables, _BALANCE_CHARACTER)
     behavior.append(balance_character if strategy.own_balance else _BALANCE)
     behavior.append(_RELIC_GUIDANCE)
     if combat_delegated:
-        held = _POTIONS_HELD_BY_BUILD.get(builds.active().key, _POTIONS_HELD)
-        behavior.append(_AUTOBATTLE.replace("{potions}", held if potions_held else _POTIONS_SPENT))
+        behavior.append(_delegated(potions_held))
     return "\n\n".join(part.rstrip() for part in (*behavior, _CONTRACT_ENGINE if plan_engine() else _CONTRACT))
 
 
