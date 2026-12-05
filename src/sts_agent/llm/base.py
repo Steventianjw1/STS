@@ -8,9 +8,23 @@ from dataclasses import dataclass
 class ProviderError(Exception):
     """A provider call failed. ``kind`` is a short machine-readable category."""
 
-    def __init__(self, kind: str, message: str):
+    def __init__(self, kind: str, message: str, cause: str | None = None):
         super().__init__(message)
         self.kind = kind
+        self.cause = cause      # ``cause_names`` of what the provider's library raised, when there was one
+
+
+def cause_names(exc: BaseException, limit: int = 4) -> str:
+    """The classes of an exception and of what it came from, outermost first ("APIConnectionError <- ConnectError
+    <- SSLEOFError"). Names only: an exception's own text may hold a key or a response body, a class name cannot.
+    They tell a refused connection, a failed name lookup and a cut-off TLS handshake apart, which the kind
+    "transport" does not (seen live 2026-12-05: bursts of handshakes cut off on the machine's own network path)."""
+    names, seen = [], set()
+    while exc is not None and id(exc) not in seen and len(names) < limit:
+        seen.add(id(exc))
+        names.append(type(exc).__name__)
+        exc = exc.__cause__ or exc.__context__
+    return " <- ".join(names)
 
 
 class ProviderConfigError(ProviderError):

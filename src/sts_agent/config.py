@@ -99,6 +99,10 @@ class AutobattleConfig:
     rust_kernel: bool = False              # its native search kernel where the release has one (v0.114.0); off as in
                                            # its unattended mode
     act_boss_potion_hp: int = 0            # >0: ordinary potions cost this much HP at an act 1/2 boss; 0 = its own prices
+    hold_potion_hp: int = 40               # what a potion costs in the last act's fights just before its boss, so the
+                                           # solver keeps it for the bosses unless the fight is lost; 0 = its own prices
+    last_pair_potion_hp: int = 8           # what a potion costs at the first of the last act's two bosses: one fight
+                                           # is left, so it is worth less kept than in any other fight; 0 = its own prices
 
 
 @dataclass

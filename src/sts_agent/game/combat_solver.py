@@ -34,7 +34,26 @@ prices stand. What the agent sets:
   not win it a fight: over 23 boss starts it won 79.7% at its own prices and at 2 and 1 HP, and 78.3% at 4 HP,
   while drinking 0.19 to 0.41 potions for 2 to 3 more HP that the game mostly heals anyway. So nothing is
   repriced unless ``[autobattle] act_boss_potion_hp`` says so; ``fight_policy`` is that setting.
-* The run's last boss: nothing follows it and CombatSolver prices potions at nothing there by itself.
+* The run's last boss: nothing follows it and CombatSolver prices potions at nothing there by itself. Where the
+  last act has two bosses, only the second is that fight: the first is priced like any other fight, at full HP
+  (``ActEndingBossPolicy.ResolveHpRelief``, release 1.0.2).
+* The fights just before the last act's boss: CombatSolver prices a potion by the fight it is in and knows
+  nothing of what follows, so it drinks at 9 HP in a fight it wins anyway. In the one run followed to the end
+  on v0.113.1 (traces/20261201T154649Z-b8a8f2) it drank both potions in an elite it took no damage in, two rooms
+  before the two bosses, lost 75 of 82 HP to the first boss with none and died to the second with 13 HP left on
+  it. So in a hallway or elite fight of the last act that is at most ``HOLD_ROWS`` map rows before the boss,
+  ``[autobattle] hold_potion_hp`` is the price of every potion CombatSolver has no rule of its own for: it
+  still drinks one when the fight is lost without it. One run, not a measurement.
+* The first of the last act's two bosses: CombatSolver prices a potion there as in any fight, and that price
+  stands for everything the potion could still do in the rest of a run. Here one fight is left, with no healing
+  between the two, and in it the potion is free: kept, it is worth what a single free use saves, which is less.
+  Seen live 2026-12-05 (traces/20261205T162842Z-45cdfc, Necrobinder): it kept Swift Potion and Touch of
+  Insanity through the first boss, which cost 23 HP, entered the second with 43 of 66 and found no line that
+  survived it, the potions included (its log: only_death_routes=True on turn 1, potion_count=0), so both were
+  lost with the run. The Regent the same day drank both of its potions at the first boss at CombatSolver's own
+  prices and won with 3 HP left. So ``[autobattle] last_pair_potion_hp`` prices every potion CombatSolver has
+  no rule of its own for at that boss, below its own 9 to 18 HP: HP saved there reaches the last fight one for
+  one. Reasoned from those two runs, not measured.
 
 The Rust kernel (releases from 1.0.4, so not on v0.113.1) is off unless ``[autobattle] rust_kernel`` turns it
 on, as in CombatSolver's own unattended mode. It is what was measured, and in the mod its plans are replayed on the C# kernel before they are played,
@@ -62,6 +81,9 @@ DEAR_POTIONS = frozenset({
 OWN_RULE_POTIONS = frozenset({"AMBERGRIS", "BLOOD_POTION", "FRUIT_JUICE", "REGEN_POTION", "ENTROPIC_BREW",
                               "FAIRY_IN_A_BOTTLE"})
 ACT_BOSSES_HEALED = (1, 2)      # the acts whose boss the game heals after
+HOLD_ROWS = 3                   # potions are held in the last act's fights this many map rows or fewer before its boss
+POLICY_KINDS = {"act_boss": "potions priced for an act boss", "held": "potions held for the last act's boss",
+                "last_pair": "potions priced for the first of the two last bosses"}
 
 
 def session_policy(cfg) -> dict:
@@ -88,6 +110,8 @@ def session_policy(cfg) -> dict:
         "potionDirectives": [],             # no potion forced or locked by an earlier session
         "potionHpThresholdOverrides": None,
         "relicStrategyEnabled": True,
+        # It keeps the log of the last fight only; a run is read afterwards, so every fight's log is kept.
+        "retainAllCombatLogs": True,
         # HP at an act 1 or 2 boss counts at a fifth, and nothing is saved at the run's last boss.
         "actTransitionBossHpStrategy": "ProgressionFirst",
         "finalBossHpStrategy": "ProgressionFirst",
@@ -102,30 +126,91 @@ def is_act_boss(encounter_type, act) -> bool:
     return str(encounter_type or "").lower() == "boss" and act in ACT_BOSSES_HEALED
 
 
-def fight_policy(encounter_type, act, potions, act_boss_hp: int = 0) -> dict:
+def holds_potions(encounter_type, act, rows_to_boss) -> bool:
+    """Whether potions are held in this fight for the bosses that end the run: a hallway or elite fight of the
+    last act, ``HOLD_ROWS`` map rows or fewer before its boss. ``rows_to_boss`` None (the map was not seen) is no."""
+    return (str(encounter_type or "").lower() in ("monster", "elite") and type(act) is int
+            and act > max(ACT_BOSSES_HEALED) and type(rows_to_boss) is int and 0 < rows_to_boss <= HOLD_ROWS)
+
+
+def first_of_two_bosses(encounter_type, act, bosses_after) -> bool:
+    """Whether this fight is a boss of the last act with another boss behind it (``bosses_after``: how many of
+    the act's bosses the map shows after this room; None, the map was not seen, is no)."""
+    return (str(encounter_type or "").lower() == "boss" and type(act) is int and act > max(ACT_BOSSES_HEALED)
+            and type(bosses_after) is int and bosses_after > 0)
+
+
+def policy_kind(encounter_type, act, *, act_boss_hp: int = 0, hold_hp: int = 0, rows_to_boss=None,
+                pair_hp: int = 0, bosses_after=None) -> str | None:
+    """Which of the agent's own potion prices this fight gets (a key of ``POLICY_KINDS``); None: CombatSolver's."""
+    if act_boss_hp > 0 and is_act_boss(encounter_type, act):
+        return "act_boss"
+    if hold_hp > 0 and holds_potions(encounter_type, act, rows_to_boss):
+        return "held"
+    if pair_hp > 0 and first_of_two_bosses(encounter_type, act, bosses_after):
+        return "last_pair"
+    return None
+
+
+def fight_policy(encounter_type, act, potions, act_boss_hp: int = 0, *, hold_hp: int = 0, rows_to_boss=None,
+                 pair_hp: int = 0, bosses_after=None) -> dict:
     """What CombatSolver is told for one fight: the potion prices that differ from its own.
 
     ``encounter_type`` is the room as the mod reports it ("monster", "elite", "boss"), ``act`` the act number
     and ``potions`` the potions on the belt as observed (dicts with the game's ``id``). ``act_boss_hp`` is the
     HP, lasting beyond the fight, that an ordinary potion must save before it is drunk at an act 1 or 2 boss;
-    0 leaves CombatSolver's prices. Always sets the overrides, so the prices of the fight before never carry
-    into this one.
+    0 leaves CombatSolver's prices. ``hold_hp`` is the price of a potion in a fight just before the last act's
+    boss (``holds_potions``, by ``rows_to_boss``, the map rows from this room to that boss); 0 holds nothing.
+    ``pair_hp`` is the price at the first of the last act's two bosses (``first_of_two_bosses``, by
+    ``bosses_after``); 0 leaves CombatSolver's prices there.
+    Always sets the overrides, so the prices of the fight before never carry into this one.
     """
     prices = {}
-    if act_boss_hp > 0 and is_act_boss(encounter_type, act):
-        for potion in potions or []:
-            pid = str((potion or {}).get("id") or "").upper()
-            if pid and pid not in DEAR_POTIONS and pid not in OWN_RULE_POTIONS:
-                prices[pid] = min(100, int(act_boss_hp))
+    ids = [pid for pid in (str((potion or {}).get("id") or "").upper() for potion in potions or []) if pid]
+    kind = policy_kind(encounter_type, act, act_boss_hp=act_boss_hp, hold_hp=hold_hp, rows_to_boss=rows_to_boss,
+                       pair_hp=pair_hp, bosses_after=bosses_after)
+    if kind == "act_boss":
+        prices = {pid: min(100, int(act_boss_hp)) for pid in ids
+                  if pid not in DEAR_POTIONS and pid not in OWN_RULE_POTIONS}
+    elif kind in ("held", "last_pair"):
+        hp = hold_hp if kind == "held" else pair_hp
+        prices = {pid: min(100, int(hp)) for pid in ids if pid not in OWN_RULE_POTIONS}
     return {"potionHpThresholdOverrides": prices or None}
 
 
-def describe(policy: dict) -> str:
-    """A fight's policy in a line, for the log."""
+# A relic can ask for cards as a fight opens, before the first play phase (Gambling Chip, v0.113: "At the start of
+# each combat, discard any number of cards then draw that many", shown as the hand selection "Choose any number of
+# cards to replace."). CombatSolver 1.0.2 plays from the first play phase on and does not answer that prompt: seen
+# live 2026-12-06 (traces/20261205T144910Z-4c1d5e, first fight after the relic was taken, the first act 3 boss) its
+# fight log stayed empty and the session stopped with "CombatSolver did not take the fight". The agent answers it.
+OPENING_REPLACE_PROMPT = "to replace"
+_PLAIN_BASICS = ("strike", "defend")
+
+
+def opening_replacements(selection) -> list[int]:
+    """The hand indexes to redraw at an opening "replace" prompt, highest first; [] for any other prompt.
+
+    Replaced: cards that do nothing in hand (Curse, Status) and the starter Strikes and Defends, which are the
+    weakest draws of any deck that has grown past its starter. Everything else is kept. Highest index first, so
+    an index is still right whether or not the game renumbers the hand after each pick.
+    """
+    selection = selection if isinstance(selection, dict) else {}
+    if OPENING_REPLACE_PROMPT not in str(selection.get("prompt") or "").lower():
+        return []
+    picks = [card["index"] for card in selection.get("selectable_cards") or []
+             if isinstance(card, dict) and type(card.get("index")) is int
+             and (str(card.get("type") or "").lower() in ("curse", "status")
+                  or str(card.get("name") or "").rstrip("+").strip().lower() in _PLAIN_BASICS)]
+    return sorted(picks, reverse=True)
+
+
+def describe(policy: dict, kind: str | None = None) -> str:
+    """A fight's policy in a line, for the log. ``kind``: which of the agent's prices it carries (``policy_kind``)."""
     prices = policy.get("potionHpThresholdOverrides")
     if not prices:
         return "potions at CombatSolver's own prices"
-    return "potions priced for an act boss: " + ", ".join(f"{pid} {hp} HP" for pid, hp in sorted(prices.items()))
+    return (POLICY_KINDS.get(kind, POLICY_KINDS["act_boss"]) + ": "
+            + ", ".join(f"{pid} {hp} HP" for pid, hp in sorted(prices.items())))
 
 
 def mod_dir(cfg) -> Path:

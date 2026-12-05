@@ -29,7 +29,7 @@ from typing import Callable
 from ..evidence import (boss_demands, budget, card_strength, conversions, deck_balance, engine_access,
                         enemy_patterns, expert_grades)
 from ..evidence.potion_odds import drop_state
-from ..game import builds, combat_solver
+from ..game import builds, combat_solver, run_record
 from ..game.client import AmbiguousActionError, GameClientError, GameUnavailable, HttpError
 from ..config import Limits
 from ..session.hooks import SessionHooks
@@ -46,6 +46,8 @@ from .whatif import WhatIfTools
 # stop reasons (shared names with the baseline runner where they mean the same thing)
 STOP_COMBAT_ENDED = "combat_ended"
 STOP_PLAYER_DEFEATED = "player_defeated"
+STOP_RUN_WON = "run_won"
+_ROOM_FIGHTS = ("monster", "elite", "boss")     # the state types that name the room a fight is in
 STOP_RUN_OVER_UNCONFIRMED = "run_over_unconfirmed"
 STOP_UNSUPPORTED_SCREEN = "unsupported_decision_screen"
 STOP_NOT_IN_COMBAT = "not_in_combat"
@@ -153,7 +155,8 @@ _DECK_CHOICE_KINDS = ("card_reward", "shop", "event", "card_select")
 
 class RunCoordinator:
     def __init__(self, client, policy: LLMDecisionPolicy, *, planner=None, recorder=None, expert_stats=None, autobattle=None,
-                 act_boss_potion_hp: int = 0, limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
+                 act_boss_potion_hp: int = 0, hold_potion_hp: int = 0, last_pair_potion_hp: int = 0,
+                 limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
                  facts_source: str = "observed", objective: str, what_if_tools: bool = True,
                  reward_routine: bool = True, plan_with_decision: bool = False,
                  state_path=None, clock: Callable[[], float] = time.monotonic,
@@ -169,6 +172,8 @@ class RunCoordinator:
         self._ab_label = getattr(autobattle, "label", "CombatSolver full-auto")
         self._ab_source = getattr(autobattle, "source", "combat_solver_full_auto")
         self.act_boss_potion_hp = act_boss_potion_hp   # CombatSolver's potion price at an act 1/2 boss; 0 = its own
+        self.hold_potion_hp = hold_potion_hp           # and in the last act's fights just before its boss; 0 = its own
+        self.last_pair_potion_hp = last_pair_potion_hp  # and at the first of the last act's two bosses; 0 = its own
         # Fingerprint of a card grid on which this agent's own toggle just made Confirm available.
         self._selection_complete: str | None = None
         # The card named with the decision to smith, until the fire's upgrade grid opens: card and room.
@@ -325,28 +330,100 @@ class RunCoordinator:
     def _send_fight_policy(self, view):
         """Tell CombatSolver this fight's potion prices before it is switched on (``game.combat_solver``)."""
         combat = self.combat
-        policy = combat_solver.fight_policy(combat.encounter_type if combat else None, combat.act if combat else None,
-                                            (view.facts or {}).get("potions"), self.act_boss_potion_hp)
+        kind, act, rows = combat.encounter_type if combat else None, combat.act if combat else None, self._rows_to_boss(view)
+        prices = {"act_boss_hp": self.act_boss_potion_hp, "hold_hp": self.hold_potion_hp, "rows_to_boss": rows,
+                  "pair_hp": self.last_pair_potion_hp, "bosses_after": self._bosses_after(view)}
+        policy = combat_solver.fight_policy(kind, act, (view.facts or {}).get("potions"), **prices)
+        priced = combat_solver.policy_kind(kind, act, **prices)
         try:
             self.autobattle.configure(policy)
         except GameClientError as exc:
             raise _Stop(STOP_AUTOBATTLE_FAILED, f"CombatSolver did not take this fight's policy: {exc}", view) from exc
-        self.log(f"combat: {combat_solver.describe(policy)}")
+        self.log(f"combat: {combat_solver.describe(policy, priced)}")
         if self.rec:
             self.rec.event("autobattle_policy", {"source": self._ab_source, "encounter": view.encounter_key,
-                                                 "encounter_type": combat.encounter_type if combat else None,
-                                                 "act": combat.act if combat else None, "policy": policy,
+                                                 "encounter_type": kind, "act": act, "rows_to_boss": rows,
+                                                 "bosses_after": prices["bosses_after"], "priced_as": priced,
+                                                 "potions_held_for_boss": priced == "held", "policy": policy,
                                                  "next_fight_drop_chance_pct":
                                                      drop_state(self.route_outcomes)["next_fight_drop_chance_pct"]})
+
+    def _boss_rows(self, view):
+        """(the map row of the room being fought in, the rows of this act's bosses), by the last observed map;
+        None when that map is not the one the agent travelled from (another act, a session resumed inside the
+        room) or shows no boss."""
+        m, run = self.map_memory, (view.facts or {}).get("run") or {}
+        if (not m or not m.get("chosen") or m.get("act") != run.get("act") or type(m.get("floor")) is not int
+                or run.get("floor") != m["floor"] + 1):
+            return None
+        rows = [b.get("row") for b in m.get("bosses") or [] if type(b.get("row")) is int]
+        here = m["chosen"].get("row")
+        return (here, rows) if rows and type(here) is int else None
+
+    def _rows_to_boss(self, view):
+        """The map rows from the room being fought in to this act's boss; None when the map is not known."""
+        found = self._boss_rows(view)
+        return min(found[1]) - found[0] if found else None
+
+    def _bosses_after(self, view):
+        """How many of this act's bosses the map shows after the room being fought in (1 at the first of two
+        bosses, 0 at the last); None when the map is not known."""
+        found = self._boss_rows(view)
+        return sum(row > found[0] for row in found[1]) if found else None
+
+    def _answer_opening_selection(self, view):
+        """Answer a relic's card prompt that opens a fight, which CombatSolver does not (``combat_solver``);
+        returns the screen that follows, or ``view`` itself when there is no such prompt to answer."""
+        selection = (view.facts or {}).get("selection") or {}
+        if (view.kind != "hand_select" or (view.combat_round or 1) > 1 or selection.get("can_confirm") is not True
+                or selection.get("selected_cards")
+                or combat_solver.OPENING_REPLACE_PROMPT not in str(selection.get("prompt") or "").lower()
+                or self._ab_playing(self._autobattle_control("status", view))):
+            return view
+        picks = combat_solver.opening_replacements(selection)
+        names = {card.get("index"): card.get("name") for card in selection.get("selectable_cards") or []}
+        try:
+            for index in picks:
+                self.stats.actions_sent += 1
+                reply = self.client.post_action({"action": "combat_select_card", "card_index": index})
+                if not reply.accepted:
+                    raise GameClientError(f"selecting hand card {index} was refused: {reply.error}")
+                self.stats.actions_resolved += 1
+                self.sleep(self.lim.poll_interval_s)
+            self.stats.actions_sent += 1
+            reply = self.client.post_action({"action": "combat_confirm_selection"})
+            if not reply.accepted:
+                raise GameClientError(f"confirming the selection was refused: {reply.error}")
+            self.stats.actions_resolved += 1
+        except GameClientError as exc:
+            raise _Stop(STOP_AUTOBATTLE_FAILED, f"the opening card prompt could not be answered: {exc}", view) from exc
+        replaced = [names.get(index) for index in picks]
+        self.log(f"combat: opening prompt answered for CombatSolver ({selection.get('prompt')}): replaced "
+                 f"{replaced or 'nothing'}")
+        if self.rec:
+            self.rec.event("opening_selection", {"encounter": view.encounter_key, "prompt": selection.get("prompt"),
+                                                 "replaced": replaced, "rule": "curses, statuses, Strikes and Defends"})
+        self.last_progress = self.clock()
+        deadline, after = self.clock() + self.lim.ready_timeout_s, view
+        while self.clock() < deadline:
+            self.sleep(self.lim.poll_interval_s)
+            after = self._observe_tolerant("opening_selection", deadline) or after
+            if after.kind != "hand_select" or after.terminal:
+                break
+        return after
 
     def _delegate_autobattle(self, view):
         """Yield the whole fight to CombatSolver, in-fight card choices included."""
         if self._restore_pending:
             self._restore_pending = False
             self._load_state(view)
+        view = self._answer_opening_selection(view)
+        if view.terminal:
+            self._raise_if_stop(view)
         if view.in_combat:
             self._track_encounter(view)
-        if self.act_boss_potion_hp > 0:     # otherwise the session's policy holds for every fight
+        if self.act_boss_potion_hp > 0 or self.hold_potion_hp > 0 or self.last_pair_potion_hp > 0:
+            # otherwise the session's policy holds for every fight
             self._send_fight_policy(view)
         # A solver that cannot take the fight yet says so (``can_play`` false: the play phase has not opened) and is
         # asked again; one that was playing and stopped is switched on again ``rearms`` times, then the session stops.
@@ -459,10 +536,43 @@ class RunCoordinator:
         return "unknown", (f"NOT CONFIRMED AS A WIN: last seen {seen}; no rewards screen followed (next: {v.kind}). "
                            "Assume any reward for winning was not received.")
 
+    def _run_won(self) -> str | None:
+        """Why the game-over screen now showing ends a won run; None when it does not.
+
+        The screen itself does not say: the mod reports 0 HP and "Run ended." after a win as after a death
+        (traces/20261201T170740Z-f498cd, a Silent run recorded as a defeat with both last bosses beaten and
+        64/80 HP left). A run is won when the bosses of the last act are beaten, both of them where the act
+        ends in two: the fights finished last are then won boss fights of that act, as many as the map showed
+        bosses, and no fight is open (a death leaves its fight open, and it is closed as a defeat). The game's
+        own record of the run settles it either way when it exists.
+        """
+        if self.combat:
+            return None
+        recorded = run_record.won(self.run_id) if self.run_id_source == "mod_compendium" else None
+        last_act = max(combat_solver.ACT_BOSSES_HEALED) + 1
+        beaten = 0
+        for outcome in reversed(self.route_outcomes):
+            if (str(outcome.get("encounter_type") or "").lower() != "boss" or outcome.get("result") != "victory"
+                    or type(outcome.get("act")) is not int or outcome["act"] < last_act):
+                break
+            beaten += 1
+        memory = self.map_memory if isinstance(self.map_memory, dict) else {}
+        shown = len(memory.get("bosses") or []) if memory.get("act") == last_act else 0
+        if recorded is True:
+            return ("the game recorded the run as won"
+                    + (f"; {beaten} boss fight(s) of act {last_act} won last" if beaten else ""))
+        if recorded is False or not beaten or beaten < max(1, shown):
+            return None
+        return (f"the last {beaten} fight(s) were won boss fights of act {last_act}"
+                + (f", which ends in {shown}" if shown else "") + "; the game's own record was not found")
+
     def _raise_if_stop(self, v: ScreenView):
         if v.terminal:
             if self.combat:
                 self._finish_combat(v, "defeat" if v.terminal == "defeat" else "unknown")
+            won = self._run_won()
+            if won:
+                raise _Stop(STOP_RUN_WON, f"game_over screen after a won run: {won}", v)
             raise _Stop(STOP_PLAYER_DEFEATED if v.terminal == "defeat" else STOP_RUN_OVER_UNCONFIRMED,
                         f"game_over screen ({v.terminal})", v)
         if (self.scope == "combat" and self.seen_combat and not v.in_combat and self.combat
@@ -501,6 +611,9 @@ class RunCoordinator:
                                       act=run.get("act"), floor=run.get("floor"),
                                       last_hp=v.facts["player"]["hp"], potions_held=_potion_names(v.facts))
                 self.stats.combats_started += 1
+            elif self.combat.encounter_type not in _ROOM_FIGHTS and v.state_type in _ROOM_FIGHTS:
+                # The fight was first seen on a card prompt that opened it: its room type shows only now.
+                self.combat.encounter_type = v.state_type
             if v.combat_round is not None:
                 self.combat.rounds = max(self.combat.rounds or 0, v.combat_round)
             self.last_combat_facts = {k: v.facts.get(k) for k in ("combat", "player", "hand", "piles", "enemies",
@@ -582,7 +695,8 @@ class RunCoordinator:
                 or v.facts.get("combat_context")):
             return {}
         run = v.facts.get("run") or {}
-        state = deck_balance.balance(v.facts.get("deck"), run.get("act"), run.get("character"))
+        state = deck_balance.balance(v.facts.get("deck"), run.get("act"), run.get("character"),
+                                     relics=v.facts.get("relics"))
         if not state:
             return {}
         offers = deck_balance.offer_effects(state, [
@@ -946,7 +1060,7 @@ class RunCoordinator:
                                              "(not a choice on this screen)."),
                         "details": _clip(boss_demands.demand_text(b.get("deck_demands")))})
             extra = extra[:8]
-            state = deck_balance.balance(f.get("deck"), run.get("act"), run.get("character"))
+            state = deck_balance.balance(f.get("deck"), run.get("act"), run.get("character"), relics=f.get("relics"))
             if state:   # not a choice either: what the deck holds too little and too much of
                 extra.insert(0, {"id": "deck_balance", "kind": "other",
                                  "description": "Balance of the current deck over damage, Block and the scaling of "
@@ -1158,6 +1272,12 @@ class RunCoordinator:
                      and not any(aid in hidden for aid in v.bindings[c["action_id"]].get("steps", []))]
             lims.extend(sorted(set(hidden.values())))
         lims.extend(self._balance_advice(v))
+        if not v.in_combat:     # a relic offered here that forbids drawing during the turn, against the deck's draw cards
+            for cand in v.candidates:
+                offered = deck_balance.draw_block([cand.get("details") or {}])
+                note = offered and deck_balance.draw_block_text(offered, v.facts.get("deck"), False)
+                if note:
+                    lims.append(note)
         cap = CAPABILITIES.get(v.kind, {})
         overlay = self._fight_overlay(v)
         boss = None if v.in_combat or overlay else self._act_boss(v)
@@ -1215,7 +1335,8 @@ class RunCoordinator:
             facts = {**facts, "act_boss": boss}
         if v.kind in _DECK_CHOICE_KINDS and not v.in_combat and not overlay:
             run = v.facts.get("run") or {}
-            state = deck_balance.balance(v.facts.get("deck"), run.get("act"), run.get("character"))
+            state = deck_balance.balance(v.facts.get("deck"), run.get("act"), run.get("character"),
+                                         relics=v.facts.get("relics"))
             if state:   # the deck as it stands, then what each card offered here would do to it
                 facts = {**facts, "deck_balance": state}
                 offered = deck_balance.offer_effects(state, [
@@ -1252,6 +1373,9 @@ class RunCoordinator:
             costs = budget.hp_costs(v.facts.get("deck"), v.facts.get("relics"))
             if costs:   # HP the deck pays on purpose comes back only at rest sites: part of rest and route choices
                 facts = {**facts, "hp_costs": costs}
+            shield = budget.absorber(v.facts.get("relics"), v.facts.get("player"))
+            if shield:  # a relic that takes hits and is refilled only at a rest site: a third price beside rest and smith
+                facts = {**facts, "damage_absorber": shield}
         if overlay:
             lims.append("This picker opened during a fight that is still in progress: choose with the enemy intent, "
                         "your HP, Block and energy in mind (facts.combat_context).")

@@ -39,7 +39,7 @@ from types import SimpleNamespace
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
-from .base import CallRecord, ProviderConfigError, ProviderError, UsageBudget
+from .base import CallRecord, ProviderConfigError, ProviderError, UsageBudget, cause_names
 from .stream_guard import StreamEnded, StreamGuard
 
 API_KEY_ENV = "DEEPSEEK_API_KEY"
@@ -224,7 +224,7 @@ class DeepSeekTextModel:
                                         first_token_s=getattr(exc, "first_token_s", None),
                                         longest_quiet_s=getattr(exc, "longest_quiet_s", None),
                                         reasoning_effort=effort)
-            raise ProviderError(kind, message) from None
+            raise ProviderError(kind, message, None if isinstance(exc, StreamEnded) else cause_names(exc)) from None
         usage = getattr(response, "usage", None)
         it, ot = getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None)
         cached = _count(_extra(usage, "prompt_cache_hit_tokens"))

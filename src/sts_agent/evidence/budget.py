@@ -67,6 +67,40 @@ def hp_costs(deck, relics) -> dict | None:
                     "rest site."}
 
 
+# A relic that takes attack damage for the player and keeps its own HP from fight to fight (Wuppy, v0.113:
+# "Wuppy has 0/30 HP. Wuppy absorbs ALL attack damage in combat."). Seen live (traces/20261201T123509Z-6c1783 and
+# 20261201T154649Z-b8a8f2): it fell from 30 to 2 HP in its first fights, stood at 0 from floor 9 to the end of the
+# run, and the rest site option Restore ("Heal Wuppy to full HP.") was offered at eight rest sites and never taken.
+_ABSORBER = re.compile(r"\bhas (\d+)\s*/\s*(\d+) HP\b.{0,80}?\babsorbs? ALL attack damage", re.I | re.S)
+REST_HEAL_SHARE = 0.30      # what Rest heals of max HP, as the rest site's own text says
+
+
+def absorber(relics, player) -> dict | None:
+    """A held relic that absorbs attack damage with HP of its own, set against resting; None when none is held."""
+    for relic in relics if isinstance(relics, list) else []:
+        text = _MARKUP.sub("", str(relic.get("description") or "")) if isinstance(relic, dict) else ""
+        found = _ABSORBER.search(text)
+        if not found:
+            continue
+        name, hp, top = relic.get("name") or relic.get("id"), int(found.group(1)), int(found.group(2))
+        own, own_max = (player or {}).get("hp"), (player or {}).get("max_hp")
+        rest = (min(int(own_max * REST_HEAL_SHARE), own_max - own)
+                if type(own) is int and type(own_max) is int and own_max > 0 else None)
+        return {"label": f"{str(name).upper()}, A RELIC THAT TAKES ATTACK DAMAGE FOR YOU. Its text is fact; that its HP "
+                         "does not come back between fights was observed in this build.",
+                "relic": name, "text": text[:200], "hp": hp, "max_hp": top,
+                "restore_adds_absorbed_damage": top - hp, "rest_would_heal_you": rest,
+                "note": f"{name} absorbs attack damage until its HP is used up, and keeps what is left for the next "
+                        "fight. Only the rest site option Restore (rest_option RESTORE) refills it. Restoring now is "
+                        f"worth {top - hp} HP of attack damage that never reaches you, and it is not capped by your "
+                        "max HP"
+                        + (f"; Rest would heal you {rest} HP at your present HP" if rest is not None else "")
+                        + ". Price Restore as that much HP against Rest and against the upgrade: it beats Rest "
+                          "whenever it adds more than Rest would heal, and before a boss a full "
+                          f"{name} is worth more than most upgrades. It adds nothing while {name} is full."}
+    return None
+
+
 def bet_window(state, run, player, route) -> dict:
     """Whether a payoff may be taken before its enabler in this position.
 

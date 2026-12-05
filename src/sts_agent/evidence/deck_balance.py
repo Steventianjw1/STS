@@ -160,6 +160,19 @@ class DeckPlan:
 # with no role one time in three in every act and 64% of act 2's rewards (Ironclad). ``skip_neutral_from_act=2``
 # makes skipping the default for such a card from act 2 on, unless it is strong by itself (``card_strength``).
 # Not simulated: ``pilot.runs`` reads only ``thin_from_act`` for its stand-in drafter.
+# After the live runs of 2026-12-01 to 2026-12-05 on v0.113.1 (one a character but the Defect): the decks reached
+# the last bosses with 35 (Ironclad), 35 (Silent), 38 (Regent) and 38 (Necrobinder) cards, against the 32.3, 35.1,
+# 32.8 and 31.2 the players above hold there, and the last additions were cards that filled nothing: the
+# Necrobinder's deck went from 35 to 38 on floors 45 and 46 with a second and a third Grave Warden and a second
+# Pagestorm, two of them bought because no later shop could use the gold. The players' pick rates gave no reason
+# for a size target while a deck is built, and none is set there. ``deck_targets`` holds the last act only, at the
+# players' mean at that act's boss plus three, rounded up: from that size a card is added only when it fills a
+# missing or short role or track or adds scaling the deck is not yet full of. In those four runs it would have
+# marked the Necrobinder's last three additions and the Regent's last two, and nothing in the other two.
+# ``COPY_LIMIT``: a copy beyond the second of a card that fills nothing is marked as worsening from the act in
+# which a card that fills nothing is skipped by default (the third Grave Warden). A second copy is left to the
+# judgment, with what it adds counted (``_copy_odds``): cheap Block and draw are held in threes by good decks.
+COPY_LIMIT = 2
 PLANS_V0111 = {
     # Owner's guidance (2026-11-26): the Ironclad's card pool has almost no Weak, so its decks are not built
     # around it, and most of its runs are won by scaling damage, Block being needed but secondary. The Weak
@@ -169,7 +182,7 @@ PLANS_V0111 = {
         early_roles=("damage_scaling", "block"), thin_from_act=None, front_min=99,
         build_first=("damage_scaling", "block_scaling"),
         caps={"damage": (5, 7, 8)}, scaling_min={"damage_scaling": 2, "block_scaling": 4}, scaling_full=4,
-        tracks=("flow",), removals_from_act=2, skip_neutral_from_act=2,
+        tracks=("flow", "deck_size"), deck_targets={3: 36}, removals_from_act=2, skip_neutral_from_act=2,
         note="damage that scales first: the Ironclad wins most runs by growing its damage; then Block in forms other "
              "than Weak (Block cards beyond the starter's Defends, Block that grows, Block Powers); draw and energy "
              "taken at any count, Exhaust utility added in every act; plain attacks stop once the deck holds what "
@@ -178,29 +191,31 @@ PLANS_V0111 = {
         early_roles=("damage_scaling", "damage", "block"), thin_from_act=None,
         build_first=("block_scaling", "damage_scaling"), caps={"damage": (5, 7, 8)}, never_over=("block",),
         scaling_min={"block_scaling": 4, "damage_scaling": 2}, scaling_full=7,
-        tracks=("weak",), targets={"weak_per_cards": 0, "weak_min": 2, "weak_over": 3}, removals_from_act=2, skip_neutral_from_act=2,
+        tracks=("weak", "deck_size"), targets={"weak_per_cards": 0, "weak_min": 2, "weak_over": 3},
+        deck_targets={3: 39}, removals_from_act=2, skip_neutral_from_act=2,
         note="Block that grows first, then Shiv scaling, two Weak sources, Block, draw and utility added in every "
              "act; plain attacks stop after the first few"),
     "NECROBINDER": DeckPlan(
         early_roles=("damage_scaling", "block"), thin_from_act=None, front_min=99, caps={"damage": (5, 7, 9)},
         scaling_full=5,
-        tracks=("weak", "osty"), targets={"weak_per_cards": 7, "weak_min": 4, "osty_dies_ok": 1}, removals_from_act=2, skip_neutral_from_act=2,
+        tracks=("weak", "osty", "deck_size"), targets={"weak_per_cards": 7, "weak_min": 4, "osty_dies_ok": 1},
+        deck_targets={3: 35}, removals_from_act=2, skip_neutral_from_act=2,
         note="Weak first and in numbers, Block and a first damage multiplier, removals before additions from act 2, "
              "energy and draw in every act; plain attacks stop after the first few"),
     "REGENT": DeckPlan(
         early_roles=("damage", "block"), thin_from_act=None, front_min=99, build_first=("block_scaling",),
         caps={"damage": (4, 5, 6)}, scaling_min={"block_scaling": 4}, scaling_full=7,
-        tracks=("stars", "weak"),
+        tracks=("stars", "weak", "deck_size"),
         targets={"star_deficit": 3, "star_slack": 3, "weak_per_cards": 0, "weak_min": 1, "weak_over": 2},
-        removals_from_act=2, skip_neutral_from_act=2,
+        deck_targets={3: 36}, removals_from_act=2, skip_neutral_from_act=2,
         note="Star costs paid for by Star gain, Block that grows first, Block and Star utility added in every act; "
              "few plain attacks"),
     "DEFECT": DeckPlan(
         early_roles=("block", "damage", "damage_scaling"), thin_from_act=None, front_min=99,
         build_first=("block_scaling",), caps={"damage": (6, 8, 10)}, scaling_min={"block_scaling": 4}, scaling_full=7,
-        tracks=("frost", "weak"),
+        tracks=("frost", "weak", "deck_size"),
         targets={"frost_per_cards": 99, "frost_min": 2, "frost_max": 6, "weak_per_cards": 0, "weak_min": 1, "weak_over": 1},
-        removals_from_act=2, skip_neutral_from_act=2,
+        deck_targets={3: 38}, removals_from_act=2, skip_neutral_from_act=2,
         note="two Frost cards and Block first, one Weak source, Focus, Orb slots and Block Powers while under four; "
              "draw and energy added in every act, attacks only while few are held"),
 }
@@ -312,6 +327,10 @@ ENERGY_GAIN = frozenset({
     "BORROWED_TIME", "DELAY", "DEMESNE", "FRIENDSHIP", "INVOKE", "NEUROSURGE", "WISP",                      # Necrobinder
     "AUTOMATION", "BRIGHTEST_FLAME", "OUTMANEUVER", "PRODUCTION", "RELAX", "RESTLESSNESS"})                 # colorless
 _DRAWS = re.compile(r"\bdraws? (?:\d+|X) (?:additional )?cards?\b", re.I)
+# A relic that forbids drawing during the player's turn (Fiddle, v0.113): the draw a card's own text gives then
+# does nothing, so such a card is no longer what the track "flow" counts. Seen live (traces/20261201T154649Z-b8a8f2):
+# Fiddle was taken with nine such cards held, and three more were added afterwards as "improves".
+_NO_TURN_DRAW = re.compile(r"may not draw (?:any )?cards? during your turn", re.I)
 
 RULES = {
     "counted": "cards added beyond the starter (rarity not Basic); curses and statuses are counted apart; a card "
@@ -330,6 +349,11 @@ RULES = {
                          "replaces a removed starter card is not counted toward over-supply",
     "scaling_status": "missing with no source, covered with at least one, full at scaling_full or more",
     "limits": "counts cards, not strength: relics, upgrades and card quality are not weighed",
+    "copies": "an offered card the deck already holds carries further_copy: the copies held, and the chances by the "
+              "third turn of a fight (first pass through the deck, five cards a turn, extra draw ignored) of "
+              "holding at least one copy now and with this one added, and of having drawn two of them. A copy "
+              f"beyond the second (copies_held {COPY_LIMIT} or more) that fills nothing is listed as copies under "
+              "adds_to_over_supplied from the act in which a card that fills nothing is skipped by default",
 }
 
 
@@ -381,16 +405,60 @@ def _star_cost(card) -> int:
     return _STAR_COSTS[builds.active().tables].get(_cid(card), 0)
 
 
-def card_marks(card) -> dict:
+def draw_block(relics) -> str | None:
+    """The name of a relic among ``relics`` (dicts with a description) that forbids drawing cards during the
+    player's turn; None when there is none."""
+    for relic in relics or []:
+        if isinstance(relic, dict) and _NO_TURN_DRAW.search(_MARKUP.sub("", str(
+                relic.get("description") or relic.get("relic_description") or ""))):
+            return str(relic.get("name") or relic.get("relic_name") or relic.get("id") or "a held relic")
+    return None
+
+
+def _draw_entries(deck) -> list:
+    """(name, copies) of the deck's cards whose own text draws cards when played."""
+    out = []
+    for entry in deck if isinstance(deck, list) else []:
+        if (isinstance(entry, dict) and str(entry.get("type") or "").strip().lower() not in _DEAD_TYPES
+                and _DRAWS.search(_text(entry))):
+            n = entry.get("count") if type(entry.get("count")) is int and entry["count"] > 0 else 1
+            out.append((str(entry.get("name") or entry.get("id") or "?"), n))
+    return sorted(out)
+
+
+def draw_cards(deck) -> list:
+    """The deck's cards whose own text draws cards when played, as names with their copies."""
+    return [name + (f" x{n}" if n > 1 else "") for name, n in _draw_entries(deck)]
+
+
+def draw_block_text(relic, deck, held: bool) -> str | None:
+    """What a relic that forbids drawing during the player's turn does to this deck, in a sentence; None when the
+    deck is not observed. ``held``: the relic is owned, not one offered on this screen."""
+    if not isinstance(deck, list):
+        return None
+    cards, copies = draw_cards(deck), sum(n for _, n in _draw_entries(deck))
+    listed = (f"{copies} card{'s' if copies != 1 else ''} in the deck have draw in {'their' if copies != 1 else 'its'} text ({', '.join(cards)})" if cards
+              else "no card in the deck draws")
+    if held:
+        return (f"{relic} IS HELD: no card is drawn during your turn, so the draw a card gives when it is played "
+                f"does nothing ({listed}). Judge such a card by the rest of its text only: a grade it earned for "
+                "its draw no longer applies. The cards in hand at the start of the turn are all the turn gets, so "
+                "energy and cheap cards are what use them.")
+    return (f"{relic} forbids drawing cards during your turn for the rest of the run: {listed}; that part of their "
+            "text would do nothing, and so would the draw of every card taken later. Count that against the cards "
+            "it draws at the start of each turn.")
+
+
+def card_marks(card, no_draw: bool = False) -> dict:
     """What one card is to the character tracks: Weak applied, Osty summoned or lost, Frost, draw or energy,
-    Stars gained and spent."""
+    Stars gained and spent. ``no_draw``: a held relic forbids drawing during the turn, so draw is not counted."""
     kind = str(_field(card, "type") or "").strip().lower()
     if kind in _DEAD_TYPES:
         return {}
     text = _text(card)
     marks = {"weak": bool(_WEAKENS.search(text)), "summon": bool(_SUMMONS.search(text)),
              "osty_dies": bool(_OSTY_DIES.search(text)), "frost": bool(_FROST.search(text)),
-             "flow": bool(_DRAWS.search(text)) or _cid(card).removesuffix("_CARD") in ENERGY_GAIN,
+             "flow": (bool(_DRAWS.search(text)) and not no_draw) or _cid(card).removesuffix("_CARD") in ENERGY_GAIN,
              "star_gain": STAR_GAIN.get(_cid(card), 0), "star_cost": _star_cost(card)}
     return {k: v for k, v in marks.items() if v}
 
@@ -559,13 +627,15 @@ def _priority(stage, status, plan, tracks) -> list:
     return wanted + lead + [r for r in short if r not in lead]
 
 
-def balance(deck, act=None, character=None, plan: DeckPlan | None = None) -> dict | None:
+def balance(deck, act=None, character=None, plan: DeckPlan | None = None, relics=None) -> dict | None:
     """Role counts, statuses and the phase's priorities for an observed permanent deck; None when the
     deck is unknown. ``act`` is the current act number when known, ``character`` selects the plan;
-    ``plan`` replaces it (a variant under comparison in ``pilot.runs``)."""
+    ``plan`` replaces it (a variant under comparison). ``relics`` are the relics held: one that forbids
+    drawing during the turn takes the cards that only draw out of the track "flow"."""
     if not isinstance(deck, list):
         return None
     plan = plan or plan_for(character)
+    blocked = draw_block(relics)
     counts = {role: 0 for role in (*ROLES, "other")}
     names = {role: [] for role in counts}
     marks = {key: 0 for key in ("weak", "summon", "osty_dies", "frost", "flow", "star_gain", "star_cost")}
@@ -580,7 +650,7 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None) -> dic
             dead += n
             continue
         label = str(entry.get("name") or entry.get("id") or "?") + (f" x{n}" if n > 1 else "")
-        for key, value in card_marks(entry).items():        # the tracks count the starter's cards too
+        for key, value in card_marks(entry, bool(blocked)).items():   # the tracks count the starter's cards too
             marks[key] += n * (value if type(value) is int else 1)
             mark_names[key].append(label)
         roles = card_roles(entry)
@@ -600,6 +670,11 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None) -> dic
     status = _statuses(counts, limits, removed)
     tracks = {name: _TRACKS[name](plan, size, marks, {k: sorted(v)[:MAX_NAMES] for k, v in mark_names.items()}, act)
               for name in plan.tracks}
+    if blocked and "flow" in tracks:
+        tracks["flow"]["rule"] = (f"cards that give energy, the starter's included. {blocked} is held, so a card's "
+                                  "own draw does nothing and is not counted here: a card that only draws fills "
+                                  "nothing. An energy card is worth taking at any count; it does not come before "
+                                  "a missing or short role")
     stage = phase(act, added, plan)
     neutral = neutral_cards(plan, act)
     rule = phase_rules(plan)[stage]
@@ -622,7 +697,44 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None) -> dic
         "lighter_side": None if sides["damage"] == sides["block"] else min(sides, key=sides.get),
         "limits": limits,
         "rules": _rules(plan),
+        **({"draw_blocked": {"by": blocked, "cards_whose_draw_does_nothing": draw_cards(deck),
+                             "note": draw_block_text(blocked, deck, True)}} if blocked else {}),
     }
+
+
+def _copy_odds(size, held) -> dict | None:
+    """What one more copy of a card held ``held`` times does in a deck of ``size`` cards, as chances in percent
+    by the third turn of a fight (15 cards seen, extra draw ignored): at least one copy drawn now and with the
+    copy added, and two or more of them drawn then. None when the deck is too small to say."""
+    if type(size) is not int or type(held) is not int or held < 1 or size < held:
+        return None
+
+    def drawn(n, k) -> list:
+        """[chance of none, chance of exactly one] of ``k`` copies among the cards seen of a deck of ``n``."""
+        seen = min(n, 15)
+        ways = math.comb(n, seen)
+        return [math.comb(n - k, seen) / ways, k * math.comb(n - k, seen - 1) / ways]
+
+    after = drawn(size + 1, held + 1)
+    return {"at_least_one_now": round(100 * (1 - drawn(size, held)[0])),
+            "at_least_one_with_this_copy": round(100 * (1 - after[0])),
+            "two_or_more_with_this_copy": round(100 * max(0.0, 1 - after[0] - after[1]))}
+
+
+def _further_copy(state, card, fills) -> dict | None:
+    """The ``further_copy`` entry of an offered card the deck already holds (``RULES["copies"]``); None for a
+    first copy or a card whose count is not known. ``fills``: the card fills a role or track the deck needs."""
+    held = card.get("owned_copies")
+    if type(held) is not int or held < 1:
+        return None
+    over = held >= COPY_LIMIT and not fills and state.get("neutral_cards") == "skip_unless_strong"
+    odds = _copy_odds(state.get("deck_size"), held)
+    return {"copies_held": held, **({"by_turn_3_pct": odds} if odds else {}), "over_limit": over,
+            "note": "The grade rates one copy of this card. Another copy adds what the chances show: the card is "
+                    "found sooner, and an effect that needs two of them in play (it stacks) happens in the share "
+                    "of fights where two are drawn"
+                    + (f"; this would be copy {held + 1} of a card that fills nothing: counted as worsening"
+                       if over else "")}
 
 
 def _track_effect(state, marks, earns_slot) -> tuple:
@@ -664,7 +776,9 @@ def offer_effects(state, offers) -> list:
     ``fills_priority`` marks a card for the phase's most urgent role or track. A character's tracks
     are judged with the roles: a card can fill one (Weak while it is short) or worsen one (a Star
     cost the deck's Stars do not pay for, a card that kills Osty, any card that neither fills a need
-    nor adds scaling once the deck is at its target size).
+    nor adds scaling once the deck is at its target size). A card the deck already holds (``owned_copies`` in
+    its details, as card rewards and shops give it) carries ``further_copy``, and a copy past ``COPY_LIMIT``
+    that fills nothing worsens (``_further_copy``).
     """
     if not state:
         return []
@@ -682,11 +796,17 @@ def offer_effects(state, offers) -> list:
                 and (after_status[r] == "over_supplied" if r in FRONT else counts[r] >= limits["scaling_full"])]
         fills = [r for r in roles if (early and r in priority) or state["status"][r] in NEEDS]
         grows = any(r in SCALING and counts[r] < limits["scaling_full"] for r in roles)
-        track_fills, track_over = _track_effect(state, card_marks(card), bool(fills) or grows)
+        blocked = (state.get("draw_blocked") or {}).get("by")
+        track_fills, track_over = _track_effect(state, card_marks(card, bool(blocked)), bool(fills) or grows)
         fills, over = fills + track_fills, over + track_over
+        copy = _further_copy(state, card, bool(fills))
+        if copy and copy.pop("over_limit"):
+            over = over + ["copies"]
         out.append({"action_id": action_id, "name": _field(card, "name"), "roles": list(roles) or ["other"],
                     "fills_short": fills, "fills_priority": bool(top.intersection(fills)),
-                    "adds_to_over_supplied": over,
+                    "adds_to_over_supplied": over, **({"further_copy": copy} if copy else {}),
+                    **({"draw_does_nothing": f"{blocked} is held: this card's draw does nothing"}
+                       if blocked and _DRAWS.search(_text(card)) else {}),
                     "effect": ("mixed" if fills and over else "improves" if fills else "worsens" if over else
                                "neutral")})
     return out
@@ -726,7 +846,10 @@ def summary_text(state) -> str:
     limits = state["limits"]
     tracks = "; ".join(_track_text(name, row) for name, row in (state.get("tracks") or {}).items())
     # The verdict leads, so a bounded field that cuts the end loses detail and never the conclusion.
-    return (f"Phase {state['phase']}: {state['phase_rule']}; take first: "
+    blocked = state.get("draw_blocked")
+    return ((f"{blocked['by']} is held: a card's own draw does nothing during your turn "
+             f"({', '.join(blocked['cards_whose_draw_does_nothing']) or 'no card held draws'}). " if blocked else "")
+            + f"Phase {state['phase']}: {state['phase_rule']}; take first: "
             f"{', '.join(state['priority']).replace('_', ' ') or 'nothing in particular'}. Missing or short: {', '.join(state['short']).replace('_', ' ') or 'none'}. Over-supplied or full: "
             f"{', '.join(state['over_supplied']).replace('_', ' ') or 'none'}. "
             + (f"This character's plan: {state['plan']}. Its tracks: {tracks}. " if tracks else "")

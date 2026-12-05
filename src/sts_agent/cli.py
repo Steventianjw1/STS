@@ -564,7 +564,10 @@ def run_llm_session(cfg, client, model, command: str, *, facts_source: str = "ob
     progress.record = rec.event
     scope = {"step": "step", "play-combat": "combat", "play-run": "run"}[command]
     coord = RunCoordinator(client, policy, planner=planner, recorder=rec, limits=cfg.limits, scope=scope, autobattle=autobattle,
-                           act_boss_potion_hp=cfg.autobattle.act_boss_potion_hp, what_if_tools=cfg.llm.what_if_tools, hooks=hooks,
+                           act_boss_potion_hp=cfg.autobattle.act_boss_potion_hp,
+                           hold_potion_hp=cfg.autobattle.hold_potion_hp,
+                           last_pair_potion_hp=cfg.autobattle.last_pair_potion_hp,
+                           what_if_tools=cfg.llm.what_if_tools, hooks=hooks,
                            plan_with_decision=cfg.llm.plan_with_map_decision and not scripted,
                            expert_stats=ExpertDecisionStats(cfg.expert_stats, game_build=cfg.game_build)
                            if facts_source != "synthetic" and not scripted else None,
@@ -584,7 +587,7 @@ def run_llm_session(cfg, client, model, command: str, *, facts_source: str = "ob
     if hooks is not None:
         hooks.finished(summary, str(rec.dir))
     good = {"step": {"step_done", "combat_ended"}, "play-combat": {"combat_ended"},
-            "play-run": {"run_over_unconfirmed"}}[command]
+            "play-run": {"run_over_unconfirmed", "run_won"}}[command]
     return 0 if summary["stop_reason"] in good else 1
 
 

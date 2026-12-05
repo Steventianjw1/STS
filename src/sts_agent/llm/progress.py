@@ -72,7 +72,7 @@ class ModelProgress:
         else:
             detail = phase.replace("_", " ")
         if data.get("error"):
-            detail += ": " + data["error"]
+            detail += ": " + data["error"] + (f" ({data['cause']})" if data.get("cause") else "")
         message = f"model: {label} {detail}"
         with self._lock:
             if self.record is not None:
@@ -97,7 +97,7 @@ class ModelProgress:
         if self.log is not None or self.record is not None or self.listener is not None:
             worker = threading.Thread(target=heartbeat, name="model-progress", daemon=True)
             worker.start()
-        status, error = "response received", None
+        status, error, cause = "response received", None, None
         try:
             yield
         except BaseException as exc:
@@ -105,6 +105,7 @@ class ModelProgress:
             status = "interrupted" if stopped else "failed"   # a call ended by a requested stop did not fail
             # Categories only: raw provider exceptions may contain credentials.
             error = getattr(exc, "kind", type(exc).__name__)
+            cause = getattr(exc, "cause", None)     # class names only (``base.cause_names``)
             raise
         finally:
             elapsed = self.clock() - start
@@ -121,4 +122,5 @@ class ModelProgress:
                     totals["retry_elapsed_s"] += elapsed
             self.emit("call_finished", purpose, attempt, status=status,
                       elapsed_s=round(elapsed, 3),
-                      **({"error": error} if error is not None else {}), **context)
+                      **({"error": error} if error is not None else {}),
+                      **({"cause": cause} if cause else {}), **context)

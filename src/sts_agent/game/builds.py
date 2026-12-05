@@ -44,9 +44,10 @@ BUILDS = {
     # searches a decision for at most 15 seconds.
     "v0.113.1": Build(
         key="v0.113.1", same_as=("v0.113.0",),
-        live="live 2026-12-01 (traces/20261201T123509Z-6c1783): mod built against v0.113.1, run setup, model decisions, "
-             "and four hallway fights played by CombatSolver 1.0.2 through the bridge, to act 1 floor 11; no elite, boss, "
-             "shop purchase or other character seen yet",
+        live="live 2026-12-01 (traces/20261201T123509Z-6c1783 and 20261201T154649Z-b8a8f2): mod built against v0.113.1, "
+             "one Ironclad A10 run from setup to the second act 3 boss (lost there), every fight played by CombatSolver "
+             "1.0.2 through the bridge: hallways, five elites, four bosses, shop purchases and removals; no other "
+             "character seen yet",
         solver_release="1.0.2", solver_commit="", solver_requires=(("STS2-RitsuLib", "0.6.11"),),
         solver_max_seconds=15),
     # The current beta. CombatSolver 1.0.6 supports it and is the release the offline comparison in

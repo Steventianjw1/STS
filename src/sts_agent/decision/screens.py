@@ -68,7 +68,8 @@ class ScreenView:
     state_type: str | None
     ready: bool
     in_combat: bool
-    terminal: str | None = None          # "defeat" | "run_over_unconfirmed"
+    terminal: str | None = None          # "defeat" | "run_over_unconfirmed"; a won run shows as "defeat" (0 HP on
+                                         # its game-over screen), which the coordinator tells apart (_run_won)
     unsupported: str | None = None       # missing capability description
     facts: dict = field(default_factory=dict)
     candidates: list = field(default_factory=list)
@@ -465,20 +466,29 @@ def _card_info(c):
             "description": _s(c.get("description"))}
 
 
+def _copies(deck, card_id) -> dict:
+    """How many of an offered card the permanent deck holds (upgraded copies included), as the fields a card
+    reward and a shop card carry; the counts are None when the deck is not observed."""
+    owned = deck.count(_id(card_id)) if deck is not None and _id(card_id) else None
+    return {"owned_copies": owned, "copies_after_pick": owned + 1 if owned is not None else None,
+            "is_duplicate": owned > 0 if owned is not None else None, "tags": ["duplicate"] if owned else []}
+
+
+def _copy_warning(c) -> str:
+    return (f" [DUPLICATE: {c['owned_copies']} already in deck; would be copy {c['copies_after_pick']}]"
+            if c.get("is_duplicate") else "")
+
+
 def _card_reward(raw, obs):
     r = raw.get("card_reward") if isinstance(raw.get("card_reward"), dict) else {}
     cards = [_card_info(c) for c in r.get("cards") or [] if isinstance(c, dict)]
     deck = _deck_ids(obs.get("deck"))
     for c in cards:
-        owned = deck.count(_id(c["id"])) if deck is not None and _id(c["id"]) else None
-        c.update({"owned_copies": owned, "copies_after_pick": owned + 1 if owned is not None else None,
-                  "is_duplicate": owned > 0 if owned is not None else None,
-                  "tags": ["duplicate"] if owned else []})
+        c.update(_copies(deck, c["id"]))
     v, b = _room("card_reward", raw, obs, {"cards": cards, "can_skip": r.get("can_skip")})
     for c in cards:
         if c["index"] is not None:
-            warning = (f" [DUPLICATE: {c['owned_copies']} already in deck; would be copy {c['copies_after_pick']}]"
-                       if c["is_duplicate"] else "")
+            warning = _copy_warning(c)
             b.add(f"take_card_{c['index']}", "select_card_reward", f"Add {c['name']} to the deck{warning}", c,
                   {"action": "select_card_reward", "card_index": c["index"]})
     if r.get("can_skip") is True:
@@ -598,13 +608,18 @@ _SHOP_KEYS = ("category", "price", "is_stocked", "can_afford", "on_sale", "card_
 
 def _shop(raw, obs):
     s = raw.get("shop") if isinstance(raw.get("shop"), dict) else {}
-    items = []
+    items, deck = [], _deck_ids(obs.get("deck"))
     for x in s.get("items") or []:
         if isinstance(x, dict):
             it = {"index": _i(x.get("index"))}
             for k in _SHOP_KEYS:
                 val = x.get(k)
                 it[k] = val if isinstance(val, (int, bool)) or val is None else _s(val)
+            if it["category"] == "card":
+                # A card for sale is marked like a card reward. Seen live 2026-12-05 (traces/20261205T144910Z-4c1d5e,
+                # floor 46): a second Pagestorm and a third Grave Warden were bought from a shop that said of neither
+                # that the deck held it.
+                it.update(_copies(deck, it["card_id"]))
             items.append(it)
     not_ready = isinstance(s.get("error"), str)
     v, b = _room("shop", raw, obs, {"items": items, "can_proceed": s.get("can_proceed")}, ready=not not_ready)
@@ -616,7 +631,8 @@ def _shop(raw, obs):
         if it["category"] == "potion" and potions_full:
             continue
         label = it["card_name"] or it["relic_name"] or it["potion_name"] or it["category"]
-        b.add(f"buy_{it['index']}", "shop_purchase", f"Buy {it['category']} '{label}' for {it['price']} gold", it,
+        b.add(f"buy_{it['index']}", "shop_purchase",
+              f"Buy {it['category']} '{label}' for {it['price']} gold{_copy_warning(it)}", it,
               {"action": "shop_purchase", "index": it["index"]}, resolution=f"shop:{it['index']}")
     # Reading a regular shop opens its inventory and can disable the room's
     # proceed button. The mod's proceed action closes that inventory first.

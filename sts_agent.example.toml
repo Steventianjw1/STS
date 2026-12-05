@@ -148,6 +148,12 @@ rust_kernel = false               # v0.114.0 only: true searches on CombatSolver
 act_boss_potion_hp = 0            # above 0, an ordinary potion is drunk at an act 1 or 2 boss once it saves this
                                   # much HP beyond the fight. 0 keeps the solver's own prices (9 HP and up); in
                                   # simulated boss fights lower prices spent potions and won no more fights.
+hold_potion_hp = 40               # in the last act's hallway and elite fights within three map rows of its boss, a
+                                  # potion is drunk only once it saves this much HP or the fight is lost without
+                                  # it, so the belt reaches the bosses that end the run. 0 keeps the solver's prices.
+last_pair_potion_hp = 8           # at the first of the last act's two bosses a potion is drunk once it saves this
+                                  # much HP: only one fight is left for it, and HP saved here reaches that fight.
+                                  # Below the solver's own 9 to 18 HP; 0 keeps those. Reasoned from two runs.
 
 # Interface (`./start` or `sts-agent ui`). One window holds the game and the panels around it: control bar
 # above, combat log below, map plan / status / thinking on the right. It uses a small window program kept at
