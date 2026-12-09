@@ -12,6 +12,7 @@ CHARACTERS = ("IRONCLAD", "SILENT", "REGENT", "NECROBINDER", "DEFECT")
 PATCH_HINT = ("Install the startup mod extension: run python tools/patch_mod_preview.py "
               "PATH_TO_STS2MCP_SOURCE, then rebuild/install STS2_MCP.dll and restart the game.")
 DREAD_PATCH_HINT = "The installed mod cannot set up a Dread run. " + PATCH_HINT
+DREAD_UNLOCK_WAIT_S = 45.0
 DREAD_LOCKED = ("Dread is not unlocked on this game profile: the game opens it once ascension 10 has been won "
                 "with every character.")
 
@@ -132,7 +133,14 @@ class RunStartup:
         if dread and "dread_unlocked" not in status:
             raise StartupError(DREAD_PATCH_HINT)
         if dread and status.get("dread_unlocked") is not True:
-            raise StartupError(DREAD_LOCKED)
+            # Right after a cold launch the mod answers before the game has loaded the profile's progress and
+            # reports Dread as locked (seen live 2026-12-09), so a first "locked" is asked again for a while.
+            limit = min(self.deadline, time.monotonic() + DREAD_UNLOCK_WAIT_S)
+            while status.get("dread_unlocked") is not True:
+                if time.monotonic() >= limit:
+                    raise StartupError(DREAD_LOCKED)
+                time.sleep(1.0)
+                status = self._status()
         raw = self.client.get_state()
         if status.get("run_in_progress") and raw.get("state_type") != "game_over":
             self._send({"action": "menu_select", "option": "agent_abandon_run"})
