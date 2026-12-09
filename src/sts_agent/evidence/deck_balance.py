@@ -208,6 +208,26 @@ class DeckPlan:
 COPY_LIMIT = 2
 NO_DOWNSIDE_NAMES = ("Offering", "Adrenaline", "Big Bang")
 NO_DOWNSIDE = frozenset(re.sub(r"[^A-Z0-9]", "", n.upper()) for n in NO_DOWNSIDE_NAMES)
+# After the Ironclad Dread loss of 2026-12-09 (trace 20261209T151614Z-016cff, died to the act 2 boss). Owner's
+# corrections, each traced to a rule here:
+#   - "true grit floor 1 when early game demands damage": the Ironclad's first picks went to damage scaling and
+#     Block, so on floor 2 Twin Strike read as neutral and True Grit as filling the first priority. Front-loaded
+#     damage now leads the first picks of the Ironclad, the Silent and the Necrobinder (``early_roles``), and in
+#     that phase only the leading damage roles are marked fills_priority (``_early_lead``): a Block card still
+#     improves the deck, it does not come before a damage card of similar grade.
+#   - "2 copies of inferno (generally these per turn costs cards, ie inferno, neurosurge, do not take 2nd copy
+#     of, not good for the deck)": a card that charges a cost at the start of every turn (``per_turn_cost``: the
+#     two named, and any card whose text says so) is held once. A second copy is listed as copies and worsens.
+#   - "no scaling block or damage ... pyre when a card that fits the deck more (brand) was offered": two Infernos
+#     counted as two scaling sources, so with Demon Form the role read covered and Brand (lasting Strength, and
+#     Exhaust for the two payoffs held) read as neutral beside an energy Power marked improves. Copies of one
+#     card now count once as a scaling source, and the Ironclad's damage scaling is short below three sources
+#     (as the Silent's). The coordinator also lists an offer that feeds or pays off what the deck holds
+#     (FITS THIS DECK, from ``evidence.conversions``).
+PER_TURN_COST_NAMES = ("Inferno", "Neurosurge")
+_PER_TURN_COST_IDS = frozenset(re.sub(r"[^A-Z0-9]", "", n.upper()) for n in PER_TURN_COST_NAMES)
+_PER_TURN_COST = re.compile(r"\bat the start of (?:your|each) turn,? (?:lose \d+ HP|apply \d+ Doom to yourself"
+                            r"|lose \d+ (?:Strength|Dexterity|Focus|Energy)|take \d+ damage)", re.I)
 PLAIN_ATTACK_FROM = 3       # added damage cards from which one more plain attack is late, in act 1
 PLAIN_ATTACK_ACT = 2        # the act from which a plain attack is late at any count
 PLANS_V0111 = {
@@ -216,16 +236,17 @@ PLANS_V0111 = {
     # track is left out, damage scaling leads the first and later picks and is short below two sources, and
     # Block (in forms other than Weak) follows it.
     "IRONCLAD": DeckPlan(
-        early_roles=("damage_scaling", "block"), thin_from_act=None, front_min=99,
+        early_roles=("damage", "damage_scaling", "block"), thin_from_act=None, front_min=99,
         build_first=("damage_scaling", "block_scaling"),
-        caps={"damage": (5, 7, 8)}, scaling_min={"damage_scaling": 2, "block_scaling": 4}, scaling_full=4,
+        caps={"damage": (5, 7, 8)}, scaling_min={"damage_scaling": 3, "block_scaling": 4}, scaling_full=4,
         tracks=("flow", "deck_size"), deck_targets={3: 36}, removals_from_act=2, skip_neutral_from_act=2,
-        note="damage that scales first: the Ironclad wins most runs by growing its damage; then Block in forms other "
+        note="damage first on the first floors (attacks that end the early fights), then damage that scales: the "
+             "Ironclad wins most runs by growing its damage, and three sources are wanted; then Block in forms other "
              "than Weak (Block cards beyond the starter's Defends, Block that grows, Block Powers); draw and energy "
              "taken at any count, Exhaust utility added in every act; plain attacks stop once the deck holds what "
              "the best decks hold. Weak is not sought: the Ironclad has almost no source of it"),
     "SILENT": DeckPlan(
-        early_roles=("damage_scaling", "damage", "block"), thin_from_act=None, front_min=99,
+        early_roles=("damage", "damage_scaling", "block"), thin_from_act=None, front_min=99,
         build_first=("damage_scaling", "block_scaling"), caps={"damage": (5, 7, 8)}, never_over=("block",),
         scaling_min={"damage_scaling": 3, "block_scaling": 4}, scaling_full=7,
         tracks=("weak", "deck_size"), targets={"weak_per_cards": 0, "weak_min": 2, "weak_over": 3},
@@ -237,7 +258,7 @@ PLANS_V0111 = {
              "that grows, two Weak sources, Block, draw and utility added in every act; plain attacks are for the "
              "first floors only"),
     "NECROBINDER": DeckPlan(
-        early_roles=("damage_scaling", "block"), thin_from_act=None, front_min=99, caps={"damage": (5, 7, 9)},
+        early_roles=("damage", "damage_scaling", "block"), thin_from_act=None, front_min=99, caps={"damage": (5, 7, 9)},
         scaling_full=5,
         tracks=("weak", "osty", "deck_size"), targets={"weak_per_cards": 7, "weak_min": 4, "osty_dies_ok": 1},
         deck_targets={3: 35}, removals_from_act=2, skip_neutral_from_act=2,
@@ -291,6 +312,17 @@ def neutral_cards(plan: DeckPlan, act) -> str | None:
     return "skip_unless_strong" if act is not None and act >= plan.skip_neutral_from_act else "take_solid"
 
 
+def _early_lead(plan: DeckPlan) -> list:
+    """The first-pick roles that lead: the damage roles at the head of ``early_roles`` (front-loaded damage and
+    damage that grows), or the plan's first role when it opens with something else."""
+    lead = []
+    for role in plan.early_roles:
+        if role not in ("damage", "damage_scaling"):
+            break
+        lead.append(role)
+    return lead or list(plan.early_roles[:1])
+
+
 def phase_rules(plan: DeckPlan) -> dict:
     roles = [r.replace("_", " ") for r in plan.early_roles]
     first = ", ".join(roles[:-1]) + (" and " if roles[:-1] else "") + roles[-1]
@@ -311,7 +343,11 @@ def phase_rules(plan: DeckPlan) -> dict:
     return {
         EARLY: f"the first {plan.early_picks} cards added in act 1: {first} "
                f"{'come first and are' if len(plan.early_roles) != 1 else 'comes first and is'} never "
-               "over-supplied; a card of another role is taken only when it is clearly the strongest card offered",
+               "over-supplied; a card of another role is taken only when it is clearly the strongest card offered"
+               + (f". Of these, {' and '.join(r.replace('_', ' ') for r in _early_lead(plan))} lead"
+                  " (fills_priority): the first floors are won by ending fights fast, so a Block card is taken "
+                  "ahead of a damage card only when it is clearly the stronger card"
+                  if len(_early_lead(plan)) < len(plan.early_roles) else ""),
         BUILD: build,
         LATE: f"{'every act' if (thin or 9) <= 1 else f'act {thin} onwards'}: {lead}"
               ", then the other missing or short roles; skip cards that worsen the balance "
@@ -393,7 +429,8 @@ RULES = {
                          "none; otherwise balanced. A starter attack or Block card the deck no longer holds "
                          "(starter_removed) is taken off that role's added cards first: an added card that only "
                          "replaces a removed starter card is not counted toward over-supply",
-    "scaling_status": "missing with no source, covered with at least one, full at scaling_full or more",
+    "scaling_status": "missing with no source, covered with at least one, full at scaling_full or more; copies of "
+                      "one card count as one source",
     "limits": "counts cards, not strength: relics, upgrades and card quality are not weighed",
     "copies": "an offered card the deck already holds carries further_copy: the copies held, no_downside (whether "
               "the card is one of the few that cost a deck nothing to hold in numbers: " + ", ".join(NO_DOWNSIDE_NAMES)
@@ -404,7 +441,10 @@ RULES = {
               f"(copies_held {COPY_LIMIT} or more) is listed as copies under adds_to_over_supplied and its effect "
               "is worsens, whatever its grade (an S card included), whatever else it fills and in every act: two "
               "copies do the card's job, and a third is drawn in place of a card the deck lacks. Only a "
-              "no_downside card is left out of that",
+              "no_downside card is left out of that. A card that charges a cost at the start of every turn once "
+              "played (further_copy.per_turn_cost: " + ", ".join(PER_TURN_COST_NAMES) + " and any card whose text "
+              "says so) is held once: its second copy is already listed as copies and worsens, because it doubles "
+              "what every turn costs",
     "purpose": "an offered card whose effect is neutral fills no missing or short role or track: it carries "
                "needs_purpose, and is added only for a job you can name that no card the deck holds does",
     "plain_damage": "an offered Attack whose only role is damage (no Block, no scaling, no Weak or Vulnerable "
@@ -741,7 +781,7 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None, relics
             continue
         added += n
         for role in roles or ("other",):
-            counts[role] += n
+            counts[role] += 1 if role in SCALING else n     # copies of one card are one source of scaling
             names[role].append(label)
     act = act if type(act) is int else None
     limits = _limits(plan, act)
@@ -766,6 +806,8 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None, relics
                  "not a strength score.",
         "character": character_key(character), "plan": plan.note,
         "phase": stage, "phase_rule": rule, **({"neutral_cards": neutral} if neutral else {}), "priority": _priority(stage, status, plan, tracks),
+        **({"early_lead": [name for name in plan.tracks if tracks[name]["status"] in NEEDS] + _early_lead(plan)}
+           if stage == EARLY else {}),
         "act": act, "deck_size": size, "curses_and_statuses": dead, "starter_cards": starter, "starter_removed": removed,
         "cards_added": added, "attacks_that_hit_all": sorted(aoe)[:MAX_NAMES],
         "added": {role: {"count": counts[role], "cards": sorted(names[role])[:MAX_NAMES]} for role in counts},
@@ -810,6 +852,15 @@ def no_downside(character, card) -> bool:
     return any(re.sub(r"[^A-Z0-9]", "", n.upper().removesuffix("+")) in NO_DOWNSIDE for n in names)
 
 
+def per_turn_cost(card) -> bool:
+    """Whether the card charges a cost at the start of every turn once played (Inferno's HP, Neurosurge's Doom on
+    yourself): the kind of card held once, since a second copy doubles the cost of every turn."""
+    names = {str(_field(card, k) or "") for k in ("id", "card_id", "name")}
+    if any(re.sub(r"[^A-Z0-9]", "", n.upper().removesuffix("+")) in _PER_TURN_COST_IDS for n in names):
+        return True
+    return bool(_PER_TURN_COST.search(_text(card)))
+
+
 def _further_copy(state, card, fills) -> dict | None:
     """The ``further_copy`` entry of an offered card the deck already holds (``RULES["copies"]``); None for a
     first copy or a card whose count is not known. ``fills``: the card fills a role or track the deck needs."""
@@ -817,9 +868,14 @@ def _further_copy(state, card, fills) -> dict | None:
     if type(held) is not int or held < 1:
         return None
     free = no_downside(state.get("character"), card)
-    over = held >= COPY_LIMIT and not free
+    costly = per_turn_cost(card)
+    over = costly or (held >= COPY_LIMIT and not free)
     odds = _copy_odds(state.get("deck_size"), held)
-    if over:
+    if costly:
+        why = (f"; this would be copy {held + 1} of a card that charges a cost at the start of every turn: such a "
+               "card is held once. A second copy doubles what every turn of every fight costs: strongly advised "
+               "against and counted as worsening, whatever its grade and whatever else it fills")
+    elif over:
         why = (f"; this would be copy {held + 1}: a copy beyond the second is strongly advised against and "
                "counted as worsening, whatever the card's grade and whatever else it fills")
     elif free:
@@ -828,7 +884,8 @@ def _further_copy(state, card, fills) -> dict | None:
         why = ("; this would be the second copy: take it for a job this deck still needs"
                + ("" if fills else " (the counts show none)") + ", never for its grade alone. A third will be "
                "advised against")
-    return {"copies_held": held, "no_downside": free, **({"by_turn_3_pct": odds} if odds else {}),
+    return {"copies_held": held, "no_downside": free, **({"per_turn_cost": True} if costly else {}),
+            **({"by_turn_3_pct": odds} if odds else {}),
             "over_limit": over,
             "note": "The grade rates one copy of this card. Another copy adds what the chances show: the card is "
                     "found sooner, and an effect that needs two of them in play (it stacks) happens in the share "
@@ -905,7 +962,7 @@ def offer_effects(state, offers) -> list:
     counts = {role: state["added"][role]["count"] for role in ROLES}
     early = state.get("phase") == EARLY
     priority = state.get("priority") or []
-    top = set(priority) if early else set(priority[:1])
+    top = set(state.get("early_lead") or priority) if early else set(priority[:1])
     out = []
     for action_id, card in offers:
         roles = card_roles(card)

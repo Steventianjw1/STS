@@ -763,11 +763,20 @@ class RunCoordinator:
         def strong(aid) -> bool:
             return card_strength.well_graded(character, details.get(aid) or {})
 
-        if copies:
+        costly = {aid: o for aid, o in copies.items() if o["further_copy"].get("per_turn_cost")}
+        if costly:
+            lines.append("STRONGLY ADVISED AGAINST, a second copy of a card that charges a cost at the start of "
+                         "every turn (current_facts.deck_balance_offers further_copy.per_turn_cost): "
+                         + "; ".join(f"{o['name']} (would be copy {o['further_copy']['copies_held'] + 1})"
+                                     for o in costly.values())
+                         + ". Such a card is held once: a second copy doubles what every turn of every fight "
+                           "costs, and the one held already does the job. Leave them, whatever the grade and "
+                           "however well two of them would stack.")
+        if len(copies) > len(costly):
             lines.append("STRONGLY ADVISED AGAINST, a copy beyond the second of a card the deck already holds twice "
                          "(current_facts.deck_balance_offers adds_to_over_supplied copies): "
                          + "; ".join(f"{o['name']} (would be copy {o['further_copy']['copies_held'] + 1})"
-                                     for o in copies.values())
+                                     for aid, o in copies.items() if aid not in costly)
                          + ". Two copies do a card's job, whatever its grade, an S card included: a third is drawn "
                            "in place of a card this deck lacks and makes the deck worse. Leave them. One is taken "
                            "only when you can name the fight on the route ahead that this deck loses without "
@@ -803,7 +812,15 @@ class RunCoordinator:
                                      for o in against)
                          + ". They are offered so that you can still take one for a fight the deck has nothing for; "
                            "say which fight and why the cards held do not win it. Otherwise skip them.")
-        neutral = {aid: o for aid, o in offers.items() if o["effect"] == "neutral"}
+        fits = self._deck_fits(v, {aid for aid, o in offers.items() if o["effect"] != "worsens"})
+        if fits:
+            lines.append("FITS WHAT THIS DECK ALREADY DOES (current_facts.deck_conversions): "
+                         + "; ".join(fits.values())
+                         + ". A card that feeds or pays off what the deck already holds does more here than in a "
+                           "typical deck, so it is worth more than its grade says: among the offers that are not "
+                           "advised against, weigh it ahead of a general-purpose card (energy, draw, a plain "
+                           "Block or damage card) of similar grade, and count that fit as its purpose.")
+        neutral = {aid: o for aid, o in offers.items() if o["effect"] == "neutral" and aid not in fits}
         skipping = bool(state) and state.get("neutral_cards") == "skip_unless_strong"
         no_role = [o["name"] for aid, o in neutral.items() if skipping and not strong(aid)]
         purpose = ([o["name"] for aid, o in neutral.items() if not (skipping and not strong(aid))]
@@ -821,6 +838,76 @@ class RunCoordinator:
                          "that no card held does (a kind of fight it wins, a demand of the act boss, a piece the "
                          "plan's engine lacks); that it is a strong card, or its grade, is not a purpose. If you "
                          "cannot name one, skip: an unused reward is not a loss, a card without a job is.")
+        return lines
+
+    def _deck_fits(self, v: ScreenView, among) -> dict:
+        """action_id -> how an offered card fits what the deck already does: it makes a resource cards held pay
+        for (Exhaust with Feel No Pain held), or pays for one the deck makes. Stat resources (Strength, which every
+        attack uses) are left out: only a held payoff or a held source counts. ``among``: the offers to look at."""
+        rows = conversions.deck_conversions(v.facts.get("deck"))
+        if not rows:
+            return {}
+        held = {r["resource"]: r for r in rows}
+        character = (v.facts.get("run") or {}).get("character")
+        cards = [(c["action_id"], c["details"]) for c in v.candidates if c["action_id"] in among
+                 and (card_strength.owner_note(character, c["details"].get("id") or c["details"].get("card_id"))
+                      or (None,))[0] != card_strength.WEAK]     # a card the owner calls weak is not lifted by a fit
+        out = {}
+        for offer in conversions.offer_conversions(rows, cards):
+            parts = []
+            for add in offer["adds"]:
+                row = held.get(add["resource"]) or {}
+                if conversions.RESOURCES[add["resource"]][2] != "payoff":
+                    continue
+                if add["as"] == "source" and add["deck_converters"]:
+                    names = ", ".join(row.get("converter_cards") or []) or f"{add['deck_converters']} card(s) held"
+                    parts.append(f"makes {add['resource']}, paid for by {names}")
+                elif add["as"] == "converter" and add["deck_sources"]:
+                    names = ", ".join(row.get("source_cards") or []) or f"{add['deck_sources']} card(s) held"
+                    parts.append(f"pays for {add['resource']}, made by {names}")
+            if parts:
+                out[offer["action_id"]] = f"{offer['name']} ({'; '.join(parts)})"
+        return out
+
+    def _shop_advice(self, v: ScreenView) -> list:
+        """Limitation lines for a shop: relics come before cards, and a relic that cuts prices is bought first
+        (owner's guidance of 2026-12-10, after a shop with 333 gold left Membership Card on the shelf with another
+        shop ahead, and an act 1 shop bought two cards with three relics affordable)."""
+        if v.kind != "shop" or v.in_combat:
+            return []
+        gold = (v.facts.get("player") or {}).get("gold")
+        relics = [c["details"] for c in v.candidates if c["kind"] == "shop_purchase"
+                  and c["details"].get("category") == "relic" and type(c["details"].get("price")) is int]
+        if type(gold) is not int or not relics:
+            return []
+        can = [r for r in relics if r["price"] <= gold]
+        lines = []
+        discount = [r for r in can if str(r.get("relic_id") or "").upper() == "MEMBERSHIP_CARD"
+                    or re.search(r"\bdiscount\b", str(r.get("relic_description") or ""), re.I)]
+        ahead = ((v.facts.get("route_context") or {}).get("ahead_over_all_continuations") or {}).get("shops_before_boss")
+        if discount:
+            d = discount[0]
+            left = gold - d["price"]
+            later = (f" The route ahead passes {ahead.get('min')} to {ahead.get('max')} more shop(s) before the boss, "
+                     "and every shop of the later acts after that." if isinstance(ahead, dict) else "")
+            lines.append(f"BUY {d['relic_name']} FIRST ({d['price']} gold; {d.get('relic_description')}). It lowers "
+                         f"every price from the moment it is bought, here and in every later shop: the {left} gold "
+                         f"left then buys what {left * 2} buys now, so it pays for itself within a shop or two and "
+                         "often lets this visit afford a second relic or the removal as well." + later
+                         + " Put it at the head of shop_plan; when it is bought the shop is shown again at the new "
+                           "prices and you plan the rest of the visit then. Leaving it needs a reason you can "
+                           "state: the run ends before another shop, or the gold left after it buys nothing here "
+                           "and the next fights are lost without what the full gold buys now.")
+        if can:
+            lines.append("RELICS COME FIRST IN A SHOP. Affordable here: "
+                         + "; ".join(f"{r['relic_name']} ({r['price']} gold: {r.get('relic_description')})" for r in can)
+                         + f". Gold {gold}. A relic works in every fight for the rest of the run and is never drawn "
+                           "in place of another card, so when the gold covers a relic that does something for this "
+                           "deck, buy it before any card, and prefer one relic to two cards. A card goes ahead of "
+                           "a relic only when it is a key card this deck desperately needs: name the fight on the "
+                           "route ahead that the deck loses without it. Potions and the removal are bought from "
+                           "what is left, unless the next fight is lost without the potion. Say in reason, for "
+                           "each relic listed, why it is bought or what makes it useless to this deck.")
         return lines
 
     def _balance_offers(self, v: ScreenView) -> tuple:
@@ -1410,6 +1497,7 @@ class RunCoordinator:
                      and not any(aid in hidden for aid in v.bindings[c["action_id"]].get("steps", []))]
             lims.extend(sorted(set(hidden.values())))
         lims.extend(self._balance_advice(v))
+        lims.extend(self._shop_advice(v))
         if not v.in_combat:     # a relic offered here that forbids drawing during the turn, against the deck's draw cards
             for cand in v.candidates:
                 offered = deck_balance.draw_block([cand.get("details") or {}])

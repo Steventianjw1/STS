@@ -7,7 +7,7 @@ were on game v0.113 and v0.114, so cards are named for what they do.
 """
 from ..v0113 import necrobinder as standard
 
-PROMPT_VERSION = "necrobinder-dread-planner-prompt-v0113-2"
+PROMPT_VERSION = "necrobinder-dread-planner-prompt-v0113-3"
 
 DREAD = """\
 THE NECROBINDER IN DREAD (added to the text above; where they differ, this wins in a Dread run).

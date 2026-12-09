@@ -29,6 +29,9 @@ OWNER_NOTES = {
         # Said of the v0.111 card; v0.113 reworked it (15 Block and cheaper Attacks, no Block from Strength).
         "EXPECT_A_FIGHT": (WEAK, "a horrible card (said of the card before v0.113 reworked it: read its current text)"),
         "DISMANTLE": (WEAK, "a horrible card"),
+        # 2026-12-10, after it was taken on floor 2 of a Dread run over Twin Strike.
+        "TRUE_GRIT": (WEAK, "generally a bad card: 7 Block and a random Exhaust that can take a card the deck "
+                            "needs. Never a first-floor pick, where the deck needs damage"),
     },
 }
 # Upgrades the owner ranks: card id -> the note shown with that card's upgrade evidence.
