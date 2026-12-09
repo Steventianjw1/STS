@@ -88,14 +88,14 @@ def offers(cards, character, deck=None, *, grid=False) -> dict | None:
     if not rows:
         return None
     return {
-        "label": ("CARD STRENGTH OF THE CARDS ON THIS GRID: the best players' tier-list grade of each with their "
+        "label": ("CARD STRENGTH OF THE CARDS ON THIS GRID: the best players' combined tier-list grade of each with its "
                   "reasons, and the owner's notes. A low grade marks a card to remove or transform, a high grade one "
                   "to keep, upgrade or add; what this deck needs decides between cards of similar grade." if grid else
-                  "CARD STRENGTH: the best players' tier-list grade of each offered card with their reasons, the "
+                  "CARD STRENGTH: the best players' combined tier-list grade of each offered card with its reasons, the "
                   "cards that do the same job, and the owner's notes. The main guide to how good a card is; what "
                   "this deck needs decides whether that strength is needed now."),
         "basis": "expert: " + expert_grades.BASIS + " same_job lists, for each job the card does, the deck's cards "
-                 "that already do it and stronger cards for it that may be offered later. expert null: the players' "
+                 "that already do it and stronger cards for it that may be offered later. expert null: the "
                  "lists do not rate the card, so judge it from its text. An owner_note outranks the grade.",
         "cards": rows,
     }

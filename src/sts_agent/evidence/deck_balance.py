@@ -180,7 +180,7 @@ class DeckPlan:
 # copy of a card is strongly advised against unless the card is the best of the best (the top of S), and every
 # card added needs a purpose and a role in the deck, a card that does not benefit it being worse than no card.
 # So every further copy is listed as copies and reads as worsens, whatever it fills and in every act, except for
-# a card at the top of the best players' S grade (``top_graded``: S with a score of ``TOP_GRADE_SCORE`` or more,
+# a card at the top of the best players' S grade (S with a score of 89 or more; exception removed 2026-12-09, below:
 # four cards for the Ironclad to eleven for the Silent), which keeps the rule above; and an offer that fills
 # nothing carries ``needs_purpose`` (the coordinator lists it for the model, against it from the act in which
 # such a card is skipped unless graded S or A). Reasoned from those five runs, not measured.
@@ -199,8 +199,15 @@ class DeckPlan:
 #     priority as it is the Ironclad's. It leads ``build_first`` ahead of Block scaling and is short below three
 #     sources (two before).
 # Reasoned from that run, not measured.
+# Owner's rule of 2026-12-09, after an Ironclad that took four Pommel Strikes (an S card, so the top-of-S
+# exception above let every copy through): "strong against after 2 copies", for any card, S cards included,
+# "except the few with absolutely no down side (big bang, adrenaline, offering)". So a second copy is weighed
+# like any other offer and no longer marked, and a copy beyond the second (``COPY_LIMIT``) is listed as copies
+# and reads as worsens whatever its grade, whatever it fills and in every act, except for the cards in
+# ``NO_DOWNSIDE`` (the three the owner named; extend it only on the owner's word). The top-of-S test is gone.
 COPY_LIMIT = 2
-TOP_GRADE_SCORE = 89
+NO_DOWNSIDE_NAMES = ("Offering", "Adrenaline", "Big Bang")
+NO_DOWNSIDE = frozenset(re.sub(r"[^A-Z0-9]", "", n.upper()) for n in NO_DOWNSIDE_NAMES)
 PLAIN_ATTACK_FROM = 3       # added damage cards from which one more plain attack is late, in act 1
 PLAIN_ATTACK_ACT = 2        # the act from which a plain attack is late at any count
 PLANS_V0111 = {
@@ -388,15 +395,16 @@ RULES = {
                          "replaces a removed starter card is not counted toward over-supply",
     "scaling_status": "missing with no source, covered with at least one, full at scaling_full or more",
     "limits": "counts cards, not strength: relics, upgrades and card quality are not weighed",
-    "copies": "an offered card the deck already holds carries further_copy: the copies held, top_of_s (whether the "
-              "card is at the very top of the best players' S grade), and the chances by the third turn of a "
-              "fight (first pass through the deck, five cards a turn, extra draw ignored) of holding at least one "
-              "copy now and with this one added, and of having drawn two of them. A further copy of a card that "
-              "is not top_of_s is listed as copies under adds_to_over_supplied and its effect is worsens, "
-              "whatever else it fills and in every act: one copy does the card's job, and another is drawn in "
-              "place of a card the deck lacks. A top_of_s card may be held twice; a copy of it beyond the second "
-              f"(copies_held {COPY_LIMIT} or more) that fills nothing is listed the same way from the act in "
-              "which a card that fills nothing is skipped",
+    "copies": "an offered card the deck already holds carries further_copy: the copies held, no_downside (whether "
+              "the card is one of the few that cost a deck nothing to hold in numbers: " + ", ".join(NO_DOWNSIDE_NAMES)
+              + "), and the chances by the third turn of a fight (first pass through the deck, five cards a turn, "
+              "extra draw ignored) of holding at least one copy now and with this one added, and of having drawn "
+              "two of them. A second copy is weighed like any other offer: it is taken for a job this deck still "
+              "needs and never for its grade alone, since the grade rates one copy. A copy beyond the second "
+              f"(copies_held {COPY_LIMIT} or more) is listed as copies under adds_to_over_supplied and its effect "
+              "is worsens, whatever its grade (an S card included), whatever else it fills and in every act: two "
+              "copies do the card's job, and a third is drawn in place of a card the deck lacks. Only a "
+              "no_downside card is left out of that",
     "purpose": "an offered card whose effect is neutral fills no missing or short role or track: it carries "
                "needs_purpose, and is added only for a job you can name that no card the deck holds does",
     "plain_damage": "an offered Attack whose only role is damage (no Block, no scaling, no Weak or Vulnerable "
@@ -793,11 +801,13 @@ def _copy_odds(size, held) -> dict | None:
             "two_or_more_with_this_copy": round(100 * max(0.0, 1 - after[0] - after[1]))}
 
 
-def top_graded(character, card) -> bool:
-    """Whether the card is at the very top of the best players' S grade (``TOP_GRADE_SCORE``): the one kind of
-    card a further copy of is not advised against."""
+def no_downside(character, card) -> bool:
+    """Whether the card is one of the few with no downside to holding it in numbers (``NO_DOWNSIDE``): the one
+    kind of card a copy beyond the second is not advised against."""
     found = expert_grades.lookup(character, card)
-    return bool(found) and found[1].get("grade") == "S" and (found[1].get("score") or 0) >= TOP_GRADE_SCORE
+    names = {found[0]} if found else set()
+    names.update(str(_field(card, k) or "") for k in ("id", "card_id", "name"))
+    return any(re.sub(r"[^A-Z0-9]", "", n.upper().removesuffix("+")) in NO_DOWNSIDE for n in names)
 
 
 def _further_copy(state, card, fills) -> dict | None:
@@ -806,18 +816,20 @@ def _further_copy(state, card, fills) -> dict | None:
     held = card.get("owned_copies")
     if type(held) is not int or held < 1:
         return None
-    top = top_graded(state.get("character"), card)
-    past = held >= COPY_LIMIT and not fills and state.get("neutral_cards") == "skip_unless_strong"
+    free = no_downside(state.get("character"), card)
+    over = held >= COPY_LIMIT and not free
     odds = _copy_odds(state.get("deck_size"), held)
-    if not top:
-        why = (f"; this would be copy {held + 1} of a card that is not at the very top of the S grade: strongly "
-               "advised against and counted as worsening, whatever else it fills")
-    elif past:
-        why = f"; this would be copy {held + 1} of a card that fills nothing: counted as worsening"
+    if over:
+        why = (f"; this would be copy {held + 1}: a copy beyond the second is strongly advised against and "
+               "counted as worsening, whatever the card's grade and whatever else it fills")
+    elif free:
+        why = "; this card is one of the few with no downside to holding it in numbers"
     else:
-        why = "; this card is at the very top of the S grade, the one kind a deck may hold twice"
-    return {"copies_held": held, "top_of_s": top, **({"by_turn_3_pct": odds} if odds else {}),
-            "over_limit": not top or past,
+        why = ("; this would be the second copy: take it for a job this deck still needs"
+               + ("" if fills else " (the counts show none)") + ", never for its grade alone. A third will be "
+               "advised against")
+    return {"copies_held": held, "no_downside": free, **({"by_turn_3_pct": odds} if odds else {}),
+            "over_limit": over,
             "note": "The grade rates one copy of this card. Another copy adds what the chances show: the card is "
                     "found sooner, and an effect that needs two of them in play (it stacks) happens in the share "
                     "of fights where two are drawn" + why}
@@ -881,8 +893,8 @@ def offer_effects(state, offers) -> list:
     are judged with the roles: a card can fill one (Weak while it is short) or worsen one (a Star
     cost the deck's Stars do not pay for, a card that kills Osty, any card that neither fills a need
     nor adds scaling once the deck is at its target size). A card the deck already holds (``owned_copies`` in
-    its details, as card rewards and shops give it) carries ``further_copy``, and a further copy worsens whatever
-    else it fills unless the card is at the top of the S grade (``_further_copy``). An Attack that only deals
+    its details, as card rewards and shops give it) carries ``further_copy``, and a copy beyond the second worsens
+    whatever else it fills unless the card is one of the few with no downside (``_further_copy``). An Attack that only deals
     damage, offered past the deck's first attacks, carries ``plain_attack`` and worsens (``_late_plain_attack``).
     An offer that neither fills
     nor worsens anything (effect neutral) carries ``needs_purpose``.

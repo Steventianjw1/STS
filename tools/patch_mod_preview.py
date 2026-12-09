@@ -79,6 +79,14 @@ def patch(source: Path) -> None:
     if shop_old in text:
         text = text.replace(shop_old, shop_new)
         changed = True
+    # v0.113: the run's mode on every state and, in a Dread run, the act's Dominion (McpMod.AgentDread.cs).
+    dread_anchor = '            ["ascension"] = runState.AscensionLevel\n        };'
+    dread_addition = '        AddAgentDreadState(result, runState);'
+    if dread_addition not in text:
+        if text.count(dread_anchor) != 1:
+            raise SystemExit("Unsupported STS2MCP source: expected one run info anchor.")
+        text = text.replace(dread_anchor, dread_anchor + "\n" + dread_addition)
+        changed = True
     if changed:
         builder.write_text(text, encoding="utf-8")
     actions = source / "McpMod.Actions.cs"
@@ -106,7 +114,9 @@ def patch(source: Path) -> None:
                     source / "McpMod.AgentCompat.cs")
     shutil.copyfile(Path(__file__).resolve().parents[1] / "mod" / "McpMod.AgentSolver.cs",
                     source / "McpMod.AgentSolver.cs")
-    print("Patched previews, deck and its keyword tooltips, enemy moves, ancient map, run setup, the Autobattle "
+    shutil.copyfile(Path(__file__).resolve().parents[1] / "mod" / "McpMod.AgentDread.cs",
+                    source / "McpMod.AgentDread.cs")
+    print("Patched previews, deck and its keyword tooltips, enemy moves, ancient map, run setup, Dread setup and Dominion, the Autobattle "
           "bridge to CombatSolver, the v0.111 lobby members and the v0.113 merchant members. Rebuild and install STS2_MCP.dll.")
 
 

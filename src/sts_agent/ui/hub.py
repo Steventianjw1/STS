@@ -231,6 +231,8 @@ class UiHub(SessionHooks):
             for key in ("character", "ascension", "act", "floor"):
                 if run.get(key) is not None:
                     new[key] = run[key]
+            if run.get("character") is not None:
+                new["mode"] = run.get("mode")     # "dread" in a Dread run; a standard run's facts carry none
             for key in ("hp", "max_hp", "gold", "block", "energy"):
                 if key in player:
                     new[key] = player[key]

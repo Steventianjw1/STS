@@ -37,7 +37,7 @@ _FACT_NOTES = """\
 current_facts.glossary, when present, is the game's own tooltip text for terms on the cards, relics, potions and offers above; read a term there before judging it, and list a term that has no entry and no explanation in the visible text under uncertainties instead of assuming its effect. An opportunity with id "map_after_this_room" is not a choice on this screen: it is the observed map beyond the current room (the next rooms, the act boss, and ranges over every continuation for rest sites, shops, elites and fights before the next rest site). Use it for immediate_threats, potion_needs and upcoming_opportunities; when it is absent the coming rooms are unknown. An opportunity whose id starts with "act_boss:" is not a choice either: it names a boss of this act as shown on the act map, is supplied on every screen of the act, and carries static reference data for one game build (HP at this ascension, powers it starts with, move order, and each move's intents and listed effects). A boss fight made of several monsters has one such entry per monster ("Monster 1 of 2 ..."); they are fought together, so add their HP and expect their attacks in the same turns. Where an entry ends with "Powers: name = text", that text is the game's own description of a power the monster starts with or applies; apply it to the listed base damage and HP, and treat a named power with no such text as unknown. Those numbers are base values, not observations; a move marked "not described in the reference data" does something the data omits, so list it under uncertainties as an unknown threat."""
 
 _STANDING_PLAN = """\
-standing_plan is the maintained plan every later reward, shop, rest, event and removal choice is checked against, so keep it stable: start from the previous standing_plan and change an entry only when the deck, relics, map or an observed fight result gives a reason; say what changed in change_note. Write it as needs and anti-needs of the current deck, never as a named archetype or a wish for specific unseen cards. deck_needs: capabilities the deck still lacks for the fights ahead, most urgent first. avoid: what more of would now make the deck worse (for example further setup cards, another copy of a card already held, cards competing for the same energy or exhaust fodder, deck size that delays key cards). removal_targets and upgrade_targets: names of cards in the current deck, best first; a card whose text or glossary entry says it cannot be removed is never a removal target. skip_rule: the test an offered card must pass to be added instead of skipping or keeping gold. boss_prep: what the act boss in the "act_boss:" opportunities demands of the deck and HP before arrival. Ground it in that reference data: compare the fight's total HP with the damage this deck has shown it can deal over the turns the boss's attacks allow, name its largest single hit, and name the moves, powers or debuffs that blunt what the deck relies on. Only when no "act_boss:" opportunity is present, keep the previous boss_prep if it names this act's boss, otherwise say the boss is unknown instead of guessing."""
+standing_plan is the maintained plan every later reward, shop, rest, event and removal choice is checked against, so keep it stable: start from the previous standing_plan and change an entry only when the deck, relics, map or an observed fight result gives a reason; say what changed in change_note. Write it as needs and anti-needs of the current deck, never as a named archetype or a wish for specific unseen cards. deck_needs: capabilities the deck still lacks for the fights ahead, most urgent first. avoid: what more of would now make the deck worse (for example further setup cards, a third copy of a card already held twice, cards competing for the same energy or exhaust fodder, deck size that delays key cards). removal_targets and upgrade_targets: names of cards in the current deck, best first; a card whose text or glossary entry says it cannot be removed is never a removal target. skip_rule: the test an offered card must pass to be added instead of skipping or keeping gold. boss_prep: what the act boss in the "act_boss:" opportunities demands of the deck and HP before arrival. Ground it in that reference data: compare the fight's total HP with the damage this deck has shown it can deal over the turns the boss's attacks allow, name its largest single hit, and name the moves, powers or debuffs that blunt what the deck relies on. Only when no "act_boss:" opportunity is present, keep the previous boss_prep if it names this act's boss, otherwise say the boss is unknown instead of guessing."""
 
 _BOSS_DECK = """\
 BUILD THE DECK FOR THIS ACT'S BOSS. An "act_boss:" opportunity whose id ends in ":deck" lists what that boss fight asks of the deck: each need in brackets, the kind of card that supplies it, and why: the reference data a rule read or, where it says "Owner's guidance", what the person running this agent knows about the fight and the data omits. That guidance outranks your own reading of the boss. Different bosses ask for different decks (for example attacks that hit several times against a boss that loses only 1 HP to the next hit, cards that Exhaust other cards against a boss that fills the piles with Status cards, attacks that hit ALL enemies against a boss fought as several monsters), so the plan for the act starts from this entry, from the first reward of the act and not in the last rooms before the boss. For every listed need, check the deck: when cards already supply it, name them in boss_prep; when none does, put the need in deck_needs with the boss named, ordered with the other needs by how soon each is tested, and write skip_rule so that an offered card supplying an uncovered boss need passes even when it is not otherwise the strongest offer. Put under avoid what that boss blunts (for example leaning on debuffs against a boss that negates them, or on Skills against one that grows stronger with each Skill played). boss_prep ends with which needs are covered and which are still open. Where a need offers two answers (EITHER ... OR ...), choose the one the current deck is already closer to, name it in boss_prep, and plan deck_needs and avoid for that answer only. The needs ignore relics and potions: set one aside only by naming what in the deck or relics already answers it. When current_facts.run.act changes, drop the previous boss's needs and rebuild from the new boss's entry."""
@@ -188,16 +188,19 @@ COMBAT IS DELEGATED IN THIS RUN. CombatSolver plays every fight: it reads the ex
 - Never put card-play, targeting or potion-timing instructions in the plan: nothing executes them."""
 
 
-def plan_update_rules(*, character: str | None = None, combat_delegated: bool = False) -> str:
+def plan_update_rules(*, character: str | None = None, combat_delegated: bool = False, mode: str | None = None) -> str:
     """What a decision that also updates the plan reads about writing it: the planner's rules for
     standing_plan, without its role, its dimensions and its output contract. The character's own guidance is
-    left out because the map screen's prompt already carries it."""
-    strategy = strategy_for(character)
+    left out because the map screen's prompt already carries it. In a Dread run (``mode``) the mode's own
+    section stands where the standard stance on elites by act would."""
+    strategy = strategy_for(character, mode=mode)
     parts = [_PLAN_UPDATE, _FACT_NOTES, _STANDING_PLAN, _BOSS_DECK]
     if builds.active().tables in _BEHAVIOR_BY_BUILD:
         parts.append(_BEHAVIOR_BY_BUILD[builds.active().tables])
     if strategy.act_stance:
         parts.append(_ELITES_BY_ACT)
+    if strategy.mode_guidance:
+        parts.append(strategy.mode_guidance)
     parts.append(_BALANCE_CHARACTER if strategy.own_balance else _BALANCE)
     parts.append(_RELIC_GUIDANCE)
     if combat_delegated:
@@ -212,16 +215,20 @@ def plan_update_contract() -> str:
     return _PLAN_UPDATE_CONTRACT.replace("{standing_plan}", plan_line)
 
 
-def prompt_version_for(character: str | None) -> str:
-    return strategy_for(character).prompt_version or PROMPT_VERSION
+def prompt_version_for(character: str | None, mode: str | None = None) -> str:
+    return strategy_for(character, mode=mode).prompt_version or PROMPT_VERSION
 
 
-def system_instruction(*, character: str | None = None, combat_delegated: bool = False) -> str:
-    """Build the selected character's strategy with the shared assessment contract."""
-    strategy = strategy_for(character)
-    behavior = [f"[{prompt_version_for(character)}]\n{_BEHAVIOR}"]
+def system_instruction(*, character: str | None = None, combat_delegated: bool = False,
+                       mode: str | None = None) -> str:
+    """Build the selected character's strategy with the shared assessment contract. ``mode`` "dread" reads the
+    Dread set: the mode's rules, Dominions and general play come before the character's own text."""
+    strategy = strategy_for(character, mode=mode)
+    behavior = [f"[{prompt_version_for(character, mode)}]\n{_BEHAVIOR}"]
     if builds.active().tables in _BEHAVIOR_BY_BUILD:
         behavior.append(_BEHAVIOR_BY_BUILD[builds.active().tables])
+    if strategy.mode_guidance:
+        behavior.append(strategy.mode_guidance)
     # the best players' guide first: the deck guidance is written from it
     behavior.extend(text for text in (expert_grades.planner_text(strategy.key), strategy.deck_guidance,
                                       strategy.elite_guidance) if text)

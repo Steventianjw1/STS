@@ -20,7 +20,9 @@ import re
 from collections import Counter
 from typing import Any
 
+from . import modes
 from .cards import parse_effects
+from ..evidence import dread as dread_rules
 
 OBS_SCHEMA_VERSION = "sts2-obs-2"
 
@@ -343,6 +345,10 @@ def normalize(raw: dict) -> dict:
         } for r in player["relics"] if isinstance(r, dict)]
 
     ascension = _int_or_none(run.get("ascension"))
+    # Dread is a mode of its own, not an ascension level. The game names the run's mode where the mod reports
+    # it; a run in progress on a mod that does not is taken to be in the mode it was started in from here.
+    mode = modes.of_game(run.get("game_mode")) or (modes.started() if run.get("act") is not None else None)
+    dread = mode == modes.DREAD
     obs = {
         "schema_version": OBS_SCHEMA_VERSION,
         "phase": phase,
@@ -351,9 +357,10 @@ def normalize(raw: dict) -> dict:
         "run": {
             "character": _str_or_none(player.get("character")),
             "ascension": ascension,
-            "difficulty": f"A{ascension}" if ascension is not None else None,
+            "difficulty": modes.DREAD_DIFFICULTY if dread else f"A{ascension}" if ascension is not None else None,
             "act": _int_or_none(run.get("act")),
             "floor": _int_or_none(run.get("floor")),
+            **({"mode": modes.DREAD} if dread else {}),   # a standard run's facts stay as they always were
         },
         "combat": None if battle is None else {
             "round": _int_or_none(battle.get("round")),
@@ -389,6 +396,8 @@ def normalize(raw: dict) -> dict:
     # piles are not a permanent deck and must never be substituted here.
     if isinstance(player.get("deck"), list):
         obs["deck"] = _deck_groups(player["deck"])
+    if dread:   # the act's Dominion in the game's own words, as the mod reads it
+        obs["dread"] = dread_rules.report(raw.get("dread"))
     glossary = keyword_glossary(raw)
     if glossary:
         obs["keyword_glossary"] = glossary

@@ -4,12 +4,16 @@ from __future__ import annotations
 import math
 import time
 
+from . import modes
 from .client import AmbiguousActionError
 from ..decision.screens import build_view
 
 CHARACTERS = ("IRONCLAD", "SILENT", "REGENT", "NECROBINDER", "DEFECT")
 PATCH_HINT = ("Install the startup mod extension: run python tools/patch_mod_preview.py "
               "PATH_TO_STS2MCP_SOURCE, then rebuild/install STS2_MCP.dll and restart the game.")
+DREAD_PATCH_HINT = "The installed mod cannot set up a Dread run. " + PATCH_HINT
+DREAD_LOCKED = ("Dread is not unlocked on this game profile: the game opens it once ascension 10 has been won "
+                "with every character.")
 
 
 class StartupError(Exception):
@@ -110,10 +114,25 @@ class RunStartup:
         return self._wait(self.client.get_state, lambda state: _screen(state) != before,
                           f"after menu option {option!r}")
 
-    def start(self, character: str, ascension: int):
-        character, ascension = character_id(character), ascension_level(str(ascension))
+    def _dread_step(self, option, predicate, description):
+        """One step on the game's Dread screens: they are not in the mod's menu state, so the step is
+        confirmed by the startup status, never by the menu screen changing."""
+        self._send({"action": "menu_select", "option": option})
+        return self._wait(self._status, predicate, description)
+
+    def start(self, character: str, ascension: int, mode: str = modes.STANDARD):
+        """Start a run and stop at Neow's options. ``mode`` "dread" starts a Dread run: the game fixes its
+        ascension at 10, so ``ascension`` is not used for it."""
+        mode = modes.parse(mode)
+        dread = mode == modes.DREAD
+        character = character_id(character)
+        ascension = modes.DREAD_ASCENSION if dread else ascension_level(str(ascension))
         self.deadline = time.monotonic() + self.timeout_s
         status = self._status()  # Require extension before abandoning anything.
+        if dread and "dread_unlocked" not in status:
+            raise StartupError(DREAD_PATCH_HINT)
+        if dread and status.get("dread_unlocked") is not True:
+            raise StartupError(DREAD_LOCKED)
         raw = self.client.get_state()
         if status.get("run_in_progress") and raw.get("state_type") != "game_over":
             self._send({"action": "menu_select", "option": "agent_abandon_run"})
@@ -130,7 +149,40 @@ class RunStartup:
             if st == "game_over" and not embarked:
                 raw = self._menu(raw, "main_menu")
             elif st == "menu":
-                if embarked and menu not in ("tutorial_prompt", "tutorial", "popup"):
+                # The Dread screen and its first-time notice sit outside the mod's menu state (which shows
+                # the screen under them), so the startup status is asked about them before the menu is read.
+                on_dread = {} if embarked else self._status()
+                if on_dread.get("dread_disclaimer"):
+                    self._dread_step("agent_dread_disclaimer", lambda s: not s.get("dread_disclaimer"),
+                                     "waiting for the Dread notice to close")
+                    raw = self.client.get_state()
+                elif on_dread.get("dread_screen") and not dread:
+                    self._dread_step("agent_dread_back", lambda s: not s.get("dread_screen"),
+                                     "waiting to leave the Dread screen")
+                    raw = self.client.get_state()
+                elif on_dread.get("dread_screen"):
+                    if on_dread.get("selected_character") != character or on_dread.get("dread_rotating_run"):
+                        # Selecting also switches the game's own character rotation off for this run.
+                        self._dread_step(f"agent_dread_select_{character}",
+                                         lambda s: s.get("selected_character") == character
+                                         and not s.get("dread_rotating_run"),
+                                         "waiting for the Dread character selection")
+                    else:
+                        try:
+                            self._send({"action": "menu_select", "option": "agent_dread_embark"})
+                            embarked = True
+                        except StartupError as exc:
+                            # The button is still animating in after the selection: look again shortly.
+                            if "not available" not in str(exc):
+                                raise
+                        # A short wait lets the click land; the next pass watches the run load.
+                        time.sleep(min(1.0, max(0, self.deadline - time.monotonic())))
+                    raw = self.client.get_state()
+                elif dread and menu == "singleplayer":
+                    self._dread_step("agent_dread_open", lambda s: s.get("dread_screen") or s.get("dread_disclaimer"),
+                                     "waiting for the Dread screen")
+                    raw = self.client.get_state()
+                elif embarked and menu not in ("tutorial_prompt", "tutorial", "popup"):
                     # Embark and tutorial callbacks can leave character select visible
                     # during the fade. Observe that transition without clicking again.
                     raw = self._wait(self.client.get_state,
@@ -170,7 +222,7 @@ class RunStartup:
                     abandoning_saved = False
                 elif menu == "character_select" and not embarked:
                     status = self._status()
-                    if status.get("game_mode") != "Standard":
+                    if dread or status.get("game_mode") != "Standard":
                         if "back" not in options:
                             raise StartupError("Character select is not a standard singleplayer lobby.")
                         raw = self._menu(raw, "back")
@@ -217,9 +269,15 @@ class RunStartup:
                                      "waiting for Neow dialogue")
                 elif choosable and build_view(raw).candidates:
                     status = self._status()
-                    if status.get("run_character") != character or status.get("run_ascension") != ascension:
+                    if status.get("run_character") != character or (
+                            not dread and status.get("run_ascension") != ascension):
                         raise StartupError("Started run does not match the requested character and ascension.")
-                    self.log(f"setup: {character} A{ascension} ready at Neow; handing over to the agent")
+                    if modes.of_game(status.get("run_game_mode")) not in (None, mode):
+                        raise StartupError(f"Started run is not a {mode} run "
+                                           f"(the game says {status.get('run_game_mode')}).")
+                    modes.started(mode)
+                    self.log(f"setup: {character} {modes.label(mode, ascension)} ready at Neow; "
+                             "handing over to the agent")
                     return raw
                 else:
                     raw = self._wait(self.client.get_state, lambda s: s.get("event") != event,

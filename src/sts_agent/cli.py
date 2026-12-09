@@ -8,7 +8,8 @@
     sts-agent play-combat     act until the current fight ends or a stop condition triggers
     sts-agent play-run        continue an already-started run across supported screens (LLM only)
     sts-agent start-run       prompt for character/ascension, replace the old run, then play from Neow;
-                              opens the interface and plays in it (--console: no interface)
+                              opens the interface and plays in it (--console: no interface);
+                              --dread starts a Dread run, --streak a rotating win streak
     sts-agent ui              open the interface: the game and the panels in one window, runs started from it
     sts-agent decide-frame F  choose from a saved decision frame offline (never executes)
     sts-agent replay PATH     baseline: re-run the policy; LLM: validate recorded decisions (no model call)
@@ -32,7 +33,7 @@ from . import AGENT_VERSION, STS2MCP_SOURCE_DESCRIBE
 from .game.client import GameClient, GameClientError, parse_mod_version
 from .config import DEFAULT_CONFIG_FILE, load_config
 from .evidence import enemy_patterns
-from .game import builds, game_pin
+from .game import builds, game_pin, modes
 from .decision.coordinator import LLM_PROVENANCE_LIVE, LLM_PROVENANCE_SCRIPTED, RunCoordinator
 from .decision.models import DecisionFrame
 from .decision.offline import ScriptedTextModel
@@ -612,14 +613,19 @@ def cmd_start_run(args) -> int:
             print(f"pin: {game_pin.PINNED_GAME_BUILD} is saved at {copy}")
             print(f"pin: {game_pin.require_mod(copy)}")   # exit 2 when the copy would start without the mod
             return 0
-        character, ascension = prompt_settings(args.character, args.ascension)
+        run_mode = modes.DREAD if args.dread else modes.STANDARD
+        # The game fixes a Dread run's ascension, so it is not asked for.
+        character, ascension = prompt_settings(
+            args.character, modes.DREAD_ASCENSION if run_mode == modes.DREAD else args.ascension)
         if cfg.policy != "llm":
             raise SetupError("start-run requires policy 'llm'.")
+        if args.streak and args.console:
+            raise SetupError("A rotating streak is run by the interface: leave out --console.")
         model = _build_model(cfg)  # Validate provider before replacing the current run; no model call.
         if not args.console:
             # Same run, shown: the interface launches or adopts the game, sets the run up and plays it.
             from .ui.app import UiApp
-            return UiApp(cfg, client, autostart=("new", character, ascension),
+            return UiApp(cfg, client, autostart=("new", character, ascension, run_mode, bool(args.streak)),
                          setup_timeout_s=args.setup_timeout_s, config_path=used or DEFAULT_CONFIG_FILE,
                          env_path=_env_path(args)).run()
         # Pinned build only: launches the saved copy when no game runs, refuses any other build.
@@ -631,7 +637,7 @@ def cmd_start_run(args) -> int:
         if cfg.autobattle.enabled:
             CombatSolverAutobattle(client).control("off")
         RunStartup(client, timeout_s=args.setup_timeout_s,
-                   poll_interval_s=cfg.limits.poll_interval_s).start(character, ascension)
+                   poll_interval_s=cfg.limits.poll_interval_s).start(character, ascension, run_mode)
     except (EOFError, KeyboardInterrupt):
         print("Run setup cancelled.", file=sys.stderr)
         return 130
@@ -766,6 +772,10 @@ def main(argv=None) -> int:
     s.add_argument("--provider", choices=["deepseek", "claude", "anthropic"], default=argparse.SUPPRESS)
     s.add_argument("--character", type=character_id, help="character name or number (default: prompt)")
     s.add_argument("--ascension", type=ascension_level, help="0-10 (default: prompt)")
+    s.add_argument("--dread", action="store_true",
+                   help="start a Dread run (played by the Dread strategies; the game fixes its ascension at 10)")
+    s.add_argument("--streak", action="store_true",
+                   help="rotating win streak: after every win the next character starts; ends at the first loss")
     s.add_argument("--setup-timeout-s", type=float, default=120.0)
     s.add_argument("--console", action="store_true",
                    help="play in this console without opening the interface")

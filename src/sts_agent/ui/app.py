@@ -10,7 +10,9 @@ tiled around the game window as before.
 
 Opened by ``sts-agent ui`` it never plays by itself: a run starts
 when "Continue run" or "New run" is pressed, in a worker thread that runs the same
-``run_llm_session`` as the command line, with the hub attached as its hooks.
+``run_llm_session`` as the command line, with the hub attached as its hooks. A new run is a
+standard run at an ascension level or a Dread run (``game.modes``), and with "Rotating
+streak" ticked the thread goes on to the next character after every win (``ui.streak``).
 Health checks only read (``GET /`` on the mod, the Autobattle status command, a
 process listing); they never read the game state, because a state read can open a
 shop or a chest inside the mod.
@@ -28,13 +30,14 @@ from pathlib import Path
 from .. import cli
 from ..config import save_llm_setting
 from ..env import load_env
-from ..game import builds, game_pin
+from ..game import builds, game_pin, modes
 from ..game.autobattle import CombatSolverAutobattle
 from ..game.client import GameClient, GameClientError, parse_mod_version
 from ..llm import API_KEY_ENV
 from ..game.startup import CHARACTERS, RunStartup, StartupError, ascension_level, character_id
 from . import windows
 from .hub import UiHub
+from .streak import MAX_CONTINUES, RESULTS, Streak
 from .server import UiServer
 
 TITLES = {"controls": "STS Agent · Controls", "log": "STS Agent · Combat log", "side": "STS Agent · Run"}
@@ -45,7 +48,8 @@ class UiApp:
                  setup_timeout_s: float | None = None, config_path=None, env_path=".env"):
         self.cfg, self.client = cfg, client
         self.launch_game, self.open_panels = launch_game, open_panels
-        # ``sts-agent start-run``: ("new", character, ascension) begins that run once the game is up.
+        # ``sts-agent start-run``: ("new", character, ascension[, run mode, streak]) begins that run once the
+        # game is up.
         self.autostart, self.setup_timeout_s = autostart, setup_timeout_s
         # Where the model selector saves its choice, and the file a key added while the window is open is read from.
         self.config_path, self.env_path = config_path, env_path
@@ -58,6 +62,7 @@ class UiApp:
         self.layout: dict | None = None
         self._quit = threading.Event()
         self._session: threading.Thread | None = None
+        self._streak_stop = threading.Event()   # Stop was pressed: a rotating streak starts no further run
         self._lock = threading.Lock()
         self._placed = None            # (window handle, time placed, confirmed)
         self._build_ok_for = None      # mod greeting the build check was made for
@@ -117,6 +122,7 @@ class UiApp:
         return 0
 
     def _shutdown(self):
+        self._streak_stop.set()
         session = self._session
         if session is not None and session.is_alive():
             self.hub.request_stop()
@@ -482,8 +488,10 @@ class UiApp:
             hub.step_once()
             return True, "One decision, then paused again"
         if cmd == "stop":
-            if not hub.session_active():
+            # A rotating streak is between two runs for a moment after each one: its thread is what counts.
+            if not hub.session_active() and not (self._session is not None and self._session.is_alive()):
                 return False, "No session is running"
+            self._streak_stop.set()
             hub.request_stop()
             return True, "Stopping after the step in progress"
         if cmd == "continue":
@@ -491,10 +499,13 @@ class UiApp:
         if cmd == "new_run":
             try:
                 character = character_id(str(body.get("character", "")))
-                ascension = ascension_level(str(body.get("ascension", "")))
+                run_mode = modes.parse(body.get("mode"))
+                # The game fixes a Dread run's ascension; a standard run is asked for its level.
+                ascension = (modes.DREAD_ASCENSION if run_mode == modes.DREAD
+                             else ascension_level(str(body.get("ascension", ""))))
             except ValueError as exc:
                 return False, str(exc)
-            return self._start_session("new", character, ascension)
+            return self._start_session("new", character, ascension, run_mode, body.get("streak") is True)
         if cmd == "provider":
             return self._set_provider(body.get("provider"))
         if cmd == "snap":
@@ -514,32 +525,91 @@ class UiApp:
             return True, "Closing the interface"
         return False, f"unknown command {cmd!r}"
 
-    def _start_session(self, mode, character=None, ascension=None) -> tuple[bool, str]:
+    def _start_session(self, mode, character=None, ascension=None, run_mode=modes.STANDARD,
+                       streak=False) -> tuple[bool, str]:
         with self._lock:
             if self.hub.session_active() or (self._session is not None and self._session.is_alive()):
                 return False, "A session is already running"
-            detail = (f"Starting a new {character.title()} run at ascension {ascension}" if mode == "new"
+            level = "in Dread mode" if run_mode == modes.DREAD else f"at ascension {ascension}"
+            detail = ((f"Starting a rotating streak {level}, {character.title()} first" if streak else
+                       f"Starting a new {character.title()} run {level}") if mode == "new"
                       else "Continuing the run that is open in the game")
+            self._streak_stop.clear()
+            self.hub.set_info(streak=None)
             self.hub.begin_session(mode, detail)
-            self._session = threading.Thread(target=self._run_session, args=(mode, character, ascension),
+            self._session = threading.Thread(target=self._run_session,
+                                             args=(mode, character, ascension, run_mode, streak),
                                              name="agent-session", daemon=True)
             self._session.start()
             return True, detail
 
-    def _run_session(self, mode, character, ascension):
+    def _new_run(self, character, ascension, run_mode):
+        """Bring the pinned game up and set a new run up to Neow's options, abandoning the one that is open."""
+        cfg, client, hub = self.cfg, self.client, self.hub
+        self._replace_other_build()
+        game_pin.start_pinned(client, game_dir=cfg.game_dir, copy_root=cfg.pinned_game_dir, log=hub.log,
+                              launcher=self._launcher())
+        if cfg.autobattle.enabled:
+            CombatSolverAutobattle(client).control("off")
+        timeout = {"timeout_s": self.setup_timeout_s} if self.setup_timeout_s else {}
+        RunStartup(client, poll_interval_s=cfg.limits.poll_interval_s, log=hub.log,
+                   **timeout).start(character, ascension, run_mode)
+
+    def _stopped(self) -> bool:
+        return self._streak_stop.is_set() or self.hub.stop_requested() or self._quit.is_set()
+
+    def _run_streak(self, model, character, ascension, run_mode):
+        """Play run after run, the next character after every win, until one is lost or Stop is pressed."""
+        hub, cfg, client = self.hub, self.cfg, self.client
+        streak = Streak(character, ascension, run_mode, cfg.trace_dir)
+        try:
+            while True:
+                who, number = streak.character(), len(streak.runs) + 1
+                hub.set_info(streak=streak.status("playing"))
+                if streak.runs:     # the first run's session was begun when the streak was started
+                    hub.begin_session("new", f"Streak run {number}: starting {who.title()} {streak.label}")
+                    if self._streak_stop.is_set() or self._quit.is_set():   # Stop came in between two runs
+                        break
+                hub.log(f"streak: run {number}, {who.title()} {streak.label} ({streak.wins} won so far)")
+                started, sessions, result = time.time(), [], "unfinished"
+                self._new_run(who, ascension, run_mode)
+                run_id = cli._versions(client)[1]
+                for attempt in range(MAX_CONTINUES + 1):
+                    if attempt:     # a stop that did not end the run: go on with the same run
+                        hub.begin_session("continue", f"Streak run {number}: continuing {who.title()} after a stop "
+                                                      f"({attempt} of {MAX_CONTINUES})")
+                        client.hello()
+                        game_pin.require_running()
+                    cli.run_llm_session(cfg, client, model, "play-run", log=hub.log, hooks=hub)
+                    session = hub.snapshot()["session"]
+                    reason = session.get("stop_reason")
+                    sessions.append({"stop_reason": reason, "detail": str(session.get("detail"))[:300],
+                                     "trace": Path(session["trace_dir"]).name if session.get("trace_dir") else None})
+                    if reason in RESULTS:
+                        result = RESULTS[reason]
+                        break
+                    if self._stopped():
+                        result = "stopped"
+                        break
+                streak.add(who, result, run_id, started, sessions)
+                hub.log(f"streak: {who.title()} {streak.label} {result}; {streak.wins} won in a row")
+                if result != "won" or self._stopped():
+                    break
+        finally:
+            hub.set_info(streak=streak.status("ended"))
+        last = streak.runs[-1]
+        hub.set_session("stopped", f"Streak ended at {streak.wins} win(s): {last['character'].title()} "
+                                   f"{streak.label} {last['result']}. Record: {streak.record}")
+
+    def _run_session(self, mode, character, ascension, run_mode=modes.STANDARD, streak=False):
         hub, cfg, client = self.hub, self.cfg, self.client
         try:
             self._load_env()
             model = cli._build_model(cfg)   # fails before anything touches the game
+            if mode == "new" and streak:
+                return self._run_streak(model, character, ascension, run_mode)
             if mode == "new":
-                self._replace_other_build()
-                game_pin.start_pinned(client, game_dir=cfg.game_dir, copy_root=cfg.pinned_game_dir, log=hub.log,
-                                      launcher=self._launcher())
-                if cfg.autobattle.enabled:
-                    CombatSolverAutobattle(client).control("off")
-                timeout = {"timeout_s": self.setup_timeout_s} if self.setup_timeout_s else {}
-                RunStartup(client, poll_interval_s=cfg.limits.poll_interval_s, log=hub.log,
-                           **timeout).start(character, ascension)
+                self._new_run(character, ascension, run_mode)
             else:
                 client.hello()
                 game_pin.require_running()   # never act on a build the mod and Autobattle do not support

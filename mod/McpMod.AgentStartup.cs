@@ -28,28 +28,35 @@ public static partial class McpMod
                 ? ExecuteAgentSolver(option, solver)
                 : Error("CombatSolver is not loaded; install and enable it and the mods it needs in this game copy.");
         }
+        if (option.StartsWith(AgentDreadPrefix, StringComparison.Ordinal))
+            return ExecuteAgentDreadOption(option, root);   // McpMod.AgentDread.cs
         if (option != "agent_startup_status" && option != "agent_abandon_run" &&
             !option.StartsWith("agent_ascension_", StringComparison.Ordinal)) return null;
 
         var manager = RunManager.Instance;
         var screen = FindFirst<NCharacterSelectScreen>(root);
         var lobby = screen != null && IsNodeVisible(screen) ? screen.Lobby : null;
+        // Dread has its own screen with its own lobby (game_mode "Dread"; its run always starts at ascension 10).
+        var dreadLobby = AgentDreadScreen(root)?.Lobby;
+        var shown = lobby ?? dreadLobby;
         bool multiplayer = (manager.IsInProgress && manager.NetService.Type.IsMultiplayer()) ||
-                           (lobby != null && lobby.NetService.Type.IsMultiplayer());
+                           (shown != null && shown.NetService.Type.IsMultiplayer());
         if (option == "agent_startup_status")
         {
             var run = manager.IsInProgress ? manager.DebugOnlyGetState() : null;
             var player = run != null ? LocalContext.GetMe(run) : null;
-            return new Dictionary<string, object?>
+            var status = new Dictionary<string, object?>
             {
                 ["status"] = "ok", ["startup_version"] = 1,
                 ["multiplayer"] = multiplayer, ["run_in_progress"] = manager.IsInProgress,
                 ["run_character"] = player?.Character.Id.Entry,
                 ["run_ascension"] = run?.AscensionLevel,
-                ["selected_character"] = lobby?.LocalPlayer.character?.Id.Entry,
-                ["game_mode"] = lobby?.GameMode.ToString(),
-                ["ascension"] = lobby?.Ascension, ["max_ascension"] = lobby?.MaxAscension
+                ["selected_character"] = shown?.LocalPlayer.character?.Id.Entry,
+                ["game_mode"] = shown?.GameMode.ToString(),
+                ["ascension"] = shown?.Ascension, ["max_ascension"] = shown?.MaxAscension
             };
+            AddAgentDreadStatus(status, root);
+            return status;
         }
         if (multiplayer) return Error("Agent startup requires singleplayer");
         if (option == "agent_abandon_run")

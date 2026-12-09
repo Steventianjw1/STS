@@ -6,134 +6,157 @@
 "BLOODLETTING":{
 "name":"Bloodletting",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Skill",
 "jobs":[
 "Energy",
 "Self-damage"
 ],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: S; NaveGreed v0.111: Click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "OFFERING":{
 "name":"Offering",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Energy",
 "Self-damage"
 ],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: S; NaveGreed v0.111: Click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "POMMEL_STRIKE":{
 "name":"Pommel Strike",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Attack",
 "jobs":[
 "Card draw",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: S; NaveGreed v0.111: Click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "UNMOVABLE":{
 "name":"Unmovable",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Power",
 "jobs":[
 "Block scaling power"
 ],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: S; NaveGreed v0.111: Click; Opem v0.111: high (exact tier not read)"
-},
-"DARK_EMBRACE":{
-"name":"Dark Embrace",
-"grade":"S",
-"score":87,
-"type":"Power",
-"jobs":[
-"Card draw",
-"Exhaust payoff"
-],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: A; NaveGreed v0.111: Click; Opem v0.111: high (exact tier not read)"
-},
-"SECOND_WIND":{
-"name":"Second Wind",
-"grade":"S",
-"score":85,
-"type":"Skill",
-"jobs":[
-"Block",
-"Exhaust outlet"
-],
-"views":"JapaneseExport v0.103.1: A; vmService list of 2026-04-12: A; NaveGreed v0.111: Click; Opem v0.111: high (exact tier not read)"
-},
-"FEEL_NO_PAIN":{
-"name":"Feel No Pain",
-"grade":"A",
-"score":83,
-"type":"Power",
-"jobs":[
-"Block scaling power",
-"Exhaust payoff"
-],
-"views":"JapaneseExport v0.103.1: A; vmService list of 2026-04-12: B; NaveGreed v0.111: Click; Opem v0.111: high (exact tier not read)"
-},
-"PRIMAL_FORCE":{
-"name":"Primal Force",
-"grade":"A",
-"score":82,
-"type":"Skill",
-"jobs":[],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: A; NaveGreed v0.111: Click; Opem v0.111: A/B (row unreadable)",
-"notes":[
-"NaveGreed: taken on sight unless the deck's damage is already solved."
-]
-},
-"BATTLE_TRANCE":{
-"name":"Battle Trance",
-"grade":"A",
-"score":81,
-"type":"Skill",
-"jobs":[
-"Card draw"
-],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: S; NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)"
-},
-"BURNING_PACT":{
-"name":"Burning Pact",
-"grade":"A",
-"score":81,
-"type":"Skill",
-"jobs":[
-"Card draw",
-"Exhaust outlet"
-],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: S; NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "UPPERCUT":{
 "name":"Uppercut",
-"grade":"A",
-"score":80,
+"grade":"S",
+"score":86,
 "type":"Attack",
 "jobs":[
 "Single-target damage",
 "Vulnerable",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.103.1: S; Opem v0.107.1: S; vmService list of 2026-04-12: S; NaveGreed v0.111: Super strong options"
+"views":"Four lists rate it: S, S, S, A"
+},
+"DARK_EMBRACE":{
+"name":"Dark Embrace",
+"grade":"A",
+"score":84,
+"type":"Power",
+"jobs":[
+"Card draw",
+"Exhaust payoff"
+],
+"views":"Four lists rate it: S, S, S or A, A"
+},
+"BATTLE_TRANCE":{
+"name":"Battle Trance",
+"grade":"A",
+"score":84,
+"type":"Skill",
+"jobs":[
+"Card draw"
+],
+"views":"Four lists rate it: S, S, S or A, A"
+},
+"BURNING_PACT":{
+"name":"Burning Pact",
+"grade":"A",
+"score":84,
+"type":"Skill",
+"jobs":[
+"Card draw",
+"Exhaust outlet"
+],
+"views":"Four lists rate it: S, S, S or A, A"
+},
+"CRUELTY":{
+"name":"Cruelty",
+"grade":"A",
+"score":82,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Vulnerable payoff"
+],
+"views":"Four lists rate it: S, S, A, A"
+},
+"DOMINATE":{
+"name":"Dominate",
+"grade":"A",
+"score":81,
+"type":"Skill",
+"jobs":[
+"Strength",
+"Vulnerable"
+],
+"views":"Four lists rate it: S, S, S, B (1 from before the card changed)",
+"disputed":true
+},
+"SECOND_WIND":{
+"name":"Second Wind",
+"grade":"A",
+"score":80,
+"type":"Skill",
+"jobs":[
+"Block",
+"Exhaust outlet"
+],
+"views":"Four lists rate it: S, S or A, A, A"
+},
+"PRIMAL_FORCE":{
+"name":"Primal Force",
+"grade":"A",
+"score":80,
+"type":"Skill",
+"jobs":[],
+"views":"Four lists rate it: S, S, A, A or B",
+"notes":[
+"Taken on sight unless the deck's damage is already solved."
+]
 },
 "CORRUPTION":{
 "name":"Corruption",
 "grade":"A",
-"score":79,
+"score":80,
 "type":"Power",
 "jobs":[],
-"views":"JapaneseExport v0.103.1: A; vmService list of 2026-04-12: S; NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)",
+"views":"Four lists rate it: S, S or A, A, A",
 "notes":[
-"Both players: a boss-fight scaler."
+"A boss-fight scaler."
 ]
+},
+"FIEND_FIRE":{
+"name":"Fiend Fire",
+"grade":"A",
+"score":80,
+"type":"Attack",
+"jobs":[
+"Exhaust outlet",
+"Single-target damage"
+],
+"views":"Four lists rate it: S, S, A, A or B"
 },
 "BRAND":{
 "name":"Brand",
@@ -145,7 +168,7 @@
 "Self-damage",
 "Strength"
 ],
-"views":"NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)"
+"views":"Two lists rate it: S or A, A"
 },
 "CRIMSON_MANTLE":{
 "name":"Crimson Mantle",
@@ -156,7 +179,7 @@
 "Block scaling power",
 "Self-damage"
 ],
-"views":"NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)"
+"views":"Two lists rate it: S or A, A"
 },
 "FORGOTTEN_RITUAL":{
 "name":"Forgotten Ritual",
@@ -166,7 +189,7 @@
 "jobs":[
 "Energy"
 ],
-"views":"NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)",
+"views":"Two lists rate it: S or A, A",
 "changed":"v0.113 weakened it after these grades: it gives its Energy only if a card was Exhausted this turn. The grade is of the unconditional card, so count it at that grade only in a deck that Exhausts every turn."
 },
 "NOT_YET":{
@@ -175,29 +198,34 @@
 "score":78,
 "type":"Skill",
 "jobs":[],
-"views":"NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)"
+"views":"Two lists rate it: S or A, A"
 },
-"CRUELTY":{
-"name":"Cruelty",
-"grade":"A",
-"score":78,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Vulnerable payoff"
-],
-"views":"JapaneseExport v0.103.1: S; Opem v0.107.1: A; vmService list of 2026-04-12: S; NaveGreed v0.111: Super strong options"
-},
-"FIEND_FIRE":{
-"name":"Fiend Fire",
+"FEEL_NO_PAIN":{
+"name":"Feel No Pain",
 "grade":"A",
 "score":77,
-"type":"Attack",
+"type":"Power",
 "jobs":[
-"Exhaust outlet",
-"Single-target damage"
+"Block scaling power",
+"Exhaust payoff"
 ],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: S; NaveGreed v0.111: Super strong options; Opem v0.111: A/B (row unreadable)"
+"views":"Four lists rate it: S, S or A, A, B",
+"disputed":true
+},
+"INFERNO":{
+"name":"Inferno",
+"grade":"A",
+"score":77,
+"type":"Power",
+"jobs":[
+"AoE",
+"Damage scaling power",
+"Self-damage"
+],
+"views":"Four lists rate it: S, A, A, A or B",
+"notes":[
+"The best Ironclad AoE card."
+]
 },
 "COLOSSUS":{
 "name":"Colossus",
@@ -208,7 +236,7 @@
 "Block",
 "Vulnerable payoff"
 ],
-"views":"NaveGreed v0.111: Super strong options"
+"views":"One list rates it: A"
 },
 "SHRUG_IT_OFF":{
 "name":"Shrug It Off",
@@ -219,7 +247,7 @@
 "Block",
 "Card draw"
 ],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: A; vmService list of 2026-04-12: A; NaveGreed v0.111: Super strong options"
+"views":"Four lists rate it: A, A, A, A"
 },
 "TAUNT":{
 "name":"Taunt",
@@ -230,7 +258,7 @@
 "Block",
 "Vulnerable"
 ],
-"views":"NaveGreed v0.111: Super strong options",
+"views":"One list rates it: A",
 "notes":[
 "Preferred to Iron Wave: similar Block plus Vulnerable."
 ],
@@ -244,35 +272,20 @@
 "jobs":[
 "Vulnerable"
 ],
-"views":"Opem v0.107.1: A; NaveGreed v0.111: Super strong options",
+"views":"Two lists rate it: A, A",
 "notes":[
 "Repeatable Vulnerable that also strips Artifact; preferred to Break and Thunderclap."
-]
-},
-"INFERNO":{
-"name":"Inferno",
-"grade":"A",
-"score":75,
-"type":"Power",
-"jobs":[
-"AoE",
-"Damage scaling power",
-"Self-damage"
-],
-"views":"JapaneseExport v0.103.1: S; vmService list of 2026-04-12: A; NaveGreed v0.111: Super strong options; Opem v0.111: A/B (row unreadable)",
-"notes":[
-"NaveGreed: the best Ironclad AoE card."
 ]
 },
 "STOKE":{
 "name":"Stoke",
 "grade":"A",
-"score":74,
+"score":73,
 "type":"Skill",
 "jobs":[
 "Exhaust outlet"
 ],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: A; vmService list of 2026-04-12: B (card may have changed since); NaveGreed v0.111: Super strong options"
+"views":"Four lists rate it: A, A, A, B (1 from before the card changed)"
 },
 "FEED":{
 "name":"Feed",
@@ -282,175 +295,135 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: A; vmService list of 2026-04-12: A; NaveGreed v0.111: Super strong options; Opem v0.111: A/B (row unreadable)"
+"views":"Four lists rate it: A, A, A, A or B"
 },
 "MANGLE":{
 "name":"Mangle",
 "grade":"A",
-"score":72,
+"score":71,
 "type":"Attack",
 "jobs":[
 "Single-target damage",
 "Weak / enemy Strength loss"
 ],
-"views":"NaveGreed v0.111: Super strong options; Opem v0.111: A/B (row unreadable)"
+"views":"Two lists rate it: A, A or B"
+},
+"IMPERVIOUS":{
+"name":"Impervious",
+"grade":"A",
+"score":71,
+"type":"Skill",
+"jobs":[
+"Block"
+],
+"views":"Four lists rate it: S, A, B, B",
+"disputed":true
+},
+"RAGE":{
+"name":"Rage",
+"grade":"A",
+"score":71,
+"type":"Skill",
+"jobs":[],
+"views":"Four lists rate it: A, A, A, B"
 },
 "HEADBUTT":{
 "name":"Headbutt",
 "grade":"A",
-"score":72,
+"score":68,
 "type":"Attack",
 "jobs":[
 "Discard / Sly",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: B; vmService list of 2026-04-12: B; NaveGreed v0.111: Super strong options"
-},
-"DOMINATE":{
-"name":"Dominate",
-"grade":"A",
-"score":69,
-"type":"Skill",
-"jobs":[
-"Strength",
-"Vulnerable"
-],
-"views":"JapaneseExport v0.103.1: S; Opem v0.107.1: S; vmService list of 2026-04-12: S (card may have changed since); NaveGreed v0.111: Good",
-"disputed":true
-},
-"IMPERVIOUS":{
-"name":"Impervious",
-"grade":"B",
-"score":64,
-"type":"Skill",
-"jobs":[
-"Block"
-],
-"views":"JapaneseExport v0.103.1: S; Opem v0.107.1: B; vmService list of 2026-04-12: A; NaveGreed v0.111: Good"
-},
-"RAGE":{
-"name":"Rage",
-"grade":"B",
-"score":64,
-"type":"Skill",
-"jobs":[],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: A; vmService list of 2026-04-12: A; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, A, B, B"
 },
 "RUPTURE":{
 "name":"Rupture",
-"grade":"B",
-"score":64,
+"grade":"A",
+"score":68,
 "type":"Power",
 "jobs":[
 "Damage scaling power",
 "Strength"
 ],
-"views":"Opem v0.107.1: A; NaveGreed v0.111: Good"
-},
-"BARRICADE":{
-"name":"Barricade",
-"grade":"B",
-"score":64,
-"type":"Power",
-"jobs":[
-"Block scaling power"
-],
-"views":"JapaneseExport v0.103.1: D; vmService list of 2026-04-12: D; NaveGreed v0.111: Super strong options; Opem v0.111: high (exact tier not read)",
-"disputed":true,
-"notes":[
-"NaveGreed: a boss-fight scaler."
-]
+"views":"Two lists rate it: A, B"
 },
 "BLOOD_WALL":{
 "name":"Blood Wall",
-"grade":"B",
-"score":63,
+"grade":"A",
+"score":68,
 "type":"Skill",
 "jobs":[
 "Block",
 "Self-damage"
 ],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: B; vmService list of 2026-04-12: A; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, A, B, B"
 },
 "FLAME_BARRIER":{
 "name":"Flame Barrier",
-"grade":"B",
-"score":63,
+"grade":"A",
+"score":68,
 "type":"Skill",
 "jobs":[
 "Block"
 ],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: A; vmService list of 2026-04-12: B; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, A, B, B"
 },
 "TEAR_ASUNDER":{
 "name":"Tear Asunder",
-"grade":"B",
-"score":63,
+"grade":"A",
+"score":68,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: B; Opem v0.107.1: A; vmService list of 2026-04-12: A; NaveGreed v0.111: Good",
+"views":"Four lists rate it: A, A, B, B",
 "notes":[
 "A better damage scaler than Rampage."
-]
-},
-"DEMON_FORM":{
-"name":"Demon Form",
-"grade":"B",
-"score":63,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Strength"
-],
-"views":"NaveGreed v0.111: Super strong options; Opem v0.111: C",
-"disputed":true,
-"notes":[
-"NaveGreed: take it early; on its own it fixes boss fights.",
-"Opem: does not like it (C)."
 ]
 },
 "SPITE":{
 "name":"Spite",
 "grade":"B",
-"score":62,
+"score":64,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: B; Opem v0.107.1: A; vmService list of 2026-04-12: B (card may have changed since); NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, B, B, B (1 from before the card changed)"
 },
 "ASHEN_STRIKE":{
 "name":"Ashen Strike",
 "grade":"B",
-"score":62,
+"score":64,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: B; Opem v0.107.1: B; vmService list of 2026-04-12: A; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, B, B, B"
 },
 "PYRE":{
 "name":"Pyre",
 "grade":"B",
-"score":62,
+"score":64,
 "type":"Power",
 "jobs":[
 "Energy"
 ],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: B; vmService list of 2026-04-12: B; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, B, B, B"
 },
 "HEMOKINESIS":{
 "name":"Hemokinesis",
 "grade":"B",
-"score":60,
+"score":61,
 "type":"Attack",
 "jobs":[
 "Self-damage",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: C; vmService list of 2026-04-12: A (card may have changed since); NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, A, B, C (1 from before the card changed)",
+"disputed":true
 },
 "BREAK":{
 "name":"Break",
@@ -461,7 +434,7 @@
 "Single-target damage",
 "Vulnerable"
 ],
-"views":"NaveGreed v0.111: Good",
+"views":"One list rates it: B",
 "notes":[
 "Much better once Bash is upgraded. Relying on Break alone leaves no Vulnerable against the boss with Artifact; Tremble or Taunt cover that."
 ],
@@ -475,7 +448,7 @@
 "jobs":[
 "AoE"
 ],
-"views":"Opem v0.107.1: B; NaveGreed v0.111: Good"
+"views":"Two lists rate it: B, B"
 },
 "EVIL_EYE":{
 "name":"Evil Eye",
@@ -485,7 +458,7 @@
 "jobs":[
 "Block"
 ],
-"views":"JapaneseExport v0.103.1: B; Opem v0.107.1: B; vmService list of 2026-04-12: B; NaveGreed v0.111: Good"
+"views":"Four lists rate it: B, B, B, B"
 },
 "EXPECT_A_FIGHT":{
 "name":"Expect a Fight",
@@ -496,7 +469,7 @@
 "Block",
 "Energy"
 ],
-"views":"NaveGreed v0.111: Good",
+"views":"One list rates it: B",
 "changed":"v0.113 reworked it after these grades: it now gains 15 (20) Block and makes the Attacks in hand cost 1 less until played, and no longer gains Block from Strength. Judge it by that text; the grade is of the old card."
 },
 "PACTS_END":{
@@ -508,40 +481,58 @@
 "AoE",
 "Card draw"
 ],
-"views":"NaveGreed v0.111: Good"
+"views":"One list rates it: B"
 },
 "ANGER":{
 "name":"Anger",
 "grade":"B",
-"score":60,
+"score":59,
 "type":"Attack",
 "jobs":[
 "Discard / Sly",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: C; vmService list of 2026-04-12: B; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
 },
 "THRASH":{
 "name":"Thrash",
 "grade":"B",
-"score":60,
+"score":59,
 "type":"Attack",
 "jobs":[
 "Exhaust outlet",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: B; Opem v0.107.1: C; vmService list of 2026-04-12: A; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
 },
-"STONE_ARMOR":{
-"name":"Stone Armor",
+"DISMANTLE":{
+"name":"Dismantle",
 "grade":"B",
-"score":56,
+"score":59,
+"type":"Attack",
+"jobs":[
+"Single-target damage",
+"Vulnerable payoff"
+],
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
+},
+"DEMON_FORM":{
+"name":"Demon Form",
+"grade":"B",
+"score":58,
 "type":"Power",
 "jobs":[
-"Block scaling power",
-"Dexterity / Plating"
+"Damage scaling power",
+"Strength"
 ],
-"views":"JapaneseExport v0.103.1: C; Opem v0.107.1: C; vmService list of 2026-04-12: B; NaveGreed v0.111: Good"
+"views":"Two lists rate it: A, C",
+"disputed":true,
+"notes":[
+"A boss-fight scaler when it is taken early and the deck can afford its setup turn; taken late, or into a deck that cannot, it is slow."
+]
 },
 "BREAKTHROUGH":{
 "name":"Breakthrough",
@@ -552,176 +543,211 @@
 "AoE",
 "Self-damage"
 ],
-"views":"JapaneseExport v0.103.1: B; vmService list of 2026-04-12: B; NaveGreed v0.111: Good; Opem v0.111: C"
+"views":"Four lists rate it: B, B, B, C"
+},
+"BLUDGEON":{
+"name":"Bludgeon",
+"grade":"B",
+"score":54,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: A, B, C, C",
+"disputed":true
+},
+"STONE_ARMOR":{
+"name":"Stone Armor",
+"grade":"B",
+"score":50,
+"type":"Power",
+"jobs":[
+"Block scaling power",
+"Dexterity / Plating"
+],
+"views":"Four lists rate it: B, B, C, C"
 },
 "FIGHT_ME":{
 "name":"Fight Me!",
 "grade":"B",
-"score":53,
+"score":50,
 "type":"Attack",
 "jobs":[
 "Single-target damage",
 "Strength"
 ],
-"views":"NaveGreed v0.111: Good; Opem v0.111: C"
+"views":"Two lists rate it: B, C"
 },
 "HOWL_FROM_BEYOND":{
 "name":"Howl from Beyond",
-"grade":"B",
-"score":53,
-"type":"Attack",
-"jobs":[
-"AoE"
-],
-"views":"NaveGreed v0.111: Good; Opem v0.111: C"
-},
-"TWIN_STRIKE":{
-"name":"Twin Strike",
-"grade":"B",
-"score":52,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.103.1: B; vmService list of 2026-04-12: C; NaveGreed v0.111: Good; Opem v0.111: C"
-},
-"WHIRLWIND":{
-"name":"Whirlwind",
 "grade":"B",
 "score":50,
 "type":"Attack",
 "jobs":[
 "AoE"
 ],
-"views":"JapaneseExport v0.103.1: B; vmService list of 2026-04-12: B; NaveGreed v0.111: Good; Opem v0.111: F",
-"disputed":true,
-"notes":[
-"NaveGreed: take the first AoE card you see, since multi-enemy fights are a top Ironclad failure point.",
-"Opem: F; he rates the AoE commons low."
-]
+"views":"Two lists rate it: B, C"
 },
-"BODY_SLAM":{
-"name":"Body Slam",
-"grade":"C",
-"score":49,
+"TWIN_STRIKE":{
+"name":"Twin Strike",
+"grade":"B",
+"score":50,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: C; vmService list of 2026-04-12: D; NaveGreed v0.111: Situational; Opem v0.111: high (exact tier not read)",
-"notes":[
-"Opem rates it highly because he keeps his decks very small: worth more the thinner the deck."
-]
-},
-"DISMANTLE":{
-"name":"Dismantle",
-"grade":"C",
-"score":48,
-"type":"Attack",
-"jobs":[
-"Single-target damage",
-"Vulnerable payoff"
-],
-"views":"JapaneseExport v0.103.1: B; Opem v0.107.1: B; vmService list of 2026-04-12: A; NaveGreed v0.111: Situational",
-"disputed":true
+"views":"Four lists rate it: B, B, C, C"
 },
 "UNRELENTING":{
 "name":"Unrelenting",
-"grade":"C",
-"score":46,
+"grade":"B",
+"score":50,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"Opem v0.107.1: B; NaveGreed v0.111: Situational"
-},
-"BLUDGEON":{
-"name":"Bludgeon",
-"grade":"C",
-"score":46,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.103.1: A; Opem v0.107.1: C; vmService list of 2026-04-12: B; NaveGreed v0.111: Situational"
+"views":"Two lists rate it: B, C"
 },
 "STOMP":{
 "name":"Stomp",
-"grade":"C",
-"score":44,
+"grade":"B",
+"score":50,
 "type":"Attack",
 "jobs":[
 "AoE"
 ],
-"views":"JapaneseExport v0.103.1: B; Opem v0.107.1: C; vmService list of 2026-04-12: B; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: B, B, C, C"
 },
 "VICIOUS":{
 "name":"Vicious",
-"grade":"C",
-"score":44,
+"grade":"B",
+"score":50,
 "type":"Power",
 "jobs":[
 "Card draw",
 "Vulnerable payoff"
 ],
-"views":"JapaneseExport v0.103.1: C; Opem v0.107.1: B; vmService list of 2026-04-12: B; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: B, B, C, C"
 },
-"AGGRESSION":{
-"name":"Aggression",
+"BARRICADE":{
+"name":"Barricade",
 "grade":"C",
-"score":42,
+"score":49,
 "type":"Power",
 "jobs":[
-"Damage scaling power",
-"Discard / Sly"
+"Block scaling power"
 ],
-"views":"JapaneseExport v0.103.1: B; Opem v0.107.1: D; vmService list of 2026-04-12: B; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: S or A, A, D, D",
+"disputed":true,
+"notes":[
+"A boss-fight scaler."
+]
 },
-"ARMAMENTS":{
-"name":"Armaments",
+"CASCADE":{
+"name":"Cascade",
 "grade":"C",
-"score":42,
+"score":49,
 "type":"Skill",
-"jobs":[
-"Block"
-],
-"views":"JapaneseExport v0.103.1: C; Opem v0.107.1: C; vmService list of 2026-04-12: B; NaveGreed v0.111: Situational"
+"jobs":[],
+"views":"Four lists rate it: A, B, C, D",
+"disputed":true
 },
-"BULLY":{
-"name":"Bully",
+"WHIRLWIND":{
+"name":"Whirlwind",
 "grade":"C",
-"score":42,
+"score":48,
 "type":"Attack",
 "jobs":[
-"Single-target damage",
-"Vulnerable payoff"
+"AoE"
 ],
-"views":"JapaneseExport v0.103.1: C; Opem v0.107.1: C; vmService list of 2026-04-12: B; NaveGreed v0.111: Situational"
-},
-"INFLAME":{
-"name":"Inflame",
-"grade":"C",
-"score":42,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Strength"
-],
-"views":"JapaneseExport v0.103.1: C; Opem v0.107.1: C; vmService list of 2026-04-12: B; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: B, B, B, D",
+"disputed":true,
+"notes":[
+"Worth taking as the first AoE card while the deck still loses to fights with several enemies, a top Ironclad failure point; weak on its own merits, so never a second AoE common."
+]
 },
 "IRON_WAVE":{
 "name":"Iron Wave",
 "grade":"C",
-"score":41,
+"score":48,
 "type":"Attack",
 "jobs":[
 "Block",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: B; vmService list of 2026-04-12: B; NaveGreed v0.111: Situational; Opem v0.111: low (exact tier not read)",
+"views":"Four lists rate it: B, B, C, C or D",
 "notes":[
-"NaveGreed: outclassed by Taunt (similar Block plus Vulnerable). Only an early bridge before the Skulking Colony or the Eels when no Taunt has appeared."
+"Outclassed by Taunt (similar Block plus Vulnerable). Only an early bridge before the Skulking Colony or the Eels when no Taunt has appeared."
 ]
+},
+"BODY_SLAM":{
+"name":"Body Slam",
+"grade":"C",
+"score":46,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: S or A, C, C, D",
+"disputed":true,
+"notes":[
+"Worth more the thinner the deck: it is rated highly for very small decks."
+]
+},
+"AGGRESSION":{
+"name":"Aggression",
+"grade":"C",
+"score":45,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Discard / Sly"
+],
+"views":"Four lists rate it: B, B, C, D",
+"disputed":true
+},
+"ARMAMENTS":{
+"name":"Armaments",
+"grade":"C",
+"score":45,
+"type":"Skill",
+"jobs":[
+"Block"
+],
+"views":"Four lists rate it: B, C, C, C"
+},
+"BULLY":{
+"name":"Bully",
+"grade":"C",
+"score":45,
+"type":"Attack",
+"jobs":[
+"Single-target damage",
+"Vulnerable payoff"
+],
+"views":"Four lists rate it: B, C, C, C"
+},
+"INFLAME":{
+"name":"Inflame",
+"grade":"C",
+"score":45,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Strength"
+],
+"views":"Four lists rate it: B, C, C, C"
+},
+"PILLAGE":{
+"name":"Pillage",
+"grade":"C",
+"score":41,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: A, C, C or D, D",
+"disputed":true
 },
 "DRUM_OF_BATTLE":{
 "name":"Drum of Battle",
@@ -733,7 +759,7 @@
 "Energy",
 "Exhaust payoff"
 ],
-"views":"Opem v0.107.1: C; NaveGreed v0.111: Situational",
+"views":"Two lists rate it: C, C",
 "notes":[
 "Rated well below the draw and energy engines."
 ]
@@ -746,7 +772,7 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"NaveGreed v0.111: Situational"
+"views":"One list rates it: C"
 },
 "SWORD_BOOMERANG":{
 "name":"Sword Boomerang",
@@ -756,7 +782,7 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: C; Opem v0.107.1: C; vmService list of 2026-04-12: C; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: C, C, C, C"
 },
 "TRUE_GRIT":{
 "name":"True Grit",
@@ -767,17 +793,55 @@
 "Block",
 "Exhaust outlet"
 ],
-"views":"JapaneseExport v0.103.1: C; Opem v0.107.1: C; vmService list of 2026-04-12: C; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: C, C, C, C"
+},
+"CINDER":{
+"name":"Cinder",
+"grade":"C",
+"score":40,
+"type":"Attack",
+"jobs":[
+"Exhaust outlet",
+"Single-target damage"
+],
+"views":"Four lists rate it: B, B, C or D, D (1 from before the card changed)",
+"disputed":true
 },
 "HAVOC":{
 "name":"Havoc",
 "grade":"C",
-"score":36,
+"score":38,
 "type":"Skill",
 "jobs":[],
-"views":"JapaneseExport v0.103.1: C; vmService list of 2026-04-12: C; NaveGreed v0.111: Situational; Opem v0.111: low (exact tier not read)",
+"views":"Four lists rate it: C, C, C, C or D",
 "notes":[
-"Both players rate it near the bottom; the draw and energy engines (Offering, Bloodletting, Pommel Strike, Battle Trance, Burning Pact, Forgotten Ritual) are what they take."
+"Rated near the bottom; the draw and energy engines (Offering, Bloodletting, Pommel Strike, Battle Trance, Burning Pact, Forgotten Ritual) are what a deck takes instead."
+]
+},
+"STAMPEDE":{
+"name":"Stampede",
+"grade":"C",
+"score":38,
+"type":"Power",
+"jobs":[
+"Damage scaling power"
+],
+"views":"Four lists rate it: B, C, C or D, D",
+"disputed":true
+},
+"THUNDERCLAP":{
+"name":"Thunderclap",
+"grade":"C",
+"score":38,
+"type":"Attack",
+"jobs":[
+"AoE",
+"Vulnerable"
+],
+"views":"Four lists rate it: B, C, C or D, D",
+"disputed":true,
+"notes":[
+"Rated low; Tremble and Taunt are the Vulnerable sources a deck wants."
 ]
 },
 "RAMPAGE":{
@@ -788,172 +852,114 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"NaveGreed v0.111: Situational; Opem v0.111: low (exact tier not read)",
+"views":"Two lists rate it: C, C or D",
 "notes":[
 "Emergency-only, for an act 1 boss the deck cannot otherwise kill; Tear Asunder is the better scaler."
 ]
 },
-"JUGGERNAUT":{
-"name":"Juggernaut",
-"grade":"C",
-"score":34,
-"type":"Power",
-"jobs":[
-"Damage scaling power"
-],
-"views":"Opem v0.107.1: D; NaveGreed v0.111: Situational"
-},
-"CASCADE":{
-"name":"Cascade",
+"INFERNAL_BLADE":{
+"name":"Infernal Blade",
 "grade":"C",
 "score":32,
 "type":"Skill",
 "jobs":[],
-"views":"JapaneseExport v0.103.1: C; Opem v0.107.1: A; vmService list of 2026-04-12: B; NaveGreed v0.111: Bad",
-"disputed":true
-},
-"CINDER":{
-"name":"Cinder",
-"grade":"C",
-"score":31,
-"type":"Attack",
-"jobs":[
-"Exhaust outlet",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.103.1: B; vmService list of 2026-04-12: B (card may have changed since); NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)",
-"disputed":true
-},
-"PILLAGE":{
-"name":"Pillage",
-"grade":"C",
-"score":31,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.103.1: C; vmService list of 2026-04-12: A; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)",
-"disputed":true
-},
-"STAMPEDE":{
-"name":"Stampede",
-"grade":"D",
-"score":29,
-"type":"Power",
-"jobs":[
-"Damage scaling power"
-],
-"views":"JapaneseExport v0.103.1: C; vmService list of 2026-04-12: B; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)",
-"disputed":true
-},
-"THUNDERCLAP":{
-"name":"Thunderclap",
-"grade":"D",
-"score":29,
-"type":"Attack",
-"jobs":[
-"AoE",
-"Vulnerable"
-],
-"views":"JapaneseExport v0.103.1: C; vmService list of 2026-04-12: B; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)",
-"disputed":true,
+"views":"Four lists rate it: C, C, C or D, D",
 "notes":[
-"Both players rate it low; Tremble and Taunt are the Vulnerable sources they want."
-]
-},
-"INFERNAL_BLADE":{
-"name":"Infernal Blade",
-"grade":"D",
-"score":26,
-"type":"Skill",
-"jobs":[],
-"views":"JapaneseExport v0.103.1: C; vmService list of 2026-04-12: C; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)",
-"notes":[
-"Both players rate it near the bottom."
+"Rated near the bottom."
 ]
 },
 "PERFECTED_STRIKE":{
 "name":"Perfected Strike",
-"grade":"D",
-"score":26,
+"grade":"C",
+"score":32,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.1: C; vmService list of 2026-04-12: C; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C, C, C or D, D"
+},
+"JUGGERNAUT":{
+"name":"Juggernaut",
+"grade":"C",
+"score":30,
+"type":"Power",
+"jobs":[
+"Damage scaling power"
+],
+"views":"Two lists rate it: C, D"
 },
 "MOLTEN_FIST":{
 "name":"Molten Fist",
-"grade":"D",
-"score":24,
+"grade":"C",
+"score":30,
 "type":"Attack",
 "jobs":[
 "Single-target damage",
 "Vulnerable payoff"
 ],
-"views":"JapaneseExport v0.103.1: C; Opem v0.107.1: D; vmService list of 2026-04-12: C; NaveGreed v0.111: Bad"
+"views":"Four lists rate it: C, C, D, D"
 },
 "HELLRAISER":{
 "name":"Hellraiser",
 "grade":"D",
-"score":24,
+"score":28,
 "type":"Power",
 "jobs":[
 "Card draw",
 "Damage scaling power"
 ],
-"views":"JapaneseExport v0.103.1: C; vmService list of 2026-04-12: D; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C, C or D, D, D"
 },
 "JUGGLING":{
 "name":"Juggling",
 "grade":"D",
-"score":24,
+"score":28,
 "type":"Power",
 "jobs":[
 "Damage scaling power"
 ],
-"views":"JapaneseExport v0.103.1: C; vmService list of 2026-04-12: D; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C, C or D, D, D"
 },
 "ONE_TWO_PUNCH":{
 "name":"One-Two Punch",
 "grade":"D",
-"score":21,
+"score":22,
 "type":"Skill",
 "jobs":[],
-"views":"JapaneseExport v0.103.1: D; vmService list of 2026-04-12: D; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C or D, D, D, D"
 }
 },
 "SILENT":{
+"WELL_LAID_PLANS":{
+"name":"Well-Laid Plans",
+"grade":"S",
+"score":91,
+"type":"Power",
+"jobs":[
+"Discard / Sly"
+],
+"views":"Three lists rate it: S, S, S or A (1 from before the card changed)"
+},
 "AFTERIMAGE":{
 "name":"Afterimage",
 "grade":"S",
-"score":94,
+"score":90,
 "type":"Power",
 "jobs":[
 "Block scaling power"
 ],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Out of this world broken; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "FOOTWORK":{
 "name":"Footwork",
 "grade":"S",
-"score":94,
+"score":90,
 "type":"Power",
 "jobs":[
 "Block scaling power",
 "Dexterity / Plating"
 ],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Out of this world broken; Opem v0.111: high (exact tier not read)"
-},
-"WELL_LAID_PLANS":{
-"name":"Well-Laid Plans",
-"grade":"S",
-"score":94,
-"type":"Power",
-"jobs":[
-"Discard / Sly"
-],
-"views":"JapaneseExport v0.110.1: S (card may have changed since); NaveGreed v0.111: Out of this world broken; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "CALCULATED_GAMBLE":{
 "name":"Calculated Gamble",
@@ -963,7 +969,7 @@
 "jobs":[
 "Discard / Sly"
 ],
-"views":"JapaneseExport v0.110.1: S; Opem v0.98.2: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible"
+"views":"Four lists rate it: S, S, S, S"
 },
 "LEG_SWEEP":{
 "name":"Leg Sweep",
@@ -974,7 +980,7 @@
 "Block",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible"
+"views":"Three lists rate it: S, S, S"
 },
 "MALAISE":{
 "name":"Malaise",
@@ -985,7 +991,7 @@
 "Strength",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.110.1: S; Opem v0.98.2: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible"
+"views":"Four lists rate it: S, S, S, S"
 },
 "PIERCING_WAIL":{
 "name":"Piercing Wail",
@@ -996,7 +1002,7 @@
 "AoE",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.110.1: S; Opem v0.98.2: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible"
+"views":"Four lists rate it: S, S, S, S"
 },
 "THE_HUNT":{
 "name":"The Hunt",
@@ -1006,163 +1012,174 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: S; Opem v0.98.2: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible"
+"views":"Four lists rate it: S, S, S, S"
 },
 "ADRENALINE":{
 "name":"Adrenaline",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Energy"
 ],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "BLADE_OF_INK":{
 "name":"Blade of Ink",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Shivs"
 ],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "TOOLS_OF_THE_TRADE":{
 "name":"Tools of the Trade",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Power",
 "jobs":[
 "Card draw",
 "Discard / Sly"
 ],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
+},
+"PREPARED":{
+"name":"Prepared",
+"grade":"S",
+"score":85,
+"type":"Skill",
+"jobs":[
+"Card draw",
+"Discard / Sly"
+],
+"views":"Three lists rate it: S, S, A"
+},
+"SUPPRESS":{
+"name":"Suppress",
+"grade":"S",
+"score":85,
+"type":"Attack",
+"jobs":[
+"Single-target damage",
+"Weak / enemy Strength loss"
+],
+"views":"Three lists rate it: S, S, A"
 },
 "BACKFLIP":{
 "name":"Backflip",
-"grade":"S",
-"score":87,
+"grade":"A",
+"score":84,
 "type":"Skill",
 "jobs":[
 "Block",
 "Card draw"
 ],
-"views":"JapaneseExport v0.110.1: A; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S or A, A"
 },
 "NOXIOUS_FUMES":{
 "name":"Noxious Fumes",
-"grade":"S",
-"score":87,
+"grade":"A",
+"score":84,
 "type":"Power",
 "jobs":[
 "AoE",
 "Damage scaling power",
 "Poison"
 ],
-"views":"JapaneseExport v0.110.1: A; vmService list of 2026-04-21: S; NaveGreed v0.111: Incredible; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S or A, A"
 },
-"EXPOSE":{
-"name":"Expose",
-"grade":"S",
-"score":86,
+"BLUR":{
+"name":"Blur",
+"grade":"A",
+"score":82,
 "type":"Skill",
 "jobs":[
-"Vulnerable"
+"Block"
 ],
-"views":"JapaneseExport v0.110.1: A; Opem v0.98.2: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Incredible"
+"views":"Four lists rate it: S, S, A, A"
 },
-"HIDDEN_DAGGERS":{
-"name":"Hidden Daggers",
-"grade":"S",
-"score":86,
+"ABRASIVE":{
+"name":"Abrasive",
+"grade":"A",
+"score":82,
+"type":"Power",
+"jobs":[
+"Block scaling power",
+"Dexterity / Plating",
+"Discard / Sly"
+],
+"views":"Four lists rate it: S, S, S, B",
+"disputed":true,
+"notes":[
+"The lists rate it from S to B: judge it by whether this deck uses what it does."
+]
+},
+"ACROBATICS":{
+"name":"Acrobatics",
+"grade":"A",
+"score":82,
 "type":"Skill",
 "jobs":[
 "Card draw",
-"Discard / Sly",
-"Shivs"
+"Discard / Sly"
 ],
-"views":"JapaneseExport v0.110.1: A; Opem v0.98.2: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Incredible"
+"views":"Four lists rate it: S, S, S, B",
+"disputed":true
+},
+"DODGE_AND_ROLL":{
+"name":"Dodge and Roll",
+"grade":"A",
+"score":82,
+"type":"Skill",
+"jobs":[
+"Block"
+],
+"views":"Four lists rate it: S, S, S, B",
+"disputed":true
+},
+"ESCAPE_PLAN":{
+"name":"Escape Plan",
+"grade":"A",
+"score":82,
+"type":"Skill",
+"jobs":[
+"Block",
+"Card draw"
+],
+"views":"Four lists rate it: S, S, S, B",
+"disputed":true
 },
 "ACCURACY":{
 "name":"Accuracy",
-"grade":"S",
-"score":85,
+"grade":"A",
+"score":80,
 "type":"Power",
 "jobs":[
 "Damage scaling power",
 "Shivs"
 ],
-"views":"JapaneseExport v0.110.1: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Incredible; Opem v0.111: high (exact tier not read)",
+"views":"Four lists rate it: S, S or A, A, A",
 "notes":[
 "Gets the deck into Shivs cleanly."
 ]
 },
 "INFINITE_BLADES":{
 "name":"Infinite Blades",
-"grade":"S",
-"score":85,
+"grade":"A",
+"score":80,
 "type":"Power",
 "jobs":[
 "Damage scaling power",
 "Shivs"
 ],
-"views":"JapaneseExport v0.110.1: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Incredible; Opem v0.111: high (exact tier not read)",
+"views":"Four lists rate it: S, S or A, A, A",
 "notes":[
 "Gets the deck into Shivs cleanly."
 ]
-},
-"LEADING_STRIKE":{
-"name":"Leading Strike",
-"grade":"A",
-"score":83,
-"type":"Attack",
-"jobs":[
-"Shivs",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.110.1: A; vmService list of 2026-04-21: B; NaveGreed v0.111: Incredible"
-},
-"PHANTOM_BLADES":{
-"name":"Phantom Blades",
-"grade":"A",
-"score":81,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Retain",
-"Shivs"
-],
-"views":"JapaneseExport v0.110.1: B; vmService list of 2026-04-21: B; NaveGreed v0.111: Incredible; Opem v0.111: high (exact tier not read)",
-"disputed":true,
-"notes":[
-"Gets the deck into Shivs cleanly."
-],
-"changed":"v0.113 lowered its extra Shiv damage from 9 (12) to 8 (11) after these grades: a small cut, the card does the same job."
-},
-"PREPARED":{
-"name":"Prepared",
-"grade":"A",
-"score":80,
-"type":"Skill",
-"jobs":[
-"Card draw",
-"Discard / Sly"
-],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Strong"
-},
-"SUPPRESS":{
-"name":"Suppress",
-"grade":"A",
-"score":80,
-"type":"Attack",
-"jobs":[
-"Single-target damage",
-"Weak / enemy Strength loss"
-],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Strong"
 },
 "TRACKING":{
 "name":"Tracking",
@@ -1173,56 +1190,54 @@
 "Damage scaling power",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.110.1: S (card may have changed since); NaveGreed v0.111: Strong"
+"views":"Two lists rate it: S, A (1 from before the card changed)"
 },
-"KNIFE_TRAP":{
-"name":"Knife Trap",
+"EXPOSE":{
+"name":"Expose",
 "grade":"A",
 "score":79,
 "type":"Skill",
 "jobs":[
-"Shivs"
+"Vulnerable"
 ],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: B; NaveGreed v0.111: Incredible; Opem v0.111: high (exact tier not read)",
-"disputed":true
+"views":"Four lists rate it: S, A, A, A"
 },
-"BLUR":{
-"name":"Blur",
+"HIDDEN_DAGGERS":{
+"name":"Hidden Daggers",
 "grade":"A",
-"score":78,
+"score":79,
 "type":"Skill",
 "jobs":[
-"Block"
+"Card draw",
+"Discard / Sly",
+"Shivs"
 ],
-"views":"JapaneseExport v0.110.1: A; Opem v0.98.2: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Strong"
+"views":"Four lists rate it: S, A, A, A"
+},
+"LEADING_STRIKE":{
+"name":"Leading Strike",
+"grade":"A",
+"score":75,
+"type":"Attack",
+"jobs":[
+"Shivs",
+"Single-target damage"
+],
+"views":"Three lists rate it: S, A, B",
+"disputed":true
 },
 "DEFLECT":{
 "name":"Deflect",
 "grade":"A",
-"score":77,
+"score":75,
 "type":"Skill",
 "jobs":[
 "Block"
 ],
-"views":"JapaneseExport v0.110.1: B; vmService list of 2026-04-21: A; NaveGreed v0.111: Strong; Opem v0.111: S",
-"notes":[
-"Opem: S, because 0-cost Block matters when energy is tight."
-]
-},
-"ABRASIVE":{
-"name":"Abrasive",
-"grade":"A",
-"score":75,
-"type":"Power",
-"jobs":[
-"Block scaling power",
-"Dexterity / Plating",
-"Discard / Sly"
-],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Good; Opem v0.111: S",
+"views":"Four lists rate it: S, A, A, B",
 "disputed":true,
 "notes":[
-"Opem: S. NaveGreed: Good."
+"0-cost Block matters when energy is tight."
 ]
 },
 "BLADE_DANCE":{
@@ -1234,7 +1249,7 @@
 "Card draw",
 "Shivs"
 ],
-"views":"JapaneseExport v0.110.1: A; Opem v0.98.2: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Strong"
+"views":"Four lists rate it: A, A, A, A"
 },
 "ECHOING_SLASH":{
 "name":"Echoing Slash",
@@ -1244,7 +1259,7 @@
 "jobs":[
 "AoE"
 ],
-"views":"JapaneseExport v0.110.1: A; Opem v0.98.2: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Strong"
+"views":"Four lists rate it: A, A, A, A"
 },
 "SIDESTEP":{
 "name":"Sidestep",
@@ -1254,149 +1269,115 @@
 "jobs":[
 "Energy"
 ],
-"views":"NaveGreed v0.111: Strong"
+"views":"One list rates it: A"
 },
-"ACROBATICS":{
-"name":"Acrobatics",
+"PHANTOM_BLADES":{
+"name":"Phantom Blades",
 "grade":"A",
-"score":69,
-"type":"Skill",
-"jobs":[
-"Card draw",
-"Discard / Sly"
-],
-"views":"JapaneseExport v0.110.1: S; Opem v0.98.2: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Good",
-"disputed":true
-},
-"DODGE_AND_ROLL":{
-"name":"Dodge and Roll",
-"grade":"A",
-"score":69,
-"type":"Skill",
-"jobs":[
-"Block"
-],
-"views":"JapaneseExport v0.110.1: S; Opem v0.98.2: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Good",
-"disputed":true
-},
-"ESCAPE_PLAN":{
-"name":"Escape Plan",
-"grade":"A",
-"score":69,
-"type":"Skill",
-"jobs":[
-"Block",
-"Card draw"
-],
-"views":"JapaneseExport v0.110.1: S; Opem v0.98.2: S; vmService list of 2026-04-21: S; NaveGreed v0.111: Good",
-"disputed":true
-},
-"FAN_OF_KNIVES":{
-"name":"Fan of Knives",
-"grade":"A",
-"score":68,
+"score":73,
 "type":"Power",
 "jobs":[
 "Damage scaling power",
+"Retain",
 "Shivs"
 ],
-"views":"JapaneseExport v0.110.1: C; Opem v0.98.2: B; vmService list of 2026-04-21: B; NaveGreed v0.111: Strong"
-},
-"CLOAK_AND_DAGGER":{
-"name":"Cloak and Dagger",
-"grade":"B",
-"score":66,
-"type":"Skill",
-"jobs":[
-"Block",
-"Card draw",
-"Shivs"
+"views":"Four lists rate it: S, S or A, B, B",
+"disputed":true,
+"notes":[
+"Gets the deck into Shivs cleanly."
 ],
-"views":"JapaneseExport v0.110.1: B; Opem v0.98.2: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Strong",
-"disputed":true
+"changed":"v0.113 lowered its extra Shiv damage from 9 (12) to 8 (11) after these grades: a small cut, the card does the same job."
 },
 "RICOCHET":{
 "name":"Ricochet",
-"grade":"B",
-"score":64,
+"grade":"A",
+"score":71,
 "type":"Attack",
 "jobs":[
 "Discard / Sly",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: B; Opem v0.98.2: A; vmService list of 2026-04-21: S; NaveGreed v0.111: Good"
+"views":"Four lists rate it: S, A, B, B",
+"disputed":true
 },
-"REFLEX":{
-"name":"Reflex",
-"grade":"B",
-"score":63,
+"KNIFE_TRAP":{
+"name":"Knife Trap",
+"grade":"A",
+"score":68,
 "type":"Skill",
 "jobs":[
-"Card draw",
-"Discard / Sly"
+"Shivs"
 ],
-"views":"JapaneseExport v0.110.1: S; vmService list of 2026-04-21: A; NaveGreed v0.111: Strong; Opem v0.111: F",
-"disputed":true,
-"notes":[
-"Opem: F, because Sly cards cost energy the Silent rarely has spare. NaveGreed: Strong."
-]
+"views":"Four lists rate it: S, S or A, B, C",
+"disputed":true
 },
 "BACKSTAB":{
 "name":"Backstab",
-"grade":"B",
-"score":63,
+"grade":"A",
+"score":68,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: B; Opem v0.98.2: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, A, B, B"
 },
 "PRECISE_CUT":{
 "name":"Precise Cut",
-"grade":"B",
-"score":63,
+"grade":"A",
+"score":68,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: B; Opem v0.98.2: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, A, B, B"
 },
-"ACCELERANT":{
-"name":"Accelerant",
+"FLECHETTES":{
+"name":"Flechettes",
 "grade":"B",
-"score":62,
-"type":"Power",
+"score":66,
+"type":"Attack",
 "jobs":[
-"Damage scaling power",
-"Poison"
+"Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: D; Opem v0.98.2: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Strong",
-"disputed":true,
-"notes":[
-"The card that makes the other Poison cards work."
-]
+"views":"Four lists rate it: A, A, A, C",
+"disputed":true
 },
 "ASSASSINATE":{
 "name":"Assassinate",
 "grade":"B",
-"score":62,
+"score":65,
 "type":"Attack",
 "jobs":[
 "Single-target damage",
 "Vulnerable"
 ],
-"views":"JapaneseExport v0.110.1: A; vmService list of 2026-04-21: B; NaveGreed v0.111: Good"
+"views":"Three lists rate it: A, B, B"
 },
-"SERPENT_FORM":{
-"name":"Serpent Form",
+"PINPOINT":{
+"name":"Pinpoint",
+"grade":"B",
+"score":63,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Three lists rate it: A, A, C",
+"disputed":true
+},
+"REFLEX":{
+"name":"Reflex",
 "grade":"B",
 "score":62,
-"type":"Power",
+"type":"Skill",
 "jobs":[
-"Damage scaling power"
+"Card draw",
+"Discard / Sly"
 ],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: D; NaveGreed v0.111: Strong",
-"disputed":true
+"views":"Four lists rate it: S, A, A, D",
+"disputed":true,
+"notes":[
+"Sly cards cost energy the Silent rarely has spare: strong in a deck with a discard outlet and the energy to use it, poor without."
+]
 },
 "DAGGER_SPRAY":{
 "name":"Dagger Spray",
@@ -1406,7 +1387,7 @@
 "jobs":[
 "AoE"
 ],
-"views":"JapaneseExport v0.110.1: B; Opem v0.98.2: B; vmService list of 2026-04-21: B; NaveGreed v0.111: Good"
+"views":"Four lists rate it: B, B, B, B"
 },
 "POUNCE":{
 "name":"Pounce",
@@ -1416,167 +1397,195 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: B; NaveGreed v0.111: Good"
+"views":"Two lists rate it: B, B"
+},
+"FAN_OF_KNIVES":{
+"name":"Fan of Knives",
+"grade":"B",
+"score":59,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Shivs"
+],
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
 },
 "WRAITH_FORM":{
 "name":"Wraith Form",
 "grade":"B",
-"score":59,
+"score":58,
 "type":"Power",
 "jobs":[
 "Block scaling power",
 "Damage prevention",
 "Dexterity / Plating"
 ],
-"views":"JapaneseExport v0.110.1: S; Opem v0.98.2: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Good"
+"views":"Four lists rate it: S, B, C, C",
+"disputed":true
 },
 "SHADOWMELD":{
 "name":"Shadowmeld",
 "grade":"B",
-"score":58,
+"score":55,
 "type":"Skill",
 "jobs":[],
-"views":"JapaneseExport v0.110.1: C; Opem v0.98.2: B; vmService list of 2026-04-21: B; NaveGreed v0.111: Good"
-},
-"PREDATOR":{
-"name":"Predator",
-"grade":"B",
-"score":56,
-"type":"Attack",
-"jobs":[
-"Card draw",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.110.1: B; Opem v0.98.2: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Good"
-},
-"DASH":{
-"name":"Dash",
-"grade":"B",
-"score":54,
-"type":"Attack",
-"jobs":[
-"Block",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.110.1: C; Opem v0.98.2: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Good"
+"views":"Four lists rate it: B, B, B, C"
 },
 "TACTICIAN":{
 "name":"Tactician",
 "grade":"B",
-"score":54,
+"score":55,
 "type":"Skill",
 "jobs":[
 "Discard / Sly",
 "Energy"
 ],
-"views":"JapaneseExport v0.110.1: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Good; Opem v0.111: F",
+"views":"Four lists rate it: A, A, B, D",
 "disputed":true,
 "notes":[
-"Opem: F (Sly cards cost energy the Silent rarely has spare). NaveGreed: Good."
+"It costs energy the Silent rarely has spare: good in a deck with the discard outlet and the energy to use it, poor without."
 ]
 },
-"FINISHER":{
-"name":"Finisher",
+"CLOAK_AND_DAGGER":{
+"name":"Cloak and Dagger",
 "grade":"B",
-"score":52,
-"type":"Attack",
+"score":54,
+"type":"Skill",
 "jobs":[
-"Single-target damage"
+"Block",
+"Card draw",
+"Shivs"
 ],
-"views":"JapaneseExport v0.110.1: C; Opem v0.98.2: C; vmService list of 2026-04-21: D; NaveGreed v0.111: Good",
+"views":"Four lists rate it: A, B, C, C",
 "disputed":true
 },
-"FLECHETTES":{
-"name":"Flechettes",
+"BURST":{
+"name":"Burst",
 "grade":"B",
-"score":50,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.110.1: A; Opem v0.98.2: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Only if needed",
-"disputed":true
-},
-"PINPOINT":{
-"name":"Pinpoint",
-"grade":"B",
-"score":50,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.110.1: A; vmService list of 2026-04-21: A; NaveGreed v0.111: Only if needed",
+"score":54,
+"type":"Skill",
+"jobs":[],
+"views":"Four lists rate it: A, B, C, C",
 "disputed":true
 },
 "UNTOUCHABLE":{
 "name":"Untouchable",
-"grade":"C",
-"score":49,
+"grade":"B",
+"score":53,
 "type":"Skill",
 "jobs":[
 "Block",
 "Discard / Sly"
 ],
-"views":"JapaneseExport v0.110.1: S; NaveGreed v0.111: Only if needed; Opem v0.111: low (exact tier not read)",
+"views":"Three lists rate it: S, C, C or D",
 "disputed":true,
 "notes":[
-"Low on both lists."
+"Rated low."
 ]
 },
 "SUCKER_PUNCH":{
 "name":"Sucker Punch",
-"grade":"C",
-"score":46,
+"grade":"B",
+"score":53,
 "type":"Attack",
 "jobs":[
 "Single-target damage",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.110.1: B; vmService list of 2026-04-21: B; NaveGreed v0.111: Only if needed"
+"views":"Three lists rate it: B, B, C"
 },
-"BURST":{
-"name":"Burst",
-"grade":"C",
-"score":46,
-"type":"Skill",
-"jobs":[],
-"views":"JapaneseExport v0.110.1: C; Opem v0.98.2: A; vmService list of 2026-04-21: B; NaveGreed v0.111: Only if needed"
-},
-"EXPERTISE":{
-"name":"Expertise",
-"grade":"C",
-"score":45,
-"type":"Skill",
+"PREDATOR":{
+"name":"Predator",
+"grade":"B",
+"score":50,
+"type":"Attack",
 "jobs":[
 "Card draw",
-"Retain"
+"Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: C (card may have changed since); NaveGreed v0.111: Good; Opem v0.111: F",
-"disputed":true,
-"notes":[
-"Opem: F (Sly cards cost energy the Silent rarely has spare). NaveGreed: Good."
+"views":"Four lists rate it: B, B, C, C"
+},
+"SERPENT_FORM":{
+"name":"Serpent Form",
+"grade":"C",
+"score":45,
+"type":"Power",
+"jobs":[
+"Damage scaling power"
 ],
-"changed":"v0.113 reworked it after these grades: it now draws 2 (3) and Retains the whole hand this turn. Judge it by that text; the grade is of the old card."
+"views":"Three lists rate it: A, C, D",
+"disputed":true
+},
+"DASH":{
+"name":"Dash",
+"grade":"C",
+"score":45,
+"type":"Attack",
+"jobs":[
+"Block",
+"Single-target damage"
+],
+"views":"Four lists rate it: B, C, C, C"
 },
 "SLICE":{
 "name":"Slice",
 "grade":"C",
-"score":42,
+"score":45,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: B; Opem v0.98.2: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Only if needed"
+"views":"Four lists rate it: B, C, C, C"
 },
 "STRANGLE":{
 "name":"Strangle",
 "grade":"C",
-"score":42,
+"score":45,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: C; Opem v0.98.2: C; vmService list of 2026-04-21: B; NaveGreed v0.111: Only if needed"
+"views":"Four lists rate it: B, C, C, C"
+},
+"ACCELERANT":{
+"name":"Accelerant",
+"grade":"C",
+"score":44,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Poison"
+],
+"views":"Four lists rate it: A, C, C, D",
+"disputed":true,
+"notes":[
+"The card that makes the other Poison cards work."
+]
+},
+"BUBBLE_BUBBLE":{
+"name":"Bubble Bubble",
+"grade":"C",
+"score":42,
+"type":"Skill",
+"jobs":[
+"Poison"
+],
+"views":"Four lists rate it: B, C, C, C or D",
+"notes":[
+"Feels terrible without Accelerant; Poison only to solve a specific fight, not once the deck is in Shivs."
+]
+},
+"FINISHER":{
+"name":"Finisher",
+"grade":"C",
+"score":40,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: B, C, C, D",
+"disputed":true
 },
 "FLICK_FLACK":{
 "name":"Flick-Flack",
@@ -1587,7 +1596,7 @@
 "AoE",
 "Discard / Sly"
 ],
-"views":"JapaneseExport v0.110.1: C (card may have changed since); NaveGreed v0.111: Only if needed"
+"views":"Two lists rate it: C, C (1 from before the card changed)"
 },
 "HAZE":{
 "name":"Haze",
@@ -1599,7 +1608,7 @@
 "Poison",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.110.1: C (card may have changed since); NaveGreed v0.111: Only if needed"
+"views":"Two lists rate it: C, C (1 from before the card changed)"
 },
 "MIRAGE":{
 "name":"Mirage",
@@ -1610,7 +1619,7 @@
 "AoE",
 "Poison"
 ],
-"views":"NaveGreed v0.111: Only if needed"
+"views":"One list rates it: C"
 },
 "OUTBREAK":{
 "name":"Outbreak",
@@ -1621,7 +1630,7 @@
 "AoE",
 "Poison"
 ],
-"views":"JapaneseExport v0.110.1: C (card may have changed since); NaveGreed v0.111: Only if needed"
+"views":"Two lists rate it: C, C (1 from before the card changed)"
 },
 "POISONED_STAB":{
 "name":"Poisoned Stab",
@@ -1632,7 +1641,7 @@
 "Poison",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Only if needed"
+"views":"Three lists rate it: C, C, C"
 },
 "SKEWER":{
 "name":"Skewer",
@@ -1642,7 +1651,7 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Only if needed"
+"views":"Three lists rate it: C, C, C"
 },
 "SNAKEBITE":{
 "name":"Snakebite",
@@ -1653,81 +1662,83 @@
 "Poison",
 "Retain"
 ],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Only if needed",
+"views":"Three lists rate it: C, C, C",
 "notes":[
 "Feels terrible without Accelerant; Poison only to solve a specific fight, not once the deck is in Shivs."
 ]
 },
-"BUBBLE_BUBBLE":{
-"name":"Bubble Bubble",
+"DAGGER_THROW":{
+"name":"Dagger Throw",
 "grade":"C",
-"score":39,
+"score":40,
+"type":"Attack",
+"jobs":[
+"Card draw",
+"Discard / Sly",
+"Single-target damage"
+],
+"views":"Four lists rate it: B, C, C, D",
+"disputed":true
+},
+"CORROSIVE_WAVE":{
+"name":"Corrosive Wave",
+"grade":"C",
+"score":38,
 "type":"Skill",
 "jobs":[
+"AoE",
+"Card draw",
 "Poison"
 ],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: B; NaveGreed v0.111: Only if needed; Opem v0.111: low (exact tier not read)",
+"views":"Four lists rate it: B, C, C or D, D",
+"disputed":true
+},
+"EXPERTISE":{
+"name":"Expertise",
+"grade":"C",
+"score":36,
+"type":"Skill",
+"jobs":[
+"Card draw",
+"Retain"
+],
+"views":"Three lists rate it: B, C, D (1 from before the card changed)",
+"disputed":true,
 "notes":[
-"Feels terrible without Accelerant; Poison only to solve a specific fight, not once the deck is in Shivs."
-]
+"It costs energy the Silent rarely has spare: good in a deck with the discard outlet and the energy to use it, poor without."
+],
+"changed":"v0.113 reworked it after these grades: it now draws 2 (3) and Retains the whole hand this turn. Judge it by that text; the grade is of the old card."
 },
 "HAND_TRICK":{
 "name":"Hand Trick",
 "grade":"C",
-"score":38,
+"score":35,
 "type":"Skill",
 "jobs":[
 "Block"
 ],
-"views":"JapaneseExport v0.110.1: C; Opem v0.98.2: C; vmService list of 2026-04-21: D; NaveGreed v0.111: Only if needed"
+"views":"Four lists rate it: C, C, C, D"
 },
 "SHADOW_STEP":{
 "name":"Shadow Step",
 "grade":"C",
-"score":38,
+"score":35,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Discard / Sly"
 ],
-"views":"JapaneseExport v0.110.1: C; Opem v0.98.2: C; vmService list of 2026-04-21: D; NaveGreed v0.111: Only if needed"
-},
-"ENVENOM":{
-"name":"Envenom",
-"grade":"C",
-"score":36,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Poison"
-],
-"views":"JapaneseExport v0.110.1: D; Opem v0.98.2: D; vmService list of 2026-04-21: C; NaveGreed v0.111: Only if needed"
-},
-"BULLET_TIME":{
-"name":"Bullet Time",
-"grade":"C",
-"score":34,
-"type":"Skill",
-"jobs":[],
-"views":"JapaneseExport v0.110.1: D; Opem v0.98.2: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Only if needed"
-},
-"NIGHTMARE":{
-"name":"Nightmare",
-"grade":"C",
-"score":34,
-"type":"Skill",
-"jobs":[],
-"views":"JapaneseExport v0.110.1: D; Opem v0.98.2: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Only if needed"
+"views":"Four lists rate it: C, C, C, D"
 },
 "DEADLY_POISON":{
 "name":"Deadly Poison",
 "grade":"C",
-"score":34,
+"score":32,
 "type":"Skill",
 "jobs":[
 "Poison"
 ],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: D; NaveGreed v0.111: Only if needed; Opem v0.111: low (exact tier not read)",
+"views":"Four lists rate it: C, C, C or D, D",
 "notes":[
 "Feels terrible without Accelerant. Take Poison only to solve a specific fight (the Waterfall Giant, the Eels), and not once the deck is in Shivs."
 ]
@@ -1735,88 +1746,89 @@
 "UP_MY_SLEEVE":{
 "name":"Up My Sleeve",
 "grade":"C",
-"score":34,
+"score":32,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Shivs"
 ],
-"views":"JapaneseExport v0.110.1: D; vmService list of 2026-04-21: C; NaveGreed v0.111: Only if needed; Opem v0.111: low (exact tier not read)"
-},
-"CORROSIVE_WAVE":{
-"name":"Corrosive Wave",
-"grade":"D",
-"score":29,
-"type":"Skill",
-"jobs":[
-"AoE",
-"Card draw",
-"Poison"
-],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: B; NaveGreed v0.111: Kinda just bad; Opem v0.111: low (exact tier not read)",
-"disputed":true
-},
-"DAGGER_THROW":{
-"name":"Dagger Throw",
-"grade":"D",
-"score":28,
-"type":"Attack",
-"jobs":[
-"Card draw",
-"Discard / Sly",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.110.1: B; Opem v0.98.2: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Kinda just bad",
-"disputed":true
+"views":"Four lists rate it: C, C, C or D, D"
 },
 "MASTER_PLANNER":{
 "name":"Master Planner",
-"grade":"D",
-"score":26,
+"grade":"C",
+"score":32,
 "type":"Power",
 "jobs":[],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Kinda just bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C, C, C or D, D"
 },
 "MURDER":{
 "name":"Murder",
-"grade":"D",
-"score":26,
+"grade":"C",
+"score":32,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: C; vmService list of 2026-04-21: C; NaveGreed v0.111: Kinda just bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C, C, C or D, D"
+},
+"ENVENOM":{
+"name":"Envenom",
+"grade":"C",
+"score":30,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Poison"
+],
+"views":"Four lists rate it: C, C, D, D"
 },
 "ANTICIPATE":{
 "name":"Anticipate",
 "grade":"D",
-"score":26,
+"score":27,
 "type":"Skill",
 "jobs":[
 "Dexterity / Plating"
 ],
-"views":"JapaneseExport v0.110.1: C (card may have changed since); NaveGreed v0.111: Kinda just bad"
+"views":"Two lists rate it: C, D (1 from before the card changed)"
+},
+"BULLET_TIME":{
+"name":"Bullet Time",
+"grade":"D",
+"score":25,
+"type":"Skill",
+"jobs":[],
+"views":"Four lists rate it: C, D, D, D"
+},
+"NIGHTMARE":{
+"name":"Nightmare",
+"grade":"D",
+"score":25,
+"type":"Skill",
+"jobs":[],
+"views":"Four lists rate it: C, D, D, D"
 },
 "GRAND_FINALE":{
 "name":"Grand Finale",
 "grade":"D",
-"score":21,
+"score":22,
 "type":"Attack",
 "jobs":[
 "AoE"
 ],
-"views":"JapaneseExport v0.110.1: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Kinda just bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C or D, D, D, D"
 },
 "STORM_OF_STEEL":{
 "name":"Storm of Steel",
 "grade":"D",
-"score":21,
+"score":22,
 "type":"Skill",
 "jobs":[
 "Discard / Sly",
 "Shivs"
 ],
-"views":"JapaneseExport v0.110.1: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Kinda just bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C or D, D, D, D"
 },
 "BOUNCING_FLASK":{
 "name":"Bouncing Flask",
@@ -1826,7 +1838,7 @@
 "jobs":[
 "Poison"
 ],
-"views":"JapaneseExport v0.110.1: D; Opem v0.98.2: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Kinda just bad"
+"views":"Four lists rate it: D, D, D, D"
 },
 "MEMENTO_MORI":{
 "name":"Memento Mori",
@@ -1836,7 +1848,7 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.110.1: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Kinda just bad",
+"views":"Three lists rate it: D, D, D",
 "changed":"v0.113 reworked it after these grades: now a 3-cost Attack with Sly that deals 19 (23) to the enemy with the lowest HP. Judge it by that text; the grade is of the old card."
 },
 "SPEEDSTER":{
@@ -1849,237 +1861,210 @@
 "Card draw",
 "Damage scaling power"
 ],
-"views":"JapaneseExport v0.110.1: D; vmService list of 2026-04-21: D; NaveGreed v0.111: Kinda just bad",
+"views":"Three lists rate it: D, D, D",
 "changed":"v0.113 raised its damage from 2 to 3 after these grades."
 }
 },
 "DEFECT":{
-"ECHO_FORM":{
-"name":"Echo Form",
-"grade":"S",
-"score":94,
-"type":"Power",
-"jobs":[],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: S; NaveGreed v0.111: why; Opem v0.111: high (exact tier not read)"
-},
 "SHATTER":{
 "name":"Shatter",
 "grade":"S",
-"score":94,
+"score":91,
 "type":"Attack",
 "jobs":[
 "AoE",
 "Evoke"
 ],
-"views":"JapaneseExport v0.109.0: S (card may have changed since); NaveGreed v0.111: why; Opem v0.111: high (exact tier not read)"
+"views":"Three lists rate it: S, S, S or A (1 from before the card changed)"
+},
+"ECHO_FORM":{
+"name":"Echo Form",
+"grade":"S",
+"score":90,
+"type":"Power",
+"jobs":[],
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "CHILL":{
 "name":"Chill",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Skill",
 "jobs":[
 "Frost orbs"
 ],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: S; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "DEFRAGMENT":{
 "name":"Defragment",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Power",
 "jobs":[
 "Block scaling power",
 "Damage scaling power",
 "Focus"
 ],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: S; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
-},
-"GENETIC_ALGORITHM":{
-"name":"Genetic Algorithm",
-"grade":"S",
-"score":89,
-"type":"Skill",
-"jobs":[
-"Block"
-],
-"views":"JapaneseExport v0.109.0: S; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "GLACIER":{
 "name":"Glacier",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Skill",
 "jobs":[
 "Block",
 "Frost orbs"
 ],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: S; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "OVERCLOCK":{
 "name":"Overclock",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Discard / Sly",
 "Status"
 ],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: S; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)",
+"views":"Four lists rate it: S, S, S, S or A",
 "notes":[
 "A Status generator for Flak Cannon."
 ]
 },
-"TRASH_TO_TREASURE":{
-"name":"Trash to Treasure",
-"grade":"S",
-"score":89,
-"type":"Power",
-"jobs":[
-"Block scaling power",
-"Damage scaling power",
-"Status"
-],
-"views":"JapaneseExport v0.109.0: S (card may have changed since); NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
-},
-"BIASED_COGNITION":{
-"name":"Biased Cognition",
-"grade":"S",
-"score":88,
-"type":"Power",
-"jobs":[
-"Block scaling power",
-"Damage scaling power",
-"Focus"
-],
-"views":"NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
-},
-"NULL":{
-"name":"Null",
-"grade":"S",
-"score":88,
-"type":"Attack",
-"jobs":[
-"Dark orbs",
-"Single-target damage",
-"Weak / enemy Strength loss"
-],
-"views":"NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
-},
-"FLAK_CANNON":{
-"name":"Flak Cannon",
-"grade":"S",
-"score":88,
-"type":"Attack",
-"jobs":[
-"Single-target damage",
-"Status"
-],
-"views":"JapaneseExport v0.109.0: A; vmService list of 2026-05-05: B; NaveGreed v0.111: why; Opem v0.111: high (exact tier not read)",
-"disputed":true,
-"notes":[
-"The payoff of the Status engine: pair it with Status generators (Overclock, Boost Away, TURBO)."
-]
-},
-"FIGHT_THROUGH":{
-"name":"Fight Through",
-"grade":"S",
-"score":87,
-"type":"Skill",
-"jobs":[
-"Block",
-"Discard / Sly"
-],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: A; vmService list of 2026-05-05: S; NaveGreed v0.111: Don’t think just click"
-},
-"SUPERCRITICAL":{
-"name":"Supercritical",
-"grade":"S",
-"score":87,
-"type":"Skill",
-"jobs":[
-"Energy"
-],
-"views":"JapaneseExport v0.109.0: S; Opem list of 2026-05-12: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click"
-},
-"BOOT_SEQUENCE":{
-"name":"Boot Sequence",
+"GENETIC_ALGORITHM":{
+"name":"Genetic Algorithm",
 "grade":"S",
 "score":87,
 "type":"Skill",
 "jobs":[
 "Block"
 ],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Three lists rate it: S, S, S or A"
 },
-"BUFFER":{
-"name":"Buffer",
+"TRASH_TO_TREASURE":{
+"name":"Trash to Treasure",
 "grade":"S",
 "score":87,
 "type":"Power",
 "jobs":[
+"Block scaling power",
+"Damage scaling power",
+"Status"
+],
+"views":"Three lists rate it: S, S, S or A (1 from before the card changed)"
+},
+"BIASED_COGNITION":{
+"name":"Biased Cognition",
+"grade":"S",
+"score":86,
+"type":"Power",
+"jobs":[
+"Block scaling power",
+"Damage scaling power",
+"Focus"
+],
+"views":"Two lists rate it: S, S or A"
+},
+"NULL":{
+"name":"Null",
+"grade":"S",
+"score":86,
+"type":"Attack",
+"jobs":[
+"Dark orbs",
+"Single-target damage",
+"Weak / enemy Strength loss"
+],
+"views":"Two lists rate it: S, S or A"
+},
+"MODDED":{
+"name":"Modded",
+"grade":"S",
+"score":86,
+"type":"Skill",
+"jobs":[
+"Card draw"
+],
+"views":"Four lists rate it: S, S, S, A"
+},
+"BOOT_SEQUENCE":{
+"name":"Boot Sequence",
+"grade":"A",
+"score":84,
+"type":"Skill",
+"jobs":[
+"Block"
+],
+"views":"Four lists rate it: S, S, S or A, A"
+},
+"BUFFER":{
+"name":"Buffer",
+"grade":"A",
+"score":84,
+"type":"Power",
+"jobs":[
 "Block scaling power"
 ],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S or A, A"
 },
 "DARKNESS":{
 "name":"Darkness",
-"grade":"S",
-"score":87,
+"grade":"A",
+"score":84,
 "type":"Skill",
 "jobs":[
 "Dark orbs"
 ],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S or A, A"
 },
 "ICE_LANCE":{
 "name":"Ice Lance",
-"grade":"S",
-"score":87,
+"grade":"A",
+"score":84,
 "type":"Attack",
 "jobs":[
 "Frost orbs",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S or A, A"
 },
 "MACHINE_LEARNING":{
 "name":"Machine Learning",
-"grade":"S",
-"score":87,
+"grade":"A",
+"score":84,
 "type":"Power",
 "jobs":[
 "Card draw"
 ],
-"views":"JapaneseExport v0.109.0: S; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S or A, A"
 },
-"COOLHEADED":{
-"name":"Coolheaded",
-"grade":"S",
-"score":86,
+"FIGHT_THROUGH":{
+"name":"Fight Through",
+"grade":"A",
+"score":82,
 "type":"Skill",
 "jobs":[
-"Card draw",
-"Frost orbs"
+"Block",
+"Discard / Sly"
 ],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click"
+"views":"Four lists rate it: S, S, A, A"
 },
-"HAILSTORM":{
-"name":"Hailstorm",
-"grade":"S",
-"score":86,
-"type":"Power",
+"SUPERCRITICAL":{
+"name":"Supercritical",
+"grade":"A",
+"score":82,
+"type":"Skill",
 "jobs":[
-"AoE",
-"Damage scaling power"
+"Energy"
 ],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click"
+"views":"Four lists rate it: S, S, A, A"
 },
 "BULK_UP":{
 "name":"Bulk Up",
-"grade":"S",
-"score":85,
+"grade":"A",
+"score":80,
 "type":"Power",
 "jobs":[
 "Block scaling power",
@@ -2087,54 +2072,114 @@
 "Dexterity / Plating",
 "Strength"
 ],
-"views":"JapaneseExport v0.109.0: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S or A, A, A"
 },
 "COLD_SNAP":{
 "name":"Cold Snap",
-"grade":"S",
-"score":85,
+"grade":"A",
+"score":80,
 "type":"Attack",
 "jobs":[
 "Frost orbs",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S or A, A, A"
 },
 "SUBROUTINE":{
 "name":"Subroutine",
-"grade":"S",
-"score":85,
+"grade":"A",
+"score":80,
 "type":"Power",
 "jobs":[
 "Energy"
 ],
-"views":"JapaneseExport v0.109.0: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S or A, A, A"
 },
 "TURBO":{
 "name":"TURBO",
-"grade":"S",
-"score":85,
+"grade":"A",
+"score":80,
 "type":"Skill",
 "jobs":[
 "Discard / Sly",
 "Energy"
 ],
-"views":"JapaneseExport v0.109.0: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)",
+"views":"Four lists rate it: S, S or A, A, A",
 "notes":[
 "A Status generator for Flak Cannon."
 ]
 },
+"FLAK_CANNON":{
+"name":"Flak Cannon",
+"grade":"A",
+"score":79,
+"type":"Attack",
+"jobs":[
+"Single-target damage",
+"Status"
+],
+"views":"Four lists rate it: S, S or A, A, B",
+"disputed":true,
+"notes":[
+"The payoff of the Status engine: pair it with Status generators (Overclock, Boost Away, TURBO)."
+]
+},
+"COOLHEADED":{
+"name":"Coolheaded",
+"grade":"A",
+"score":79,
+"type":"Skill",
+"jobs":[
+"Card draw",
+"Frost orbs"
+],
+"views":"Four lists rate it: S, A, A, A"
+},
+"HAILSTORM":{
+"name":"Hailstorm",
+"grade":"A",
+"score":79,
+"type":"Power",
+"jobs":[
+"AoE",
+"Damage scaling power"
+],
+"views":"Four lists rate it: S, A, A, A"
+},
+"COOLANT":{
+"name":"Coolant",
+"grade":"A",
+"score":79,
+"type":"Power",
+"jobs":[
+"Block scaling power"
+],
+"views":"Four lists rate it: S, A, A, A"
+},
+"ITERATION":{
+"name":"Iteration",
+"grade":"A",
+"score":77,
+"type":"Power",
+"jobs":[
+"Card draw",
+"Status"
+],
+"views":"Four lists rate it: S, S or A, A, B",
+"disputed":true
+},
 "BOOST_AWAY":{
 "name":"Boost Away",
 "grade":"A",
-"score":84,
+"score":75,
 "type":"Skill",
 "jobs":[
 "Block",
 "Discard / Sly",
 "Status"
 ],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: B; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click",
+"views":"Four lists rate it: S, A, A, B",
+"disputed":true,
 "notes":[
 "A Status generator for Flak Cannon."
 ]
@@ -2142,78 +2187,26 @@
 "CHARGE_BATTERY":{
 "name":"Charge Battery",
 "grade":"A",
-"score":84,
+"score":75,
 "type":"Skill",
 "jobs":[
 "Block",
 "Energy"
 ],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: B; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click"
+"views":"Four lists rate it: S, A, A, B",
+"disputed":true
 },
 "HOLOGRAM":{
 "name":"Hologram",
 "grade":"A",
-"score":84,
+"score":75,
 "type":"Skill",
 "jobs":[
 "Block",
 "Discard / Sly"
 ],
-"views":"JapaneseExport v0.109.0: B; Opem list of 2026-05-12: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Don’t think just click"
-},
-"ITERATION":{
-"name":"Iteration",
-"grade":"A",
-"score":83,
-"type":"Power",
-"jobs":[
-"Card draw",
-"Status"
-],
-"views":"JapaneseExport v0.109.0: A; vmService list of 2026-05-05: B; NaveGreed v0.111: Don’t think just click; Opem v0.111: high (exact tier not read)"
-},
-"COMPILE_DRIVER":{
-"name":"Compile Driver",
-"grade":"A",
-"score":80,
-"type":"Attack",
-"jobs":[
-"Card draw",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: A; vmService list of 2026-05-05: B; NaveGreed v0.111: Don’t think just click",
+"views":"Four lists rate it: S, A, A, B",
 "disputed":true
-},
-"MODDED":{
-"name":"Modded",
-"grade":"A",
-"score":80,
-"type":"Skill",
-"jobs":[
-"Card draw"
-],
-"views":"JapaneseExport v0.109.0: S; Opem list of 2026-05-12: S; vmService list of 2026-05-05: S; NaveGreed v0.111: Powerful but you can’t just click"
-},
-"SKIM":{
-"name":"Skim",
-"grade":"A",
-"score":78,
-"type":"Skill",
-"jobs":[
-"Card draw"
-],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: C; vmService list of 2026-05-05: C; NaveGreed v0.111: Don’t think just click",
-"disputed":true
-},
-"COOLANT":{
-"name":"Coolant",
-"grade":"A",
-"score":76,
-"type":"Power",
-"jobs":[
-"Block scaling power"
-],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: A; vmService list of 2026-05-05: S; NaveGreed v0.111: Powerful but you can’t just click"
 },
 "BARRAGE":{
 "name":"Barrage",
@@ -2223,7 +2216,8 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: S; Opem list of 2026-05-12: A; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
+"views":"Four lists rate it: S, A, A, B",
+"disputed":true
 },
 "CAPACITOR":{
 "name":"Capacitor",
@@ -2234,7 +2228,8 @@
 "Block scaling power",
 "Damage scaling power"
 ],
-"views":"JapaneseExport v0.109.0: S; Opem list of 2026-05-12: B; vmService list of 2026-05-05: A; NaveGreed v0.111: Powerful but you can’t just click"
+"views":"Four lists rate it: S, A, A, B",
+"disputed":true
 },
 "GO_FOR_THE_EYES":{
 "name":"Go for the Eyes",
@@ -2245,7 +2240,7 @@
 "Single-target damage",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Powerful but you can’t just click"
+"views":"Four lists rate it: A, A, A, A"
 },
 "LOOP":{
 "name":"Loop",
@@ -2256,7 +2251,8 @@
 "Block scaling power",
 "Damage scaling power"
 ],
-"views":"JapaneseExport v0.109.0: S; Opem list of 2026-05-12: B; vmService list of 2026-05-05: A; NaveGreed v0.111: Powerful but you can’t just click"
+"views":"Four lists rate it: S, A, A, B",
+"disputed":true
 },
 "REFRACT":{
 "name":"Refract",
@@ -2267,7 +2263,7 @@
 "Glass orbs",
 "Single-target damage"
 ],
-"views":"NaveGreed v0.111: Powerful but you can’t just click"
+"views":"One list rates it: A"
 },
 "ROCKET_PUNCH":{
 "name":"Rocket Punch",
@@ -2279,7 +2275,7 @@
 "Single-target damage",
 "Status"
 ],
-"views":"NaveGreed v0.111: Powerful but you can’t just click"
+"views":"One list rates it: A"
 },
 "SHADOW_SHIELD":{
 "name":"Shadow Shield",
@@ -2290,7 +2286,7 @@
 "Block",
 "Dark orbs"
 ],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: A; vmService list of 2026-05-05: A; NaveGreed v0.111: Powerful but you can’t just click"
+"views":"Four lists rate it: A, A, A, A"
 },
 "THUNDER":{
 "name":"Thunder",
@@ -2301,29 +2297,7 @@
 "Damage scaling power",
 "Evoke"
 ],
-"views":"NaveGreed v0.111: Powerful but you can’t just click"
-},
-"SPINNER":{
-"name":"Spinner",
-"grade":"A",
-"score":72,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Glass orbs"
-],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: B; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
-},
-"ALL_FOR_ONE":{
-"name":"All for One",
-"grade":"A",
-"score":70,
-"type":"Attack",
-"jobs":[
-"Discard / Sly",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.109.0: B; Opem list of 2026-05-12: B; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
+"views":"One list rates it: A"
 },
 "HELIX_DRILL":{
 "name":"Helix Drill",
@@ -2333,304 +2307,362 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: B (card may have changed since); NaveGreed v0.111: Powerful but you can’t just click"
+"views":"Two lists rate it: A, B (1 from before the card changed)"
 },
-"BALL_LIGHTNING":{
-"name":"Ball Lightning",
+"COMPACT":{
+"name":"Compact",
 "grade":"A",
 "score":70,
-"type":"Attack",
+"type":"Skill",
 "jobs":[
-"Lightning orbs",
-"Single-target damage"
+"Block",
+"Status"
 ],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: C; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
+"views":"Four lists rate it: S, A, A, C",
+"disputed":true,
+"notes":[
+"Nerfed; no longer covers the Status engine."
+]
 },
-"FTL":{
-"name":"FTL",
+"SPINNER":{
+"name":"Spinner",
 "grade":"A",
-"score":70,
+"score":68,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Glass orbs"
+],
+"views":"Four lists rate it: A, A, B, B"
+},
+"COMPILE_DRIVER":{
+"name":"Compile Driver",
+"grade":"B",
+"score":66,
 "type":"Attack",
 "jobs":[
 "Card draw",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: C; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
+"views":"Four lists rate it: S, A, B, C",
+"disputed":true
 },
-"LIGHTNING_ROD":{
-"name":"Lightning Rod",
-"grade":"A",
-"score":70,
-"type":"Skill",
+"ALL_FOR_ONE":{
+"name":"All for One",
+"grade":"B",
+"score":64,
+"type":"Attack",
 "jobs":[
-"Block",
-"Lightning orbs"
+"Discard / Sly",
+"Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: B; vmService list of 2026-05-05: A; NaveGreed v0.111: Powerful but you can’t just click"
-},
-"SIGNAL_BOOST":{
-"name":"Signal Boost",
-"grade":"A",
-"score":70,
-"type":"Skill",
-"jobs":[],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: C; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
-},
-"SMOKESTACK":{
-"name":"Smokestack",
-"grade":"A",
-"score":70,
-"type":"Power",
-"jobs":[
-"AoE",
-"Damage scaling power",
-"Status"
-],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: B; vmService list of 2026-05-05: A; NaveGreed v0.111: Powerful but you can’t just click"
+"views":"Four lists rate it: A, B, B, B"
 },
 "UPROAR":{
 "name":"Uproar",
-"grade":"A",
-"score":70,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.109.0: A; Opem list of 2026-05-12: D (card may have changed since); NaveGreed v0.111: Powerful but you can’t just click"
-},
-"GLASSWORK":{
-"name":"Glasswork",
-"grade":"A",
-"score":68,
-"type":"Skill",
-"jobs":[
-"Block",
-"Glass orbs"
-],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: B; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
-},
-"LEAP":{
-"name":"Leap",
-"grade":"A",
-"score":68,
-"type":"Skill",
-"jobs":[
-"Block"
-],
-"views":"JapaneseExport v0.109.0: B; Opem list of 2026-05-12: C; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
-},
-"MULTI_CAST":{
-"name":"Multi-Cast",
-"grade":"A",
-"score":68,
-"type":"Skill",
-"jobs":[
-"Evoke"
-],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: B; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
-},
-"SCAVENGE":{
-"name":"Scavenge",
-"grade":"A",
-"score":68,
-"type":"Skill",
-"jobs":[
-"Energy",
-"Exhaust outlet"
-],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: B; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click"
-},
-"MOMENTUM_STRIKE":{
-"name":"Momentum Strike",
 "grade":"B",
 "score":64,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: C (card may have changed since); NaveGreed v0.111: Powerful but you can’t just click",
+"views":"Three lists rate it: A, A, D (1 from before the card changed)",
+"disputed":true
+},
+"MOMENTUM_STRIKE":{
+"name":"Momentum Strike",
+"grade":"B",
+"score":63,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Two lists rate it: A, C (1 from before the card changed)",
+"disputed":true
+},
+"BALL_LIGHTNING":{
+"name":"Ball Lightning",
+"grade":"B",
+"score":62,
+"type":"Attack",
+"jobs":[
+"Lightning orbs",
+"Single-target damage"
+],
+"views":"Four lists rate it: A, A, B, C",
+"disputed":true
+},
+"FTL":{
+"name":"FTL",
+"grade":"B",
+"score":62,
+"type":"Attack",
+"jobs":[
+"Card draw",
+"Single-target damage"
+],
+"views":"Four lists rate it: A, A, B, C",
+"disputed":true
+},
+"LIGHTNING_ROD":{
+"name":"Lightning Rod",
+"grade":"B",
+"score":62,
+"type":"Skill",
+"jobs":[
+"Block",
+"Lightning orbs"
+],
+"views":"Four lists rate it: A, A, B, C",
+"disputed":true
+},
+"SIGNAL_BOOST":{
+"name":"Signal Boost",
+"grade":"B",
+"score":62,
+"type":"Skill",
+"jobs":[],
+"views":"Four lists rate it: A, A, B, C",
+"disputed":true
+},
+"SMOKESTACK":{
+"name":"Smokestack",
+"grade":"B",
+"score":62,
+"type":"Power",
+"jobs":[
+"AoE",
+"Damage scaling power",
+"Status"
+],
+"views":"Four lists rate it: A, A, B, C",
+"disputed":true
+},
+"SKIM":{
+"name":"Skim",
+"grade":"B",
+"score":61,
+"type":"Skill",
+"jobs":[
+"Card draw"
+],
+"views":"Four lists rate it: S, A, C, C",
+"disputed":true
+},
+"GLASSWORK":{
+"name":"Glasswork",
+"grade":"B",
+"score":59,
+"type":"Skill",
+"jobs":[
+"Block",
+"Glass orbs"
+],
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
+},
+"LEAP":{
+"name":"Leap",
+"grade":"B",
+"score":59,
+"type":"Skill",
+"jobs":[
+"Block"
+],
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
+},
+"MULTI_CAST":{
+"name":"Multi-Cast",
+"grade":"B",
+"score":59,
+"type":"Skill",
+"jobs":[
+"Evoke"
+],
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
+},
+"SCAVENGE":{
+"name":"Scavenge",
+"grade":"B",
+"score":59,
+"type":"Skill",
+"jobs":[
+"Energy",
+"Exhaust outlet"
+],
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
+},
+"CONSUMING_SHADOW":{
+"name":"Consuming Shadow",
+"grade":"B",
+"score":59,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Dark orbs",
+"Evoke"
+],
+"views":"Four lists rate it: A, B, B, C",
 "disputed":true
 },
 "FUSION":{
 "name":"Fusion",
 "grade":"B",
-"score":62,
+"score":58,
 "type":"Skill",
 "jobs":[],
-"views":"JapaneseExport v0.109.0: B; NaveGreed v0.111: Powerful but you can’t just click; Opem v0.111: C (name read from card text only)"
-},
-"METEOR_STRIKE":{
-"name":"Meteor Strike",
-"grade":"B",
-"score":55,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.109.0: C; vmService list of 2026-05-05: B; NaveGreed v0.111: Powerful but you can’t just click; Opem v0.111: F",
-"disputed":true,
-"notes":[
-"NaveGreed: powerful but you can't just click it. Opem: F."
-]
-},
-"RAINBOW":{
-"name":"Rainbow",
-"grade":"B",
-"score":55,
-"type":"Skill",
-"jobs":[
-"Dark orbs",
-"Frost orbs",
-"Lightning orbs"
-],
-"views":"JapaneseExport v0.109.0: B; vmService list of 2026-05-05: C; NaveGreed v0.111: Powerful but you can’t just click; Opem v0.111: F",
-"disputed":true,
-"notes":[
-"NaveGreed: powerful but you can't just click it. Opem: F."
-]
-},
-"STORM":{
-"name":"Storm",
-"grade":"B",
-"score":55,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Lightning orbs"
-],
-"views":"JapaneseExport v0.109.0: C; vmService list of 2026-05-05: D; NaveGreed v0.111: Powerful but you can’t just click; Opem v0.111: C (name read from card text only)",
+"views":"Three lists rate it: A, B, C",
 "disputed":true
 },
-"COMPACT":{
-"name":"Compact",
+"QUADCAST":{
+"name":"Quadcast",
 "grade":"B",
-"score":52,
+"score":58,
 "type":"Skill",
 "jobs":[
-"Block",
-"Status"
+"Evoke"
 ],
-"views":"JapaneseExport v0.109.0: S; Opem list of 2026-05-12: A; vmService list of 2026-05-05: A; NaveGreed v0.111: I guess you could use these",
-"disputed":true,
-"notes":[
-"Nerfed; no longer covers the Status engine."
-]
+"views":"Three lists rate it: A, B, C",
+"disputed":true
+},
+"HOTFIX":{
+"name":"Hotfix",
+"grade":"B",
+"score":58,
+"type":"Skill",
+"jobs":[
+"Focus"
+],
+"views":"Four lists rate it: A, A, C, C",
+"disputed":true
 },
 "SUNDER":{
 "name":"Sunder",
 "grade":"B",
-"score":50,
+"score":52,
 "type":"Attack",
 "jobs":[
 "Energy",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: A (card may have changed since); NaveGreed v0.111: I guess you could use these",
+"views":"Two lists rate it: A, C (1 from before the card changed)",
 "disputed":true
-},
-"QUADCAST":{
-"name":"Quadcast",
-"grade":"C",
-"score":48,
-"type":"Skill",
-"jobs":[
-"Evoke"
-],
-"views":"Opem list of 2026-05-12: A; vmService list of 2026-05-05: B; NaveGreed v0.111: I guess you could use these",
-"disputed":true
-},
-"CONSUMING_SHADOW":{
-"name":"Consuming Shadow",
-"grade":"C",
-"score":48,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Dark orbs",
-"Evoke"
-],
-"views":"JapaneseExport v0.109.0: B; Opem list of 2026-05-12: B; vmService list of 2026-05-05: A; NaveGreed v0.111: I guess you could use these",
-"disputed":true
-},
-"HOTFIX":{
-"name":"Hotfix",
-"grade":"C",
-"score":47,
-"type":"Skill",
-"jobs":[
-"Focus"
-],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: A; vmService list of 2026-05-05: A; NaveGreed v0.111: I guess you could use these"
 },
 "SYNTHESIS":{
 "name":"Synthesis",
+"grade":"B",
+"score":50,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Two lists rate it: B, C"
+},
+"DOUBLE_ENERGY":{
+"name":"Double Energy",
+"grade":"B",
+"score":50,
+"type":"Skill",
+"jobs":[],
+"views":"Four lists rate it: B, B, C, C"
+},
+"GUNK_UP":{
+"name":"Gunk Up",
+"grade":"C",
+"score":49,
+"type":"Attack",
+"jobs":[
+"Discard / Sly",
+"Single-target damage",
+"Status"
+],
+"views":"Four lists rate it: A, C, C, C",
+"disputed":true
+},
+"METEOR_STRIKE":{
+"name":"Meteor Strike",
 "grade":"C",
 "score":46,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: B; NaveGreed v0.111: I guess you could use these"
+"views":"Four lists rate it: A, B, C, D",
+"disputed":true,
+"notes":[
+"Powerful, but not an automatic pick: it needs the deck that plays it and is poor outside one."
+]
 },
-"DOUBLE_ENERGY":{
-"name":"Double Energy",
+"RAINBOW":{
+"name":"Rainbow",
 "grade":"C",
-"score":45,
+"score":46,
 "type":"Skill",
-"jobs":[],
-"views":"JapaneseExport v0.109.0: B; vmService list of 2026-05-05: B; NaveGreed v0.111: I guess you could use these; Opem v0.111: C (name read from card text only)"
-},
-"GUNK_UP":{
-"name":"Gunk Up",
-"grade":"C",
-"score":44,
-"type":"Attack",
 "jobs":[
-"Discard / Sly",
-"Single-target damage",
-"Status"
+"Dark orbs",
+"Frost orbs",
+"Lightning orbs"
 ],
-"views":"JapaneseExport v0.109.0: A; vmService list of 2026-05-05: C; NaveGreed v0.111: I guess you could use these; Opem v0.111: C (name read from card text only)"
+"views":"Four lists rate it: A, B, C, D",
+"disputed":true,
+"notes":[
+"Powerful, but not an automatic pick: it needs the deck that plays it and is poor outside one."
+]
 },
 "FERAL":{
 "name":"Feral",
 "grade":"C",
-"score":42,
+"score":45,
 "type":"Power",
 "jobs":[
 "Damage scaling power"
 ],
-"views":"JapaneseExport v0.109.0: B; vmService list of 2026-05-05: C; NaveGreed v0.111: I guess you could use these; Opem v0.111: C (name read from card text only)"
+"views":"Four lists rate it: B, C, C, C"
 },
 "ADAPTIVE_STRIKE":{
 "name":"Adaptive Strike",
 "grade":"C",
-"score":42,
+"score":45,
 "type":"Attack",
 "jobs":[
 "Discard / Sly",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: C; vmService list of 2026-05-05: B; NaveGreed v0.111: I guess you could use these"
+"views":"Four lists rate it: B, C, C, C"
 },
 "BEAM_CELL":{
 "name":"Beam Cell",
 "grade":"C",
-"score":42,
+"score":45,
 "type":"Attack",
 "jobs":[
 "Single-target damage",
 "Vulnerable"
 ],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: C; vmService list of 2026-05-05: B; NaveGreed v0.111: I guess you could use these"
+"views":"Four lists rate it: B, C, C, C"
 },
 "CREATIVE_AI":{
 "name":"Creative AI",
 "grade":"C",
-"score":42,
+"score":45,
 "type":"Power",
 "jobs":[],
-"views":"JapaneseExport v0.109.0: B; Opem list of 2026-05-12: C; vmService list of 2026-05-05: C; NaveGreed v0.111: I guess you could use these"
+"views":"Four lists rate it: B, C, C, C"
+},
+"STORM":{
+"name":"Storm",
+"grade":"C",
+"score":44,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Lightning orbs"
+],
+"views":"Four lists rate it: A, C, C, D",
+"disputed":true
 },
 "FOCUSED_STRIKE":{
 "name":"Focused Strike",
@@ -2641,7 +2673,8 @@
 "Focus",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: D; Opem list of 2026-05-12: C; vmService list of 2026-05-05: B; NaveGreed v0.111: I guess you could use these"
+"views":"Four lists rate it: B, C, C, D",
+"disputed":true
 },
 "HYPERBEAM":{
 "name":"Hyperbeam",
@@ -2652,7 +2685,7 @@
 "AoE",
 "Focus"
 ],
-"views":"NaveGreed v0.111: I guess you could use these"
+"views":"One list rates it: C"
 },
 "REBOOT":{
 "name":"Reboot",
@@ -2662,7 +2695,7 @@
 "jobs":[
 "Card draw"
 ],
-"views":"JapaneseExport v0.109.0: C; Opem list of 2026-05-12: C; vmService list of 2026-05-05: C; NaveGreed v0.111: I guess you could use these"
+"views":"Four lists rate it: C, C, C, C"
 },
 "SYNCHRONIZE":{
 "name":"Synchronize",
@@ -2672,71 +2705,72 @@
 "jobs":[
 "Focus"
 ],
-"views":"NaveGreed v0.111: I guess you could use these"
-},
-"CLAW":{
-"name":"Claw",
-"grade":"C",
-"score":34,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.109.0: D; Opem list of 2026-05-12: D; vmService list of 2026-05-05: D; NaveGreed v0.111: I guess you could use these"
+"views":"One list rates it: C"
 },
 "TESLA_COIL":{
 "name":"Tesla Coil",
 "grade":"C",
-"score":31,
+"score":37,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: B; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)",
+"views":"Three lists rate it: B, C or D, D",
 "disputed":true
 },
 "SCRAPE":{
 "name":"Scrape",
-"grade":"D",
-"score":26,
+"grade":"C",
+"score":32,
 "type":"Attack",
 "jobs":[
 "Card draw",
 "Discard / Sly",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.109.0: D; vmService list of 2026-05-05: B; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: B, C or D, D, D",
+"disputed":true
 },
 "SWEEPING_BEAM":{
 "name":"Sweeping Beam",
 "grade":"D",
-"score":24,
+"score":28,
 "type":"Attack",
 "jobs":[
 "AoE",
 "Card draw"
 ],
-"views":"JapaneseExport v0.109.0: D; vmService list of 2026-05-05: C; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C, C or D, D, D"
 },
 "TEMPEST":{
 "name":"Tempest",
 "grade":"D",
-"score":24,
+"score":28,
 "type":"Skill",
 "jobs":[
 "Lightning orbs"
 ],
-"views":"JapaneseExport v0.109.0: C; vmService list of 2026-05-05: D; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C, C or D, D, D"
 },
 "VOLTAIC":{
 "name":"Voltaic",
 "grade":"D",
-"score":24,
+"score":28,
 "type":"Skill",
 "jobs":[
 "Lightning orbs"
 ],
-"views":"JapaneseExport v0.109.0: C; vmService list of 2026-05-05: D; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C, C or D, D, D"
+},
+"CLAW":{
+"name":"Claw",
+"grade":"D",
+"score":25,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: C, D, D, D"
 },
 "WHITE_NOISE":{
 "name":"White Noise",
@@ -2744,58 +2778,47 @@
 "score":22,
 "type":"Skill",
 "jobs":[],
-"views":"JapaneseExport v0.109.0: C; vmService list of 2026-05-05: D; NaveGreed v0.111: Bad; Opem v0.111: F (name read from card text only)",
+"views":"Four lists rate it: C, D, D, D",
 "notes":[
-"Opem's board shows F; his spoken view is unclear in the transcript."
+"One list puts it at the bottom without a clear reason: weigh the card's own text."
 ]
 },
 "CHAOS":{
 "name":"Chaos",
 "grade":"D",
-"score":21,
+"score":22,
 "type":"Skill",
 "jobs":[],
-"views":"JapaneseExport v0.109.0: D; vmService list of 2026-05-05: D; NaveGreed v0.111: Bad; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C or D, D, D, D"
 }
 },
 "REGENT":{
-"GUARDS":{
-"name":"GUARDS!!!",
-"grade":"S",
-"score":94,
-"type":"Skill",
-"jobs":[],
-"views":"JapaneseExport v0.103.2: S; vmService list of 2026-03-11: S; NaveGreed v0.111: Out of this world broken; Opem v0.111: high (exact tier not read)"
-},
 "REFLECT":{
 "name":"Reflect",
 "grade":"S",
-"score":94,
+"score":95,
 "type":"Skill",
 "jobs":[
 "Block",
 "Star spender"
 ],
-"views":"NaveGreed v0.111: SSSS; Opem v0.111: Gg",
+"views":"Two lists rate it: S, S",
 "notes":[
-"Opem keeps it in his top tier although his chat said it should go down."
+"Top tier, with a remark that it belongs a little lower than the very best."
 ]
 },
-"TYRANNY":{
-"name":"Tyranny",
+"GUARDS":{
+"name":"GUARDS!!!",
 "grade":"S",
-"score":92,
-"type":"Power",
-"jobs":[
-"Card draw",
-"Exhaust outlet"
-],
-"views":"JapaneseExport v0.103.2: A; vmService list of 2026-03-11: S; NaveGreed v0.111: Out of this world broken; Opem v0.111: high (exact tier not read)"
+"score":90,
+"type":"Skill",
+"jobs":[],
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "BIG_BANG":{
 "name":"Big Bang",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Skill",
 "jobs":[
 "Card draw",
@@ -2803,45 +2826,69 @@
 "Forge",
 "Star gain"
 ],
-"views":"JapaneseExport v0.103.2: S; vmService list of 2026-03-11: S; NaveGreed v0.111: SSSS; Opem v0.111: high (exact tier not read)"
-},
-"CHARGE":{
-"name":"CHARGE!!",
-"grade":"S",
-"score":89,
-"type":"Skill",
-"jobs":[
-"Card draw"
-],
-"views":"JapaneseExport v0.103.2: S; NaveGreed v0.111: SSSS; Opem v0.111: high (exact tier not read)",
-"changed":"v0.113 lowered the Minion Dive Bomb damage from 13 (16) to 11 (13) after these grades: a small cut, the card does the same job."
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "CHILD_OF_THE_STARS":{
 "name":"Child of the Stars",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Power",
 "jobs":[
 "Block scaling power"
 ],
-"views":"JapaneseExport v0.103.2: S; vmService list of 2026-03-11: S; NaveGreed v0.111: SSSS; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "CONVERGENCE":{
 "name":"Convergence",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Skill",
 "jobs":[
 "Energy",
 "Retain",
 "Star gain"
 ],
-"views":"JapaneseExport v0.103.2: S; vmService list of 2026-03-11: S; NaveGreed v0.111: SSSS; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
+},
+"PILLAR_OF_CREATION":{
+"name":"Pillar of Creation",
+"grade":"S",
+"score":88,
+"type":"Power",
+"jobs":[
+"Block scaling power"
+],
+"views":"Two lists rate it: S, A",
+"notes":[
+"Rated in the top tier or just below it."
+]
+},
+"TYRANNY":{
+"name":"Tyranny",
+"grade":"S",
+"score":87,
+"type":"Power",
+"jobs":[
+"Card draw",
+"Exhaust outlet"
+],
+"views":"Four lists rate it: S, S, S or A, A"
+},
+"CHARGE":{
+"name":"CHARGE!!",
+"grade":"S",
+"score":87,
+"type":"Skill",
+"jobs":[
+"Card draw"
+],
+"views":"Three lists rate it: S, S, S or A",
+"changed":"v0.113 lowered the Minion Dive Bomb damage from 13 (16) to 11 (13) after these grades: a small cut, the card does the same job."
 },
 "METEOR_SHOWER":{
 "name":"Meteor Shower",
 "grade":"S",
-"score":89,
+"score":87,
 "type":"Attack",
 "jobs":[
 "AoE",
@@ -2849,57 +2896,59 @@
 "Vulnerable",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.103.2: S; NaveGreed v0.111: SSSS; Opem v0.111: high (exact tier not read)"
+"views":"Three lists rate it: S, S, S or A"
 },
 "SPECTRUM_SHIFT":{
 "name":"Spectrum Shift",
-"grade":"S",
-"score":85,
+"grade":"A",
+"score":80,
 "type":"Power",
 "jobs":[
 "Card draw"
 ],
-"views":"JapaneseExport v0.103.2: S; vmService list of 2026-03-11: B; NaveGreed v0.111: SSSS; Opem v0.111: high (exact tier not read)"
-},
-"PILLAR_OF_CREATION":{
-"name":"Pillar of Creation",
-"grade":"A",
-"score":84,
-"type":"Power",
-"jobs":[
-"Block scaling power"
-],
-"views":"NaveGreed v0.111: Strong; Opem v0.111: Gg",
-"notes":[
-"Opem: his top tier. NaveGreed: Strong."
-]
-},
-"ORBIT":{
-"name":"Orbit",
-"grade":"A",
-"score":82,
-"type":"Power",
-"jobs":[
-"Energy"
-],
-"views":"JapaneseExport v0.103.2: A; vmService list of 2026-03-11: A; NaveGreed v0.111: SSSS; Opem v0.111: A",
-"notes":[
-"NaveGreed: 'I lose when I don't have Orbit.' Opem: A."
-]
+"views":"Four lists rate it: S, S, S or A, B",
+"disputed":true
 },
 "GLOW":{
 "name":"Glow",
 "grade":"A",
-"score":77,
+"score":80,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Star gain"
 ],
-"views":"JapaneseExport v0.103.2: S; Opem list of 2026-04-16: A; NaveGreed v0.111: Strong",
+"views":"Three lists rate it: S, A, A",
 "notes":[
-"NaveGreed rates it partly for his infinite-combo style."
+"Rated partly for infinite-combo decks: count it at its grade only when the deck is small enough to cycle."
 ]
+},
+"ORBIT":{
+"name":"Orbit",
+"grade":"A",
+"score":79,
+"type":"Power",
+"jobs":[
+"Energy"
+],
+"views":"Four lists rate it: S, A, A, A",
+"notes":[
+"A key card: runs are reported lost for want of it."
+]
+},
+"COMET":{
+"name":"Comet",
+"grade":"A",
+"score":79,
+"type":"Attack",
+"jobs":[
+"Single-target damage",
+"Star spender",
+"Vulnerable",
+"Weak / enemy Strength loss"
+],
+"views":"Four lists rate it: S, S, A, B",
+"disputed":true
 },
 "ASTRAL_PULSE":{
 "name":"Astral Pulse",
@@ -2910,7 +2959,7 @@
 "AoE",
 "Star spender"
 ],
-"views":"NaveGreed v0.111: Strong",
+"views":"One list rates it: A",
 "notes":[
 "Act 1 AoE that handles the Frog Parasite and the Eels."
 ]
@@ -2921,7 +2970,7 @@
 "score":75,
 "type":"Skill",
 "jobs":[],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: A; NaveGreed v0.111: Strong"
+"views":"Three lists rate it: A, A, A"
 },
 "BULWARK":{
 "name":"Bulwark",
@@ -2932,7 +2981,7 @@
 "Block",
 "Forge"
 ],
-"views":"NaveGreed v0.111: Strong"
+"views":"One list rates it: A"
 },
 "COLLISION_COURSE":{
 "name":"Collision Course",
@@ -2942,7 +2991,7 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"NaveGreed v0.111: Strong",
+"views":"One list rates it: A",
 "notes":[
 "Handles the Skulking Colony and similar act 1 fights."
 ]
@@ -2958,7 +3007,8 @@
 "Vulnerable",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: B; vmService list of 2026-03-11: S; NaveGreed v0.111: Strong"
+"views":"Four lists rate it: S, A, A, B",
+"disputed":true
 },
 "REFINE_BLADE":{
 "name":"Refine Blade",
@@ -2969,7 +3019,31 @@
 "Energy",
 "Forge"
 ],
-"views":"NaveGreed v0.111: Strong"
+"views":"One list rates it: A"
+},
+"KNOW_THY_PLACE":{
+"name":"Know Thy Place",
+"grade":"A",
+"score":75,
+"type":"Skill",
+"jobs":[
+"Vulnerable",
+"Weak / enemy Strength loss"
+],
+"views":"Four lists rate it: S, A, A, B",
+"disputed":true
+},
+"PARTICLE_WALL":{
+"name":"Particle Wall",
+"grade":"A",
+"score":75,
+"type":"Skill",
+"jobs":[
+"Block",
+"Star spender"
+],
+"views":"Four lists rate it: S, A, A, B",
+"disputed":true
 },
 "CRASH_LANDING":{
 "name":"Crash Landing",
@@ -2979,156 +3053,148 @@
 "jobs":[
 "AoE"
 ],
-"views":"JapaneseExport v0.103.2: S; Opem list of 2026-04-16: S; vmService list of 2026-03-11: C; NaveGreed v0.111: Strong"
-},
-"VOID_FORM":{
-"name":"Void Form",
-"grade":"A",
-"score":72,
-"type":"Power",
-"jobs":[],
-"views":"JapaneseExport v0.103.2: S; Opem list of 2026-04-16: C; NaveGreed v0.111: Strong"
-},
-"BOMBARDMENT":{
-"name":"Bombardment",
-"grade":"A",
-"score":70,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.103.2: B; Opem list of 2026-04-16: B; NaveGreed v0.111: Strong"
-},
-"ARSENAL":{
-"name":"Arsenal",
-"grade":"A",
-"score":70,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Strength"
-],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: A; NaveGreed v0.111: Strong"
-},
-"COMET":{
-"name":"Comet",
-"grade":"B",
-"score":68,
-"type":"Attack",
-"jobs":[
-"Single-target damage",
-"Star spender",
-"Vulnerable",
-"Weak / enemy Strength loss"
-],
-"views":"JapaneseExport v0.103.2: S; Opem list of 2026-04-16: A; vmService list of 2026-03-11: S; NaveGreed v0.111: Good",
+"views":"Four lists rate it: S, S, A, C",
 "disputed":true
-},
-"KNOW_THY_PLACE":{
-"name":"Know Thy Place",
-"grade":"B",
-"score":66,
-"type":"Skill",
-"jobs":[
-"Vulnerable",
-"Weak / enemy Strength loss"
-],
-"views":"JapaneseExport v0.103.2: S; Opem list of 2026-04-16: A; vmService list of 2026-03-11: A; NaveGreed v0.111: Good"
-},
-"PARTICLE_WALL":{
-"name":"Particle Wall",
-"grade":"B",
-"score":66,
-"type":"Skill",
-"jobs":[
-"Block",
-"Star spender"
-],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: A; vmService list of 2026-03-11: S; NaveGreed v0.111: Good"
-},
-"BUNDLE_OF_JOY":{
-"name":"Bundle of Joy",
-"grade":"B",
-"score":64,
-"type":"Skill",
-"jobs":[
-"Card draw"
-],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: A; NaveGreed v0.111: Good"
 },
 "ROYAL_GAMBLE":{
 "name":"Royal Gamble",
-"grade":"B",
-"score":64,
+"grade":"A",
+"score":71,
 "type":"Skill",
 "jobs":[
 "Star gain",
 "Star spender"
 ],
-"views":"JapaneseExport v0.103.2: S; Opem list of 2026-04-16: B; vmService list of 2026-03-11: A; NaveGreed v0.111: Good"
+"views":"Four lists rate it: S, A, B, B",
+"disputed":true
+},
+"BUNDLE_OF_JOY":{
+"name":"Bundle of Joy",
+"grade":"A",
+"score":70,
+"type":"Skill",
+"jobs":[
+"Card draw"
+],
+"views":"Three lists rate it: A, A, B"
+},
+"VOID_FORM":{
+"name":"Void Form",
+"grade":"A",
+"score":68,
+"type":"Power",
+"jobs":[],
+"views":"Three lists rate it: S, A, C",
+"disputed":true
 },
 "MAKE_IT_SO":{
 "name":"Make It So",
-"grade":"B",
-"score":63,
+"grade":"A",
+"score":68,
 "type":"Attack",
 "jobs":[
 "Card draw",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: A; vmService list of 2026-03-11: B; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, A, B, B"
 },
 "MANIFEST_AUTHORITY":{
 "name":"Manifest Authority",
-"grade":"B",
-"score":63,
+"grade":"A",
+"score":68,
 "type":"Skill",
 "jobs":[
 "Block"
 ],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: A; vmService list of 2026-03-11: B; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, A, B, B"
+},
+"DYING_STAR":{
+"name":"Dying Star",
+"grade":"B",
+"score":66,
+"type":"Attack",
+"jobs":[
+"AoE",
+"Star spender",
+"Weak / enemy Strength loss"
+],
+"views":"Four lists rate it: S, A, B, C",
+"disputed":true
+},
+"BOMBARDMENT":{
+"name":"Bombardment",
+"grade":"B",
+"score":65,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Three lists rate it: A, B, B"
 },
 "GATHER_LIGHT":{
 "name":"Gather Light",
 "grade":"B",
-"score":62,
+"score":65,
 "type":"Skill",
 "jobs":[
 "Block",
 "Star gain"
 ],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: B; NaveGreed v0.111: Good"
+"views":"Three lists rate it: A, B, B"
 },
 "KINGLY_KICK":{
 "name":"Kingly Kick",
 "grade":"B",
-"score":62,
+"score":65,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: B; NaveGreed v0.111: Good"
+"views":"Three lists rate it: A, B, B"
 },
 "CLOAK_OF_STARS":{
 "name":"Cloak of Stars",
 "grade":"B",
-"score":62,
+"score":64,
 "type":"Skill",
 "jobs":[
 "Block",
 "Star spender"
 ],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: B; vmService list of 2026-03-11: B; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, B, B, B"
 },
 "HIDDEN_CACHE":{
 "name":"Hidden Cache",
 "grade":"B",
-"score":62,
+"score":64,
 "type":"Skill",
 "jobs":[
 "Star gain"
 ],
-"views":"JapaneseExport v0.103.2: B; Opem list of 2026-04-16: B; vmService list of 2026-03-11: A; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, B, B, B"
+},
+"ARSENAL":{
+"name":"Arsenal",
+"grade":"B",
+"score":63,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Strength"
+],
+"views":"Three lists rate it: A, A, C",
+"disputed":true
+},
+"RADIATE":{
+"name":"Radiate",
+"grade":"B",
+"score":62,
+"type":"Attack",
+"jobs":[
+"AoE"
+],
+"views":"Four lists rate it: A, A, B, C",
+"disputed":true
 },
 "ALIGNMENT":{
 "name":"Alignment",
@@ -3139,9 +3205,9 @@
 "Energy",
 "Star spender"
 ],
-"views":"NaveGreed v0.111: Good",
+"views":"One list rates it: B",
 "notes":[
-"NaveGreed rates it partly for his infinite-combo style."
+"Rated partly for infinite-combo decks: count it at its grade only when the deck is small enough to cycle."
 ]
 },
 "BLACK_HOLE":{
@@ -3153,7 +3219,7 @@
 "AoE",
 "Damage scaling power"
 ],
-"views":"JapaneseExport v0.103.2: B; Opem list of 2026-04-16: B; vmService list of 2026-03-11: B; NaveGreed v0.111: Good"
+"views":"Four lists rate it: B, B, B, B"
 },
 "GLITTERSTREAM":{
 "name":"Glitterstream",
@@ -3163,7 +3229,7 @@
 "jobs":[
 "Block"
 ],
-"views":"JapaneseExport v0.103.2: B; Opem list of 2026-04-16: B; NaveGreed v0.111: Good"
+"views":"Three lists rate it: B, B, B"
 },
 "GUIDING_STAR":{
 "name":"Guiding Star",
@@ -3175,7 +3241,7 @@
 "Single-target damage",
 "Star spender"
 ],
-"views":"NaveGreed v0.111: Good"
+"views":"One list rates it: B"
 },
 "KINGLY_PUNCH":{
 "name":"Kingly Punch",
@@ -3185,7 +3251,7 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: B; Opem list of 2026-04-16: B; NaveGreed v0.111: Good"
+"views":"Three lists rate it: B, B, B"
 },
 "ROYALTIES":{
 "name":"Royalties",
@@ -3193,7 +3259,7 @@
 "score":60,
 "type":"Power",
 "jobs":[],
-"views":"NaveGreed v0.111: Good"
+"views":"One list rates it: B"
 },
 "SPOILS_OF_BATTLE":{
 "name":"Spoils of Battle",
@@ -3204,9 +3270,9 @@
 "Card draw",
 "Forge"
 ],
-"views":"NaveGreed v0.111: Good",
+"views":"One list rates it: B",
 "notes":[
-"NaveGreed rates it partly for his infinite-combo style."
+"Rated partly for infinite-combo decks: count it at its grade only when the deck is small enough to cycle."
 ]
 },
 "SWORD_SAGE":{
@@ -3217,82 +3283,81 @@
 "jobs":[
 "Damage scaling power"
 ],
-"views":"NaveGreed v0.111: Good"
+"views":"One list rates it: B"
+},
+"GLIMMER":{
+"name":"Glimmer",
+"grade":"B",
+"score":59,
+"type":"Skill",
+"jobs":[
+"Card draw"
+],
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
+},
+"DECISIONS_DECISIONS":{
+"name":"Decisions, Decisions",
+"grade":"B",
+"score":55,
+"type":"Skill",
+"jobs":[
+"Card draw",
+"Star spender"
+],
+"views":"Four lists rate it: B, B, B, C"
 },
 "CELESTIAL_MIGHT":{
 "name":"Celestial Might",
 "grade":"B",
-"score":57,
+"score":53,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: B; NaveGreed v0.111: Good"
+"views":"Three lists rate it: B, B, C"
 },
-"WROUGHT_IN_WAR":{
-"name":"Wrought in War",
+"QUASAR":{
+"name":"Quasar",
 "grade":"B",
-"score":54,
-"type":"Attack",
+"score":52,
+"type":"Skill",
 "jobs":[
-"Forge",
-"Single-target damage"
+"Star spender"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; NaveGreed v0.111: Good"
+"views":"Four lists rate it: A, A, C, D",
+"disputed":true,
+"notes":[
+"Upgrade-hungry: weak until upgraded, well rated once it is."
+],
+"upgrade":"upgrade-hungry: weak until upgraded"
 },
 "HEAVENLY_DRILL":{
 "name":"Heavenly Drill",
 "grade":"B",
-"score":52,
+"score":51,
 "type":"Attack",
 "jobs":[
 "Energy",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: B; vmService list of 2026-03-11: A; NaveGreed v0.111: Good; Opem v0.111: F",
+"views":"Four lists rate it: A, B, B, D",
 "disputed":true,
 "notes":[
-"NaveGreed: Good. Opem: F."
+"The lists rate it from B to the bottom: take it only for a job this deck needs."
 ]
 },
-"QUASAR":{
-"name":"Quasar",
-"grade":"B",
-"score":51,
-"type":"Skill",
-"jobs":[
-"Star spender"
-],
-"views":"JapaneseExport v0.103.2: A; vmService list of 2026-03-11: D; NaveGreed v0.111: Situational; Opem v0.111: A",
-"disputed":true,
-"notes":[
-"NaveGreed: Situational, too upgrade-hungry. Opem: A."
-],
-"upgrade":"upgrade-hungry: weak until upgraded"
-},
-"DYING_STAR":{
-"name":"Dying Star",
+"SEEKING_EDGE":{
+"name":"Seeking Edge",
 "grade":"B",
 "score":50,
-"type":"Attack",
+"type":"Power",
 "jobs":[
 "AoE",
-"Star spender",
-"Weak / enemy Strength loss"
+"Damage scaling power",
+"Forge"
 ],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: B; vmService list of 2026-03-11: S; NaveGreed v0.111: Situational",
-"disputed":true
-},
-"RADIATE":{
-"name":"Radiate",
-"grade":"C",
-"score":49,
-"type":"Attack",
-"jobs":[
-"AoE"
-],
-"views":"JapaneseExport v0.103.2: A; Opem list of 2026-04-16: B; vmService list of 2026-03-11: A; NaveGreed v0.111: Situational",
-"disputed":true
+"views":"Four lists rate it: B, B, C, C"
 },
 "SUPERMASSIVE":{
 "name":"Supermassive",
@@ -3302,144 +3367,131 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: B; vmService list of 2026-03-11: D; NaveGreed v0.111: Situational; Opem v0.111: A",
+"views":"Four lists rate it: A, B, C, D",
 "disputed":true,
 "notes":[
-"NaveGreed: Situational, too upgrade-hungry. Opem: A."
+"Upgrade-hungry: weak until upgraded, well rated once it is."
 ],
 "upgrade":"upgrade-hungry: weak until upgraded"
-},
-"GLIMMER":{
-"name":"Glimmer",
-"grade":"C",
-"score":48,
-"type":"Skill",
-"jobs":[
-"Card draw"
-],
-"views":"JapaneseExport v0.103.2: B; Opem list of 2026-04-16: B; vmService list of 2026-03-11: A; NaveGreed v0.111: Situational",
-"disputed":true
-},
-"CRUSH_UNDER":{
-"name":"Crush Under",
-"grade":"C",
-"score":46,
-"type":"Attack",
-"jobs":[
-"AoE",
-"Weak / enemy Strength loss"
-],
-"views":"NaveGreed v0.111: Good; Opem v0.111: F",
-"disputed":true,
-"notes":[
-"NaveGreed: Good. Opem: F."
-]
-},
-"DECISIONS_DECISIONS":{
-"name":"Decisions, Decisions",
-"grade":"C",
-"score":46,
-"type":"Skill",
-"jobs":[
-"Card draw",
-"Star spender"
-],
-"views":"JapaneseExport v0.103.2: B; Opem list of 2026-04-16: B; vmService list of 2026-03-11: B; NaveGreed v0.111: Situational"
-},
-"SEEKING_EDGE":{
-"name":"Seeking Edge",
-"grade":"C",
-"score":44,
-"type":"Power",
-"jobs":[
-"AoE",
-"Damage scaling power",
-"Forge"
-],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: B; vmService list of 2026-03-11: B; NaveGreed v0.111: Situational"
 },
 "COSMIC_INDIFFERENCE":{
 "name":"Cosmic Indifference",
 "grade":"C",
-"score":44,
+"score":49,
 "type":"Skill",
 "jobs":[
 "Block",
 "Discard / Sly"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; vmService list of 2026-03-11: A; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: A, C, C, C",
+"disputed":true
 },
 "FOREGONE_CONCLUSION":{
 "name":"Foregone Conclusion",
 "grade":"C",
-"score":44,
+"score":49,
 "type":"Skill",
 "jobs":[
 "Card draw"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; vmService list of 2026-03-11: A; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: A, C, C, C",
+"disputed":true
 },
 "GENESIS":{
 "name":"Genesis",
 "grade":"C",
-"score":44,
+"score":49,
 "type":"Power",
 "jobs":[
 "Star gain"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; vmService list of 2026-03-11: A; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: A, C, C, C",
+"disputed":true
+},
+"WROUGHT_IN_WAR":{
+"name":"Wrought in War",
+"grade":"C",
+"score":47,
+"type":"Attack",
+"jobs":[
+"Forge",
+"Single-target damage"
+],
+"views":"Three lists rate it: B, C, C"
 },
 "I_AM_INVINCIBLE":{
 "name":"I Am Invincible",
 "grade":"C",
-"score":43,
+"score":47,
 "type":"Skill",
 "jobs":[
 "Block"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: B; NaveGreed v0.111: Situational"
+"views":"Three lists rate it: B, C, C"
+},
+"THE_SMITH":{
+"name":"The Smith",
+"grade":"C",
+"score":46,
+"type":"Skill",
+"jobs":[
+"Forge",
+"Star spender"
+],
+"views":"Four lists rate it: A, C, C, C or D",
+"disputed":true
 },
 "LUNAR_BLAST":{
 "name":"Lunar Blast",
+"grade":"C",
+"score":45,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: B, C, C, C"
+},
+"PALE_BLUE_DOT":{
+"name":"Pale Blue Dot",
+"grade":"C",
+"score":45,
+"type":"Power",
+"jobs":[
+"Card draw"
+],
+"views":"Four lists rate it: B, C, C, C"
+},
+"SHINING_STRIKE":{
+"name":"Shining Strike",
+"grade":"C",
+"score":45,
+"type":"Attack",
+"jobs":[
+"Single-target damage",
+"Star gain"
+],
+"views":"Four lists rate it: B, C, C, C"
+},
+"STARDUST":{
+"name":"Stardust",
+"grade":"C",
+"score":44,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: A, C, C, D",
+"disputed":true
+},
+"KNOCKOUT_BLOW":{
+"name":"Knockout Blow",
 "grade":"C",
 "score":42,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; vmService list of 2026-03-11: B; NaveGreed v0.111: Situational"
-},
-"PALE_BLUE_DOT":{
-"name":"Pale Blue Dot",
-"grade":"C",
-"score":42,
-"type":"Power",
-"jobs":[
-"Card draw"
-],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; vmService list of 2026-03-11: B; NaveGreed v0.111: Situational"
-},
-"SHINING_STRIKE":{
-"name":"Shining Strike",
-"grade":"C",
-"score":42,
-"type":"Attack",
-"jobs":[
-"Single-target damage",
-"Star gain"
-],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; vmService list of 2026-03-11: B; NaveGreed v0.111: Situational"
-},
-"THE_SMITH":{
-"name":"The Smith",
-"grade":"C",
-"score":41,
-"type":"Skill",
-"jobs":[
-"Forge",
-"Star spender"
-],
-"views":"JapaneseExport v0.103.2: A; vmService list of 2026-03-11: C; NaveGreed v0.111: Situational; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: B, C, C, C or D"
 },
 "CRESCENT_SPEAR":{
 "name":"Crescent Spear",
@@ -3450,7 +3502,7 @@
 "Single-target damage",
 "Star spender"
 ],
-"views":"NaveGreed v0.111: Situational"
+"views":"One list rates it: C"
 },
 "DEVASTATE":{
 "name":"Devastate",
@@ -3461,7 +3513,7 @@
 "Single-target damage",
 "Star spender"
 ],
-"views":"NaveGreed v0.111: Situational"
+"views":"One list rates it: C"
 },
 "FURNACE":{
 "name":"Furnace",
@@ -3472,7 +3524,7 @@
 "Damage scaling power",
 "Forge"
 ],
-"views":"NaveGreed v0.111: Situational"
+"views":"One list rates it: C"
 },
 "MONARCHS_GAZE":{
 "name":"Monarch's Gaze",
@@ -3483,7 +3535,7 @@
 "Block scaling power",
 "Weak / enemy Strength loss"
 ],
-"views":"NaveGreed v0.111: Situational"
+"views":"One list rates it: C"
 },
 "NEUTRON_AEGIS":{
 "name":"Neutron Aegis",
@@ -3495,7 +3547,8 @@
 "Dexterity / Plating",
 "Star spender"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: D; vmService list of 2026-03-11: B; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: B, C, C, D",
+"disputed":true
 },
 "PARRY":{
 "name":"Parry",
@@ -3505,7 +3558,7 @@
 "jobs":[
 "Block scaling power"
 ],
-"views":"NaveGreed v0.111: Situational"
+"views":"One list rates it: C"
 },
 "PATTER":{
 "name":"Patter",
@@ -3515,28 +3568,61 @@
 "jobs":[
 "Block"
 ],
-"views":"NaveGreed v0.111: Situational"
+"views":"One list rates it: C"
 },
-"KNOCKOUT_BLOW":{
-"name":"Knockout Blow",
+"CONQUEROR":{
+"name":"Conqueror",
 "grade":"C",
-"score":39,
+"score":40,
+"type":"Skill",
+"jobs":[
+"Forge"
+],
+"views":"Four lists rate it: B, C, C, D",
+"disputed":true
+},
+"PHOTON_CUT":{
+"name":"Photon Cut",
+"grade":"C",
+"score":38,
 "type":"Attack",
 "jobs":[
+"Card draw",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: C; vmService list of 2026-03-11: B; NaveGreed v0.111: Situational; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: B, C, C or D, D",
+"disputed":true,
+"notes":[
+"Upgrade-hungry; rated low."
+],
+"upgrade":"upgrade-hungry: weak until upgraded"
 },
-"HEGEMONY":{
-"name":"Hegemony",
+"SEVEN_STARS":{
+"name":"Seven Stars",
 "grade":"C",
-"score":36,
+"score":38,
 "type":"Attack",
 "jobs":[
-"Energy",
-"Single-target damage"
+"AoE",
+"Star spender"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: D; vmService list of 2026-03-11: D; NaveGreed v0.111: Situational"
+"views":"Four lists rate it: B, C, C or D, D",
+"disputed":true
+},
+"CRUSH_UNDER":{
+"name":"Crush Under",
+"grade":"C",
+"score":35,
+"type":"Attack",
+"jobs":[
+"AoE",
+"Weak / enemy Strength loss"
+],
+"views":"Two lists rate it: B, D",
+"disputed":true,
+"notes":[
+"The lists rate it from B to the bottom: take it only for a job this deck needs."
+]
 },
 "THE_SEALED_THRONE":{
 "name":"The Sealed Throne",
@@ -3547,100 +3633,61 @@
 "Star gain",
 "Star spender"
 ],
-"views":"NaveGreed v0.111: Situational; Opem v0.111: low (exact tier not read)"
-},
-"STARDUST":{
-"name":"Stardust",
-"grade":"D",
-"score":30,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; vmService list of 2026-03-11: A; NaveGreed v0.111: Rarely used",
-"disputed":true
+"views":"Two lists rate it: C, C or D"
 },
 "BEAT_INTO_SHAPE":{
 "name":"Beat into Shape",
-"grade":"D",
-"score":29,
+"grade":"C",
+"score":35,
 "type":"Attack",
 "jobs":[
 "Forge",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: C (card may have changed since); Opem list of 2026-04-16: B (card may have changed since); NaveGreed v0.111: Rarely used",
-"disputed":true
-},
-"PHOTON_CUT":{
-"name":"Photon Cut",
-"grade":"D",
-"score":29,
-"type":"Attack",
-"jobs":[
-"Card draw",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.103.2: B; vmService list of 2026-03-11: C; NaveGreed v0.111: Rarely used; Opem v0.111: low (exact tier not read)",
-"disputed":true,
-"notes":[
-"Upgrade-hungry; low on both lists."
-],
-"upgrade":"upgrade-hungry: weak until upgraded"
-},
-"SEVEN_STARS":{
-"name":"Seven Stars",
-"grade":"D",
-"score":29,
-"type":"Attack",
-"jobs":[
-"AoE",
-"Star spender"
-],
-"views":"JapaneseExport v0.103.2: C; vmService list of 2026-03-11: B; NaveGreed v0.111: Rarely used; Opem v0.111: low (exact tier not read)",
-"disputed":true
-},
-"CONQUEROR":{
-"name":"Conqueror",
-"grade":"D",
-"score":28,
-"type":"Skill",
-"jobs":[
-"Forge"
-],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; vmService list of 2026-03-11: B; NaveGreed v0.111: Rarely used",
+"views":"Three lists rate it: B, C, D (2 from before the card changed)",
 "disputed":true
 },
 "SOLAR_STRIKE":{
 "name":"Solar Strike",
-"grade":"D",
-"score":26,
+"grade":"C",
+"score":33,
 "type":"Attack",
 "jobs":[
 "Single-target damage",
 "Star gain"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: C; NaveGreed v0.111: Rarely used"
+"views":"Three lists rate it: C, C, D"
+},
+"HEGEMONY":{
+"name":"Hegemony",
+"grade":"C",
+"score":30,
+"type":"Attack",
+"jobs":[
+"Energy",
+"Single-target damage"
+],
+"views":"Four lists rate it: C, C, D, D"
 },
 "PROPHESIZE":{
 "name":"Prophesize",
-"grade":"D",
-"score":24,
+"grade":"C",
+"score":30,
 "type":"Skill",
 "jobs":[
 "Card draw"
 ],
-"views":"JapaneseExport v0.103.2: C; Opem list of 2026-04-16: D; vmService list of 2026-03-11: C; NaveGreed v0.111: Rarely used"
+"views":"Four lists rate it: C, C, D, D"
 },
 "HEIRLOOM_HAMMER":{
 "name":"Heirloom Hammer",
 "grade":"D",
-"score":23,
+"score":27,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.103.2: D; Opem list of 2026-04-16: C; NaveGreed v0.111: Rarely used"
+"views":"Three lists rate it: C, D, D"
 },
 "MONOLOGUE":{
 "name":"Monologue",
@@ -3648,7 +3695,7 @@
 "score":20,
 "type":"Skill",
 "jobs":[],
-"views":"JapaneseExport v0.103.2: D; Opem list of 2026-04-16: D; vmService list of 2026-03-11: D; NaveGreed v0.111: Rarely used"
+"views":"Four lists rate it: D, D, D, D"
 },
 "RESONANCE":{
 "name":"Resonance",
@@ -3660,7 +3707,7 @@
 "Star spender",
 "Weak / enemy Strength loss"
 ],
-"views":"NaveGreed v0.111: Rarely used"
+"views":"One list rates it: D"
 },
 "SUMMON_FORTH":{
 "name":"Summon Forth",
@@ -3670,7 +3717,7 @@
 "jobs":[
 "Forge"
 ],
-"views":"NaveGreed v0.111: Rarely used"
+"views":"One list rates it: D"
 },
 "TERRAFORMING":{
 "name":"Terraforming",
@@ -3678,19 +3725,19 @@
 "score":20,
 "type":"Skill",
 "jobs":[],
-"views":"NaveGreed v0.111: Rarely used"
+"views":"One list rates it: D"
 }
 },
 "NECROBINDER":{
 "THE_SCYTHE":{
 "name":"The Scythe",
 "grade":"S",
-"score":95,
+"score":91,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"NaveGreed v0.111: Out of this world broken; Opem v0.111: high (exact tier not read)",
+"views":"Two lists rate it: S, S or A",
 "notes":[
 "The best floor-one card until late act 2."
 ]
@@ -3698,63 +3745,34 @@
 "DEMESNE":{
 "name":"Demesne",
 "grade":"S",
-"score":94,
+"score":90,
 "type":"Power",
 "jobs":[
 "Card draw",
 "Energy"
 ],
-"views":"JapaneseExport v0.107.1: S; vmService list of 2026-03-18: S; NaveGreed v0.111: Out of this world broken; Opem v0.111: high (exact tier not read)"
-},
-"DEATHBRINGER":{
-"name":"Deathbringer",
-"grade":"S",
-"score":89,
-"type":"Skill",
-"jobs":[
-"AoE",
-"Doom",
-"Weak / enemy Strength loss"
-],
-"views":"JapaneseExport v0.107.1: S; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)",
-"notes":[
-"A hallway-fight answer early in the run."
-]
-},
-"DEFY":{
-"name":"Defy",
-"grade":"S",
-"score":89,
-"type":"Skill",
-"jobs":[
-"Block",
-"Weak / enemy Strength loss"
-],
-"views":"JapaneseExport v0.107.1: S; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)",
-"notes":[
-"A hallway-fight answer early in the run."
-]
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "FRIENDSHIP":{
 "name":"Friendship",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Power",
 "jobs":[
 "Energy",
 "Strength"
 ],
-"views":"JapaneseExport v0.107.1: S; vmService list of 2026-03-18: S; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
 },
 "LETHALITY":{
 "name":"Lethality",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Power",
 "jobs":[
 "Damage scaling power"
 ],
-"views":"JapaneseExport v0.107.1: S; vmService list of 2026-03-18: S; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)",
+"views":"Four lists rate it: S, S, S, S or A",
 "notes":[
 "Late game: pair with a big attack (Eradicate, Squeeze, The Scythe)."
 ]
@@ -3762,159 +3780,207 @@
 "NEUROSURGE":{
 "name":"Neurosurge",
 "grade":"S",
-"score":89,
+"score":88,
 "type":"Power",
 "jobs":[
 "Card draw",
 "Doom",
 "Energy"
 ],
-"views":"JapaneseExport v0.107.1: S; vmService list of 2026-03-18: S; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)"
+"views":"Four lists rate it: S, S, S, S or A"
+},
+"FORBIDDEN_GRIMOIRE":{
+"name":"Forbidden Grimoire",
+"grade":"S",
+"score":88,
+"type":"Power",
+"jobs":[],
+"views":"Two lists rate it: S, A",
+"notes":[
+"Top tier for boss fights, but it backfires while hallway fights are still the problem."
+]
+},
+"DEATHBRINGER":{
+"name":"Deathbringer",
+"grade":"S",
+"score":87,
+"type":"Skill",
+"jobs":[
+"AoE",
+"Doom",
+"Weak / enemy Strength loss"
+],
+"views":"Three lists rate it: S, S, S or A",
+"notes":[
+"A hallway-fight answer early in the run."
+]
+},
+"DEFY":{
+"name":"Defy",
+"grade":"S",
+"score":87,
+"type":"Skill",
+"jobs":[
+"Block",
+"Weak / enemy Strength loss"
+],
+"views":"Three lists rate it: S, S, S or A",
+"notes":[
+"A hallway-fight answer early in the run."
+]
 },
 "REAPER_FORM":{
 "name":"Reaper Form",
 "grade":"S",
-"score":89,
+"score":87,
 "type":"Power",
 "jobs":[
 "Damage scaling power",
 "Doom"
 ],
-"views":"JapaneseExport v0.107.1: S; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)"
+"views":"Three lists rate it: S, S, S or A"
+},
+"PUTREFY":{
+"name":"Putrefy",
+"grade":"S",
+"score":86,
+"type":"Skill",
+"jobs":[
+"Vulnerable",
+"Weak / enemy Strength loss"
+],
+"views":"Four lists rate it: S, S, S, A"
+},
+"SPIRIT_OF_ASH":{
+"name":"Spirit of Ash",
+"grade":"S",
+"score":86,
+"type":"Power",
+"jobs":[
+"Block scaling power"
+],
+"views":"Four lists rate it: S, S, S, A"
 },
 "CAPTURE_SPIRIT":{
 "name":"Capture Spirit",
 "grade":"S",
-"score":88,
+"score":85,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Single-target damage",
 "Soul"
 ],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: A; NaveGreed v0.111: Second/red tier"
-},
-"CALL_OF_THE_VOID":{
-"name":"Call of the Void",
-"grade":"S",
-"score":87,
-"type":"Power",
-"jobs":[
-"Card draw"
-],
-"views":"JapaneseExport v0.107.1: S; vmService list of 2026-03-18: A; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)"
-},
-"ENFEEBLING_TOUCH":{
-"name":"Enfeebling Touch",
-"grade":"S",
-"score":87,
-"type":"Skill",
-"jobs":[
-"Weak / enemy Strength loss"
-],
-"views":"JapaneseExport v0.107.1: S; vmService list of 2026-03-18: A; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)",
-"notes":[
-"A hallway-fight answer early in the run."
-]
-},
-"FORBIDDEN_GRIMOIRE":{
-"name":"Forbidden Grimoire",
-"grade":"A",
-"score":84,
-"type":"Power",
-"jobs":[],
-"views":"NaveGreed v0.111: S-; Opem v0.111: Gg",
-"notes":[
-"NaveGreed: S-, it backfires when hallway fights are the problem. Opem: his top tier."
-]
-},
-"DELAY":{
-"name":"Delay",
-"grade":"A",
-"score":82,
-"type":"Skill",
-"jobs":[
-"Block",
-"Energy"
-],
-"views":"JapaneseExport v0.107.1: S; vmService list of 2026-03-18: C; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)",
-"disputed":true,
-"notes":[
-"A hallway-fight answer early in the run."
-]
-},
-"ERADICATE":{
-"name":"Eradicate",
-"grade":"A",
-"score":81,
-"type":"Attack",
-"jobs":[
-"Retain",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: A; vmService list of 2026-03-18: C; NaveGreed v0.111: Second/red tier; Opem v0.111: high (exact tier not read)",
-"disputed":true,
-"notes":[
-"A late-game big attack to pair with Lethality."
-]
+"views":"Three lists rate it: S, S, A"
 },
 "DANSE_MACABRE":{
 "name":"Danse Macabre",
-"grade":"A",
-"score":80,
+"grade":"S",
+"score":85,
 "type":"Power",
 "jobs":[
 "Block scaling power",
 "Energy"
 ],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: S; NaveGreed v0.111: S-"
+"views":"Three lists rate it: S, S, A"
 },
-"PUTREFY":{
-"name":"Putrefy",
+"CALL_OF_THE_VOID":{
+"name":"Call of the Void",
 "grade":"A",
-"score":80,
-"type":"Skill",
-"jobs":[
-"Vulnerable",
-"Weak / enemy Strength loss"
-],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: S; vmService list of 2026-03-18: S; NaveGreed v0.111: S-"
-},
-"SPIRIT_OF_ASH":{
-"name":"Spirit of Ash",
-"grade":"A",
-"score":80,
+"score":84,
 "type":"Power",
 "jobs":[
-"Block scaling power"
+"Card draw"
 ],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: S; vmService list of 2026-03-18: S; NaveGreed v0.111: S-"
+"views":"Four lists rate it: S, S, S or A, A"
+},
+"ENFEEBLING_TOUCH":{
+"name":"Enfeebling Touch",
+"grade":"A",
+"score":84,
+"type":"Skill",
+"jobs":[
+"Weak / enemy Strength loss"
+],
+"views":"Four lists rate it: S, S, S or A, A",
+"notes":[
+"A hallway-fight answer early in the run."
+]
+},
+"PAGESTORM":{
+"name":"Pagestorm",
+"grade":"A",
+"score":82,
+"type":"Power",
+"jobs":[
+"Card draw"
+],
+"views":"Four lists rate it: S, S, S, B",
+"disputed":true
+},
+"SLEIGHT_OF_FLESH":{
+"name":"Sleight of Flesh",
+"grade":"A",
+"score":82,
+"type":"Power",
+"jobs":[
+"Damage scaling power"
+],
+"views":"Four lists rate it: S, S, S, B",
+"disputed":true
 },
 "BONE_SHARDS":{
 "name":"Bone Shards",
 "grade":"A",
-"score":76,
+"score":79,
 "type":"Attack",
 "jobs":[
 "AoE",
 "Block",
 "Osty"
 ],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: S; vmService list of 2026-03-18: B; NaveGreed v0.111: S-",
+"views":"Four lists rate it: S, S, A, B",
+"disputed":true,
 "notes":[
-"Great early for hallway fights, falls off in acts 2 and 3 (both players)."
+"Great early for hallway fights, falls off in acts 2 and 3."
 ]
 },
 "UNDEATH":{
 "name":"Undeath",
 "grade":"A",
-"score":76,
+"score":79,
 "type":"Skill",
 "jobs":[
 "Block",
 "Discard / Sly"
 ],
-"views":"JapaneseExport v0.107.1: A; Opem list of 2026-04-17: S; vmService list of 2026-03-18: A; NaveGreed v0.111: S-"
+"views":"Four lists rate it: S, A, A, A"
+},
+"SHARED_FATE":{
+"name":"Shared Fate",
+"grade":"A",
+"score":79,
+"type":"Skill",
+"jobs":[
+"Weak / enemy Strength loss"
+],
+"views":"Four lists rate it: S, S, A, B",
+"disputed":true
+},
+"DELAY":{
+"name":"Delay",
+"grade":"A",
+"score":76,
+"type":"Skill",
+"jobs":[
+"Block",
+"Energy"
+],
+"views":"Four lists rate it: S, S, S or A, C",
+"disputed":true,
+"notes":[
+"A hallway-fight answer early in the run."
+]
 },
 "GRAVE_WARDEN":{
 "name":"Grave Warden",
@@ -3926,7 +3992,7 @@
 "Card draw",
 "Soul"
 ],
-"views":"JapaneseExport v0.107.1: A; Opem list of 2026-04-17: A; NaveGreed v0.111: S-"
+"views":"Three lists rate it: A, A, A"
 },
 "SHROUD":{
 "name":"Shroud",
@@ -3937,185 +4003,152 @@
 "Block scaling power",
 "Doom"
 ],
-"views":"NaveGreed v0.111: S-"
-},
-"SQUEEZE":{
-"name":"Squeeze",
-"grade":"A",
-"score":74,
-"type":"Attack",
-"jobs":[
-"Osty",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: C; vmService list of 2026-03-18: C; NaveGreed v0.111: Second/red tier; Opem v0.111: A",
-"disputed":true,
-"notes":[
-"NaveGreed: second tier, a late-game big attack with Lethality. Opem: A, 'worse than Eradicate'."
-]
-},
-"REANIMATE":{
-"name":"Reanimate",
-"grade":"A",
-"score":74,
-"type":"Skill",
-"jobs":[
-"Osty"
-],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: B; vmService list of 2026-03-18: B; NaveGreed v0.111: S-"
-},
-"BORROWED_TIME":{
-"name":"Borrowed Time",
-"grade":"A",
-"score":73,
-"type":"Skill",
-"jobs":[
-"Energy"
-],
-"views":"JapaneseExport v0.107.1: A; Opem list of 2026-04-17: B; NaveGreed v0.111: S-"
-},
-"PAGESTORM":{
-"name":"Pagestorm",
-"grade":"A",
-"score":69,
-"type":"Power",
-"jobs":[
-"Card draw"
-],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: S; vmService list of 2026-03-18: S; NaveGreed v0.111: Good but somewhat situational",
-"disputed":true
-},
-"SLEIGHT_OF_FLESH":{
-"name":"Sleight of Flesh",
-"grade":"A",
-"score":69,
-"type":"Power",
-"jobs":[
-"Damage scaling power"
-],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: S; vmService list of 2026-03-18: S; NaveGreed v0.111: Good but somewhat situational",
-"disputed":true
-},
-"SHARED_FATE":{
-"name":"Shared Fate",
-"grade":"B",
-"score":68,
-"type":"Skill",
-"jobs":[
-"Weak / enemy Strength loss"
-],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: A; vmService list of 2026-03-18: S; NaveGreed v0.111: Good but somewhat situational",
-"disputed":true
+"views":"One list rates it: A"
 },
 "END_OF_DAYS":{
 "name":"End of Days",
-"grade":"B",
-"score":67,
+"grade":"A",
+"score":75,
 "type":"Skill",
 "jobs":[
 "AoE",
 "Doom"
 ],
-"views":"JapaneseExport v0.107.1: A; Opem list of 2026-04-17: S; NaveGreed v0.111: Good but somewhat situational"
-},
-"CALCIFY":{
-"name":"Calcify",
-"grade":"B",
-"score":66,
-"type":"Power",
-"jobs":[
-"Damage scaling power",
-"Osty"
-],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: B; vmService list of 2026-03-18: D; NaveGreed v0.111: S-",
+"views":"Three lists rate it: S, A, B",
 "disputed":true
 },
-"DREDGE":{
-"name":"Dredge",
-"grade":"B",
-"score":66,
+"BANSHEES_CRY":{
+"name":"Banshee's Cry",
+"grade":"A",
+"score":73,
+"type":"Attack",
+"jobs":[
+"AoE",
+"Energy"
+],
+"views":"Three lists rate it: S, S, C",
+"disputed":true
+},
+"ERADICATE":{
+"name":"Eradicate",
+"grade":"A",
+"score":72,
+"type":"Attack",
+"jobs":[
+"Retain",
+"Single-target damage"
+],
+"views":"Four lists rate it: S, S or A, A, C",
+"disputed":true,
+"notes":[
+"A late-game big attack to pair with Lethality."
+]
+},
+"REANIMATE":{
+"name":"Reanimate",
+"grade":"A",
+"score":71,
 "type":"Skill",
 "jobs":[
-"Card draw",
-"Discard / Sly"
+"Osty"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: C; vmService list of 2026-03-18: C; NaveGreed v0.111: S-",
-"disputed":true,
-"notes":[
-"Upgraded it Retains, which makes it a combo enabler."
-],
-"upgrade":"upgraded it Retains, which makes it a combo enabler"
+"views":"Four lists rate it: S, A, B, B",
+"disputed":true
 },
-"SENTRY_MODE":{
-"name":"Sentry Mode",
-"grade":"B",
-"score":65,
-"type":"Power",
-"jobs":[],
-"views":"JapaneseExport v0.107.1: B; vmService list of 2026-03-18: C; NaveGreed v0.111: Good but somewhat situational; Opem v0.111: S",
-"disputed":true,
-"notes":[
-"Opem: S. NaveGreed: Good."
-]
+"BORROWED_TIME":{
+"name":"Borrowed Time",
+"grade":"A",
+"score":70,
+"type":"Skill",
+"jobs":[
+"Energy"
+],
+"views":"Three lists rate it: A, A, B"
 },
 "NEGATIVE_PULSE":{
 "name":"Negative Pulse",
-"grade":"B",
-"score":64,
+"grade":"A",
+"score":70,
 "type":"Skill",
 "jobs":[
 "AoE",
 "Block",
 "Doom"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: S; NaveGreed v0.111: Good but somewhat situational"
+"views":"Three lists rate it: S, B, B",
+"disputed":true
 },
 "FETCH":{
 "name":"Fetch",
-"grade":"B",
-"score":63,
+"grade":"A",
+"score":68,
 "type":"Attack",
 "jobs":[
 "Card draw",
 "Osty",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: A; Opem list of 2026-04-17: B; vmService list of 2026-03-18: A; NaveGreed v0.111: Good but somewhat situational"
+"views":"Four lists rate it: A, A, B, B"
 },
-"SNAP":{
-"name":"Snap",
+"HANG":{
+"name":"Hang",
 "grade":"B",
-"score":62,
+"score":66,
 "type":"Attack",
 "jobs":[
-"Osty",
-"Retain",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: D; vmService list of 2026-03-18: C; NaveGreed v0.111: S-",
+"views":"Four lists rate it: A, A, A, C",
 "disputed":true
 },
 "INVOKE":{
 "name":"Invoke",
 "grade":"B",
-"score":62,
+"score":64,
 "type":"Skill",
 "jobs":[
 "Energy",
 "Osty"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: A; vmService list of 2026-03-18: B; NaveGreed v0.111: Good but somewhat situational"
+"views":"Four lists rate it: A, B, B, B"
 },
 "REAP":{
 "name":"Reap",
 "grade":"B",
-"score":62,
+"score":64,
 "type":"Attack",
 "jobs":[
 "Retain",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: A; vmService list of 2026-03-18: B; NaveGreed v0.111: Good but somewhat situational"
+"views":"Four lists rate it: A, B, B, B"
+},
+"SENTRY_MODE":{
+"name":"Sentry Mode",
+"grade":"B",
+"score":62,
+"type":"Power",
+"jobs":[],
+"views":"Four lists rate it: S, B, B, C",
+"disputed":true,
+"notes":[
+"The lists rate it from S to B: judge it by whether this deck uses what it does."
+]
+},
+"SQUEEZE":{
+"name":"Squeeze",
+"grade":"B",
+"score":61,
+"type":"Attack",
+"jobs":[
+"Osty",
+"Single-target damage"
+],
+"views":"Four lists rate it: S, A, C, C",
+"disputed":true,
+"notes":[
+"A late-game big attack to pair with Lethality; a little worse than Eradicate."
+]
 },
 "DEBILITATE":{
 "name":"Debilitate",
@@ -4127,7 +4160,7 @@
 "Vulnerable payoff",
 "Weak / enemy Strength loss"
 ],
-"views":"JapaneseExport v0.107.1: B; NaveGreed v0.111: Good but somewhat situational"
+"views":"Two lists rate it: B, B"
 },
 "HAUNT":{
 "name":"Haunt",
@@ -4138,7 +4171,7 @@
 "Damage scaling power",
 "Soul"
 ],
-"views":"NaveGreed v0.111: Good but somewhat situational"
+"views":"One list rates it: B"
 },
 "SACRIFICE":{
 "name":"Sacrifice",
@@ -4149,7 +4182,7 @@
 "Osty",
 "Retain"
 ],
-"views":"NaveGreed v0.111: Good but somewhat situational"
+"views":"One list rates it: B"
 },
 "SOW":{
 "name":"Sow",
@@ -4160,257 +4193,263 @@
 "AoE",
 "Retain"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: B; vmService list of 2026-03-18: B; NaveGreed v0.111: Good but somewhat situational"
+"views":"Four lists rate it: B, B, B, B"
+},
+"DEATHS_DOOR":{
+"name":"Death's Door",
+"grade":"B",
+"score":59,
+"type":"Skill",
+"jobs":[
+"Block",
+"Doom"
+],
+"views":"Four lists rate it: A, B, B, C",
+"disputed":true
 },
 "COUNTDOWN":{
 "name":"Countdown",
 "grade":"B",
-"score":58,
+"score":55,
 "type":"Power",
 "jobs":[
 "Damage scaling power",
 "Doom"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: B; vmService list of 2026-03-18: C; NaveGreed v0.111: Good but somewhat situational"
+"views":"Four lists rate it: B, B, B, C"
 },
 "DRAIN_POWER":{
 "name":"Drain Power",
 "grade":"B",
-"score":58,
+"score":55,
 "type":"Attack",
 "jobs":[
 "Card draw",
 "Discard / Sly",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: B; vmService list of 2026-03-18: B; NaveGreed v0.111: Good but somewhat situational"
+"views":"Four lists rate it: B, B, B, C"
 },
 "POKE":{
 "name":"Poke",
 "grade":"B",
-"score":58,
+"score":55,
 "type":"Attack",
 "jobs":[
 "Osty",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: B; vmService list of 2026-03-18: B; NaveGreed v0.111: Good but somewhat situational"
+"views":"Four lists rate it: B, B, B, C"
 },
 "PULL_AGGRO":{
 "name":"Pull Aggro",
 "grade":"B",
-"score":58,
+"score":55,
 "type":"Skill",
 "jobs":[
 "Block",
 "Osty"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: B; vmService list of 2026-03-18: C; NaveGreed v0.111: Good but somewhat situational"
+"views":"Four lists rate it: B, B, B, C"
 },
 "TRANSFIGURE":{
 "name":"Transfigure",
 "grade":"B",
-"score":58,
+"score":55,
 "type":"Skill",
 "jobs":[
 "Energy"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: B; vmService list of 2026-03-18: C; NaveGreed v0.111: Good but somewhat situational"
+"views":"Four lists rate it: B, B, B, C"
+},
+"CALCIFY":{
+"name":"Calcify",
+"grade":"B",
+"score":54,
+"type":"Power",
+"jobs":[
+"Damage scaling power",
+"Osty"
+],
+"views":"Four lists rate it: A, B, B, D",
+"disputed":true
+},
+"DREDGE":{
+"name":"Dredge",
+"grade":"B",
+"score":54,
+"type":"Skill",
+"jobs":[
+"Card draw",
+"Discard / Sly"
+],
+"views":"Four lists rate it: A, B, C, C",
+"disputed":true,
+"notes":[
+"Upgraded it Retains, which makes it a combo enabler."
+],
+"upgrade":"upgraded it Retains, which makes it a combo enabler"
 },
 "DIRGE":{
 "name":"Dirge",
 "grade":"B",
-"score":58,
+"score":53,
 "type":"Skill",
 "jobs":[
 "Osty",
 "Soul"
 ],
-"views":"JapaneseExport v0.107.1: S; NaveGreed v0.111: Good but somewhat situational; Opem v0.111: F",
+"views":"Three lists rate it: S, B, D",
 "disputed":true,
 "notes":[
-"NaveGreed: Good. Opem: F."
+"The lists rate it from B to the bottom: take it only for a job this deck needs."
 ]
 },
 "HIGH_FIVE":{
 "name":"High Five",
 "grade":"B",
-"score":57,
+"score":53,
 "type":"Attack",
 "jobs":[
 "AoE",
 "Osty",
 "Vulnerable"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: C; NaveGreed v0.111: Good but somewhat situational"
-},
-"BANSHEES_CRY":{
-"name":"Banshee's Cry",
-"grade":"B",
-"score":55,
-"type":"Attack",
-"jobs":[
-"AoE",
-"Energy"
-],
-"views":"JapaneseExport v0.107.1: S; Opem list of 2026-04-17: S; NaveGreed v0.111: Only if they are solving a problem/work well in current deck",
-"disputed":true
-},
-"FLATTEN":{
-"name":"Flatten",
-"grade":"B",
-"score":52,
-"type":"Attack",
-"jobs":[
-"Osty",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: C; vmService list of 2026-03-18: D; NaveGreed v0.111: Good but somewhat situational",
-"disputed":true
-},
-"PULL_FROM_BELOW":{
-"name":"Pull from Below",
-"grade":"B",
-"score":52,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: D; vmService list of 2026-03-18: D; NaveGreed v0.111: Good but somewhat situational",
-"disputed":true
-},
-"HANG":{
-"name":"Hang",
-"grade":"B",
-"score":50,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: A; Opem list of 2026-04-17: A; vmService list of 2026-03-18: A; NaveGreed v0.111: Only if they are solving a problem/work well in current deck",
-"disputed":true
-},
-"RATTLE":{
-"name":"Rattle",
-"grade":"B",
-"score":50,
-"type":"Attack",
-"jobs":[
-"Osty",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: D; vmService list of 2026-03-18: D; NaveGreed v0.111: Good but somewhat situational",
-"disputed":true
-},
-"RIGHT_HAND_HAND":{
-"name":"Right Hand Hand",
-"grade":"B",
-"score":50,
-"type":"Attack",
-"jobs":[
-"Discard / Sly",
-"Energy",
-"Osty",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: D; vmService list of 2026-03-18: D; NaveGreed v0.111: Good but somewhat situational",
-"disputed":true
-},
-"DEATHS_DOOR":{
-"name":"Death's Door",
-"grade":"C",
-"score":48,
-"type":"Skill",
-"jobs":[
-"Block",
-"Doom"
-],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: A; vmService list of 2026-03-18: B; NaveGreed v0.111: Only if they are solving a problem/work well in current deck",
-"disputed":true
+"views":"Three lists rate it: B, B, C"
 },
 "OBLIVION":{
 "name":"Oblivion",
-"grade":"C",
-"score":46,
+"grade":"B",
+"score":53,
 "type":"Skill",
 "jobs":[
 "Doom"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: B; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Three lists rate it: B, B, C"
+},
+"DEVOUR_LIFE":{
+"name":"Devour Life",
+"grade":"B",
+"score":52,
+"type":"Power",
+"jobs":[
+"Block scaling power",
+"Osty",
+"Soul"
+],
+"views":"Four lists rate it: A, A, C, D",
+"disputed":true
 },
 "CLEANSE":{
 "name":"Cleanse",
-"grade":"C",
-"score":44,
+"grade":"B",
+"score":50,
 "type":"Skill",
 "jobs":[
 "Exhaust outlet",
 "Osty"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: B; vmService list of 2026-03-18: B; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: B, B, C, C"
 },
 "DEFILE":{
 "name":"Defile",
-"grade":"C",
-"score":44,
+"grade":"B",
+"score":50,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: C; vmService list of 2026-03-18: B; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: B, B, C, C"
 },
 "MELANCHOLY":{
 "name":"Melancholy",
-"grade":"C",
-"score":44,
+"grade":"B",
+"score":50,
 "type":"Skill",
 "jobs":[
 "Block",
 "Energy"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: B; vmService list of 2026-03-18: C; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: B, B, C, C"
 },
 "PARSE":{
 "name":"Parse",
-"grade":"C",
-"score":44,
+"grade":"B",
+"score":50,
 "type":"Skill",
 "jobs":[
 "Card draw"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: B; vmService list of 2026-03-18: B; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: B, B, C, C"
 },
 "SCOURGE":{
 "name":"Scourge",
 "grade":"C",
-"score":43,
+"score":47,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Doom"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: B; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Three lists rate it: B, C, C"
 },
 "SPUR":{
 "name":"Spur",
 "grade":"C",
-"score":42,
+"score":45,
 "type":"Skill",
 "jobs":[
 "Osty",
 "Retain"
 ],
-"views":"JapaneseExport v0.107.1: B; Opem list of 2026-04-17: C; vmService list of 2026-03-18: C; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: B, C, C, C"
+},
+"SNAP":{
+"name":"Snap",
+"grade":"C",
+"score":44,
+"type":"Attack",
+"jobs":[
+"Osty",
+"Retain",
+"Single-target damage"
+],
+"views":"Four lists rate it: A, C, C, D",
+"disputed":true
 },
 "AFTERLIFE":{
 "name":"Afterlife",
 "grade":"C",
-"score":42,
+"score":44,
 "type":"Skill",
 "jobs":[
 "Osty"
 ],
-"views":"JapaneseExport v0.107.1: A; Opem list of 2026-04-17: C; vmService list of 2026-03-18: D; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: A, C, C, D",
+"disputed":true
+},
+"FLATTEN":{
+"name":"Flatten",
+"grade":"C",
+"score":40,
+"type":"Attack",
+"jobs":[
+"Osty",
+"Single-target damage"
+],
+"views":"Four lists rate it: B, C, C, D",
+"disputed":true
+},
+"PULL_FROM_BELOW":{
+"name":"Pull from Below",
+"grade":"C",
+"score":40,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: B, B, D, D",
+"disputed":true
 },
 "DEATH_MARCH":{
 "name":"Death March",
@@ -4420,7 +4459,7 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: C; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Two lists rate it: C, C"
 },
 "NECRO_MASTERY":{
 "name":"Necro Mastery",
@@ -4432,7 +4471,7 @@
 "Block scaling power",
 "Osty"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: C; vmService list of 2026-03-18: C; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: C, C, C, C"
 },
 "SIC_EM":{
 "name":"Sic 'Em",
@@ -4443,7 +4482,7 @@
 "Osty",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: C; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Two lists rate it: C, C"
 },
 "TIMES_UP":{
 "name":"Time's Up",
@@ -4454,7 +4493,7 @@
 "Doom",
 "Single-target damage"
 ],
-"views":"NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"One list rates it: C"
 },
 "VEILPIERCER":{
 "name":"Veilpiercer",
@@ -4464,72 +4503,78 @@
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: D; vmService list of 2026-03-18: B; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: B, C, C, D",
+"disputed":true
 },
-"BLIGHT_STRIKE":{
-"name":"Blight Strike",
-"grade":"C",
-"score":38,
-"type":"Attack",
-"jobs":[
-"Doom",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: C; vmService list of 2026-03-18: D; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
-},
-"WISP":{
-"name":"Wisp",
+"NO_ESCAPE":{
+"name":"No Escape",
 "grade":"C",
 "score":38,
 "type":"Skill",
 "jobs":[
-"Energy"
-],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: C; vmService list of 2026-03-18: D; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
-},
-"FEAR":{
-"name":"Fear",
-"grade":"C",
-"score":37,
-"type":"Attack",
-"jobs":[
-"Single-target damage",
-"Vulnerable"
-],
-"views":"JapaneseExport v0.107.1: D; Opem list of 2026-04-17: C; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
-},
-"SCULPTING_STRIKE":{
-"name":"Sculpting Strike",
-"grade":"C",
-"score":37,
-"type":"Attack",
-"jobs":[
+"Doom",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: D; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: B, C, C or D, D",
+"disputed":true
 },
 "SEANCE":{
 "name":"Seance",
 "grade":"C",
-"score":36,
+"score":37,
 "type":"Skill",
 "jobs":[
 "Card draw",
 "Soul"
 ],
-"views":"JapaneseExport v0.107.1: C; NaveGreed v0.111: Only if they are solving a problem/work well in current deck; Opem v0.111: low (exact tier not read)"
+"views":"Three lists rate it: C, C, C or D"
 },
-"SEVERANCE":{
-"name":"Severance",
+"RATTLE":{
+"name":"Rattle",
 "grade":"C",
-"score":36,
+"score":35,
+"type":"Attack",
+"jobs":[
+"Osty",
+"Single-target damage"
+],
+"views":"Four lists rate it: B, C, D, D",
+"disputed":true
+},
+"RIGHT_HAND_HAND":{
+"name":"Right Hand Hand",
+"grade":"C",
+"score":35,
 "type":"Attack",
 "jobs":[
 "Discard / Sly",
-"Single-target damage",
-"Soul"
+"Energy",
+"Osty",
+"Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: D; vmService list of 2026-03-18: D; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Four lists rate it: B, C, D, D",
+"disputed":true
+},
+"BLIGHT_STRIKE":{
+"name":"Blight Strike",
+"grade":"C",
+"score":35,
+"type":"Attack",
+"jobs":[
+"Doom",
+"Single-target damage"
+],
+"views":"Four lists rate it: C, C, C, D"
+},
+"WISP":{
+"name":"Wisp",
+"grade":"C",
+"score":35,
+"type":"Skill",
+"jobs":[
+"Energy"
+],
+"views":"Four lists rate it: C, C, C, D"
 },
 "PROTECTOR":{
 "name":"Protector",
@@ -4540,7 +4585,7 @@
 "Osty",
 "Single-target damage"
 ],
-"views":"NaveGreed v0.111: Only if they are solving a problem/work well in current deck; Opem v0.111: low (exact tier not read)"
+"views":"Two lists rate it: C, C or D"
 },
 "REAVE":{
 "name":"Reave",
@@ -4552,73 +4597,81 @@
 "Single-target damage",
 "Soul"
 ],
-"views":"NaveGreed v0.111: Only if they are solving a problem/work well in current deck; Opem v0.111: low (exact tier not read)"
+"views":"Two lists rate it: C, C or D"
 },
-"BURY":{
-"name":"Bury",
+"FEAR":{
+"name":"Fear",
 "grade":"C",
-"score":34,
+"score":33,
+"type":"Attack",
+"jobs":[
+"Single-target damage",
+"Vulnerable"
+],
+"views":"Three lists rate it: C, C, D"
+},
+"SCULPTING_STRIKE":{
+"name":"Sculpting Strike",
+"grade":"C",
+"score":33,
 "type":"Attack",
 "jobs":[
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: D; Opem list of 2026-04-17: D; vmService list of 2026-03-18: D; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
+"views":"Three lists rate it: C, C, D"
+},
+"SEVERANCE":{
+"name":"Severance",
+"grade":"C",
+"score":30,
+"type":"Attack",
+"jobs":[
+"Discard / Sly",
+"Single-target damage",
+"Soul"
+],
+"views":"Four lists rate it: C, C, D, D"
+},
+"MISERY":{
+"name":"Misery",
+"grade":"D",
+"score":28,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: C, C or D, D, D"
+},
+"BURY":{
+"name":"Bury",
+"grade":"D",
+"score":25,
+"type":"Attack",
+"jobs":[
+"Single-target damage"
+],
+"views":"Four lists rate it: C, D, D, D"
 },
 "GRAVEBLAST":{
 "name":"Graveblast",
-"grade":"C",
-"score":34,
+"grade":"D",
+"score":25,
 "type":"Attack",
 "jobs":[
 "Discard / Sly",
 "Single-target damage"
 ],
-"views":"JapaneseExport v0.107.1: D; Opem list of 2026-04-17: D; vmService list of 2026-03-18: D; NaveGreed v0.111: Only if they are solving a problem/work well in current deck"
-},
-"DEVOUR_LIFE":{
-"name":"Devour Life",
-"grade":"C",
-"score":33,
-"type":"Power",
-"jobs":[
-"Block scaling power",
-"Osty",
-"Soul"
-],
-"views":"JapaneseExport v0.107.1: C; Opem list of 2026-04-17: A; vmService list of 2026-03-18: A; NaveGreed v0.111: Rarely Used",
-"disputed":true
-},
-"NO_ESCAPE":{
-"name":"No Escape",
-"grade":"D",
-"score":29,
-"type":"Skill",
-"jobs":[
-"Doom",
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: B; vmService list of 2026-03-18: C; NaveGreed v0.111: Rarely Used; Opem v0.111: low (exact tier not read)",
-"disputed":true
-},
-"MISERY":{
-"name":"Misery",
-"grade":"D",
-"score":24,
-"type":"Attack",
-"jobs":[
-"Single-target damage"
-],
-"views":"JapaneseExport v0.107.1: C; vmService list of 2026-03-18: D; NaveGreed v0.111: Rarely Used; Opem v0.111: low (exact tier not read)"
+"views":"Four lists rate it: C, D, D, D"
 },
 "EIDOLON":{
 "name":"Eidolon",
 "grade":"D",
-"score":22,
+"score":25,
 "type":"Skill",
 "jobs":[],
-"views":"NaveGreed v0.111: Rarely Used; Opem v0.111: low (exact tier not read)",
+"views":"Two lists rate it: C or D, D",
 "notes":[
-"Opem: 'maybe the worst card in the game'."
+"Called maybe the worst card in the game."
 ]
 },
 "SOUL_STORM":{
@@ -4630,7 +4683,7 @@
 "Single-target damage",
 "Soul"
 ],
-"views":"NaveGreed v0.111: Rarely Used"
+"views":"One list rates it: D"
 }
 }
 }

@@ -60,6 +60,9 @@ button[hidden]{display:none}
 button svg{width:13px;height:13px;fill:currentColor;flex:none}
 select{background:var(--raise);border:1px solid var(--line);border-radius:7px;padding:5px 6px;min-height:32px}
 .newrun{display:flex;gap:5px;align-items:center}
+.newrun label{display:flex;gap:4px;align-items:center;color:var(--muted);cursor:pointer;white-space:nowrap}
+.newrun label[hidden]{display:none}
+.runinfo .streak b{color:var(--gold)}
 .runinfo{margin-left:auto;display:flex;gap:14px;align-items:center;overflow:hidden}
 .runinfo b{font-weight:600}.runinfo .hp b{color:#f08a80}.runinfo .gold b{color:var(--gold)}
 .toast{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:#0b0e13;border:1px solid var(--line);
@@ -203,11 +206,18 @@ function buildControls() {
   const btns = el("div", "btns");
   const newrun = el("div", "newrun");
   const ch = el("select"); ch.id = "character"; ch.title = "Character for a new run";
-  const asc = el("select"); asc.id = "ascension"; asc.title = "Ascension for a new run";
+  // Difficulty of a new run: an ascension level of a standard run, or Dread (a mode of its own, played by
+  // the agent's Dread strategies).
+  const asc = el("select"); asc.id = "ascension"; asc.title = "Difficulty for a new run: an ascension level, or Dread mode";
   for (let i = 0; i <= 10; i++) { const o = el("option", null, "A" + i); o.value = i; asc.append(o); }
+  const dread = el("option", null, "Dread"); dread.value = "dread"; asc.append(dread);
   asc.value = "10";
+  const streak = el("label"); streak.id = "streak-label";
+  streak.title = "Rotating streak: after every win the next character starts a new run by itself; it ends at the first loss";
+  const tick = el("input"); tick.type = "checkbox"; tick.id = "streak";
+  streak.append(tick, "Rotating streak");
   const cancel = button("b-cancel", "Cancel", "stop"); cancel.hidden = true;
-  newrun.append(ch, asc, button("b-new", "New run", "plus"), cancel);
+  newrun.append(ch, asc, streak, button("b-new", "New run", "plus"), cancel);
   const sep = () => el("span", "sep");
   btns.append(button("b-continue", "Continue run", "play", "primary"), newrun, sep(),
     button("b-pause", "Pause", "pause"), button("b-step", "Step", "step"), button("b-stop", "Stop", "stop", "danger"),
@@ -333,9 +343,11 @@ function armNew(on) {
   clearTimeout(armTimer);
   const b = $("b-new"), who = $("character").selectedOptions[0];
   b.classList.toggle("armed", on);
-  b.lastChild.textContent = on ? "Abandon run, start " + (who ? who.textContent : "new") + " A" + $("ascension").value : "New run";
+  const level = $("ascension").value === "dread" ? "Dread" : "A" + $("ascension").value;
+  b.lastChild.textContent = on ? "Abandon run, start " + (who ? who.textContent : "new") + " " + level +
+    ($("streak").checked ? " streak" : "") : "New run";
   b.title = on ? "Starts the new run. The run open in the game is abandoned." : "";
-  $("character").hidden = $("ascension").hidden = on;
+  $("character").hidden = $("ascension").hidden = $("streak-label").hidden = on;
   $("b-cancel").hidden = !on;
   if (on) armTimer = setTimeout(() => armNew(false), 10000);
 }
@@ -345,7 +357,9 @@ if ($("b-continue")) {
   $("b-new").onclick = () => {
     if (!$("b-new").classList.contains("armed")) return armNew(true);
     armNew(false);
-    send("new_run", {character: $("character").value, ascension: $("ascension").value});
+    const dread = $("ascension").value === "dread";
+    send("new_run", {character: $("character").value, ascension: dread ? "10" : $("ascension").value,
+                     mode: dread ? "dread" : "standard", streak: $("streak").checked});
   };
   $("b-cancel").onclick = () => armNew(false);
   $("b-pause").onclick = () => send(S && S.control.paused ? "resume" : "pause");
@@ -376,7 +390,7 @@ function renderControls(s) {
   pill.textContent = st; pill.className = "pill " + st;
   const active = ["starting", "running", "pausing", "paused"].includes(st), stopping = st === "stopping";
   $("b-continue").disabled = active || stopping; $("b-new").disabled = active || stopping;
-  $("character").disabled = $("ascension").disabled = active || stopping;
+  $("character").disabled = $("ascension").disabled = $("streak").disabled = active || stopping;
   if ((active || stopping) && $("b-new").classList.contains("armed")) armNew(false);
   const pb = $("b-pause"), paused = s.control.paused;
   pb.disabled = !active; pb.lastChild.textContent = paused ? "Resume" : "Pause";
@@ -388,7 +402,9 @@ function renderControls(s) {
   }
   const r = s.run, info = $("runinfo"); info.replaceChildren();
   const add = (cls, label, value) => { const d = el("span", cls); d.append(el("span", "muted", label + " "), el("b", "num", value)); info.append(d); };
-  if (r.character) add("", "", String(r.character).replace(/^the /i, "").toLowerCase().replace(/(^|\s)[a-z]/g, c => c.toUpperCase()) + (r.ascension != null ? " A" + r.ascension : ""));
+  const k = s.info.streak;   // a rotating streak: runs won so far and the character playing now
+  if (k) add("streak", "Streak", k.wins + (k.wins === 1 ? " win" : " wins") + (k.state === "playing" ? " · run " + k.run : " · ended"));
+  if (r.character) add("", "", String(r.character).replace(/^the /i, "").toLowerCase().replace(/(^|\s)[a-z]/g, c => c.toUpperCase()) + (r.mode === "dread" ? " Dread" : r.ascension != null ? " A" + r.ascension : ""));
   if (r.act != null) add("", "Act", r.act + (r.floor != null ? " · floor " + r.floor : ""));
   if (r.hp != null) add("hp", "HP", r.hp + "/" + (r.max_hp ?? "?"));
   if (r.gold != null) add("gold", "Gold", r.gold);

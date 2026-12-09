@@ -26,6 +26,7 @@ from collections import deque
 from dataclasses import dataclass, field, replace
 from typing import Callable
 
+from ..evidence import dread as dread_rules
 from ..evidence import (boss_demands, budget, card_strength, conversions, deck_balance, engine_access,
                         enemy_patterns, expert_grades)
 from ..evidence.potion_odds import drop_state
@@ -741,9 +742,10 @@ class RunCoordinator:
         one is worth weighing all the same (CARD STRENGTH). A card that answers an act-boss demand nothing in the
         deck supplies gets its own line instead (``_boss_answers``).
 
-        The owner's rule of 2026-12-07 adds two kinds of line. A further copy of a card that is not at the top of
-        the S grade (``copies``) is advised against strongly whatever its grade: in the streak of 2026-12-06 the
-        S-or-A exception let third and fourth copies through. And a card that fills nothing needs a purpose: it
+        The owner's rules of 2026-12-07 and 2026-12-09 add two kinds of line. A copy beyond the second of a card
+        (``copies``) is advised against strongly whatever its grade, S included, except for the few cards with no
+        downside: the S-or-A exception let third and fourth copies through in the streak of 2026-12-06, and the
+        top-of-S exception that followed let an Ironclad take four Pommel Strikes. And a card that fills nothing needs a purpose: it
         is listed for a named job, and against from the act in which such a card is skipped unless it is graded
         S or A (until then that rule was prose, which the model did not follow).
 
@@ -762,16 +764,16 @@ class RunCoordinator:
             return card_strength.well_graded(character, details.get(aid) or {})
 
         if copies:
-            lines.append("STRONGLY ADVISED AGAINST, a further copy of a card the deck already holds "
+            lines.append("STRONGLY ADVISED AGAINST, a copy beyond the second of a card the deck already holds twice "
                          "(current_facts.deck_balance_offers adds_to_over_supplied copies): "
                          + "; ".join(f"{o['name']} (would be copy {o['further_copy']['copies_held'] + 1})"
                                      for o in copies.values())
-                         + ". Only a card at the very top of the best players' S grade is worth holding twice, and "
-                           "none of these is: whatever its grade, one copy does the card's job and another is drawn "
-                           "in place of a card this deck lacks. Leave them. One is taken only when you can name "
-                           "the fight on the route ahead that this deck loses without another copy and say why "
-                           "the copy held does not win it; its grade, an effect that stacks, finding it sooner, a "
-                           "need the first copy already covers, and gold no later shop can use are not such reasons.")
+                         + ". Two copies do a card's job, whatever its grade, an S card included: a third is drawn "
+                           "in place of a card this deck lacks and makes the deck worse. Leave them. One is taken "
+                           "only when you can name the fight on the route ahead that this deck loses without "
+                           "another copy and say why the copies held do not win it; its grade, an effect that "
+                           "stacks, finding it sooner, a need the copies held already cover, and gold no later "
+                           "shop can use are not such reasons.")
         plain = {aid: o for aid, o in worse.items() if "plain_damage" in o["adds_to_over_supplied"]
                  and aid not in answers and aid not in copies}
         late = [o for aid, o in plain.items() if not strong(aid)]
@@ -1213,6 +1215,9 @@ class RunCoordinator:
                     "description": "The best players' tier-list grades of the cards in the deck (not a "
                                    "choice on this screen).",
                     "details": _clip(graded)})
+            if f.get("dread"):   # a Dread run: the act's Dominion and what its bosses gain; first, so the cap keeps them
+                extra[0:0] = [{**item, "description": _clip(item["description"]), "details": _clip(item["details"])}
+                              for item in dread_rules.planner_items(f["dread"])]
             items = items[:40 - len(extra)] + extra
             opps = {"items": items[:40]}
         glossary = f.get("keyword_glossary")

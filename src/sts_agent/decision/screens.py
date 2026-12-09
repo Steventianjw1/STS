@@ -14,7 +14,7 @@ from typing import Any
 from ..game.observation import PHASE_COMBAT_ENDED, PHASE_COMBAT_READY, normalize
 from .combat_preview import action_preview
 from ..evidence.expert_stats import _deck_ids, _id
-from ..evidence import enemy_patterns
+from ..evidence import dread as dread_rules, enemy_patterns
 from .models import is_rest_destination, sha
 
 SOURCE_INSPECTED = "source_inspected"
@@ -115,6 +115,8 @@ def _common_facts(obs: dict) -> dict:
              "max_potion_slots": obs["max_potion_slots"]}
     if "deck" in obs:
         facts["deck"] = obs["deck"]
+    if "dread" in obs:   # a Dread run: the act's Dominion and its bosses' changes, on every screen and in fights
+        facts["dread"] = dread_rules.facts(obs["dread"], obs["run"].get("act"))
     if obs.get("keyword_glossary"):
         facts["keyword_glossary"] = obs["keyword_glossary"]
     return facts

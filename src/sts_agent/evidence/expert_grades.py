@@ -8,19 +8,25 @@ whether that strength is needed now.
 
 Sources (``expert_grades_v0113.json``, one entry per character and card id):
 - NaveGreed, "NEW Tier Lists For ALL Characters | Patch v0.111.0" (2026-11-10): every card, from his linked
-  TierMaker charts; weighted most.
+  TierMaker charts.
 - Opem, "Final Tier Lists Beta Patch v0.111.0" (2026-11-12): his untapped.gg boards read from video frames,
-  partly legible; where only "both rate it high/low" was read the view says so.
+  partly legible; where only a high or low half was read the tier is given as "S or A" or "C or D".
 - Older lists by JapaneseExport, Opem and vmService (v0.98.2 to v0.110.1, or dated): counted only for a card
   whose text did not change between that list's patch and v0.111.
 No list by these players for v0.113 was found (searched 2026-12-01), so the game build in use, v0.113.1, reads
 the v0.111 grades. v0.113 changed seven of the graded cards (patch notes of v0.113.0; v0.113.1 changed none):
 each carries ``changed``, which says what is different and is shown beside its grade.
-grade: S >= 85, A >= 68, B >= 50, C >= 30, D below, on points S 90 / A 75 / B 60 / C 40 / D 20 (top tiers 100);
-NaveGreed's v0.111 tier weighs 50-70%, Opem's v0.111 board 25-35% where read, the valid older lists the rest.
-disputed: the v0.111 views or the v0.111 and older views are two tiers or more apart. jobs: what the card's
-text does (AoE, Block, card draw, Weak, Shivs, Frost orbs, Star gain, Doom, ...). notes: conditions and
-reasons the two v0.111 videos give, paraphrased from their transcripts.
+grade: S >= 85, A >= 68, B >= 50, C >= 30, D below, on points S 90 / A 75 / B 60 / C 40 / D 20 (a list's tier
+above its S: 100). Owner's rule of 2026-12-09: every list weighs the same and none is named. Each player who
+rates the card is one voice (two editions of one player's list are averaged into it; a view from before the
+card changed counts half), and the score is the plain mean of the voices. Before that date the first list
+weighed 50-70%. disputed: the highest and lowest tier given are two or more apart. views: how many lists rate
+the card and the tiers they gave, best first, in the common S to D letters. jobs: what the card's text does
+(AoE, Block, card draw, Weak, Shivs, Frost orbs, Star gain, Doom, ...). notes: the conditions and reasons the
+lists give, merged into one statement per card.
+
+The players are named here only, as the record of where the data came from. The data file and every text a
+model reads give one combined judgment: no player is named, labelled or set against another.
 """
 from __future__ import annotations
 
@@ -37,10 +43,10 @@ DATA = Path(__file__).with_name("expert_grades_v0113.json")
 STRONGER_BY = 15        # points a same-job card must lead by to be named as stronger
 MAX_NAMED = 3
 
-BASIS = ("grade from the best players' tier lists (NaveGreed's list weighs most, Opem's board next, older lists "
-         "only for cards unchanged since): S, A, B, C, D. It says how strong those players rate the card in a typical "
-         "deck. disputed: they are two tiers or more apart. changed: the game changed the card after the lists were "
-         "made, and says how.")
+BASIS = ("grade: the combined judgment of the best players' tier lists, every list weighing the same: S, A, B, C, D. "
+         "It says how strong the card is in a typical deck. views: how many lists rate the card and the tiers they "
+         "gave, best first. disputed: the lists are two tiers or more apart, so the card's worth depends on the deck "
+         "(notes say on what). changed: the game changed the card after the lists were made, and says how.")
 
 
 def active() -> bool:
@@ -82,7 +88,7 @@ def _named(entry) -> str:
 
 
 def offer(character, card, deck=None) -> dict | None:
-    """The experts' view of one offered card and how it compares with cards that do the same job."""
+    """The lists' combined view of one offered card and how it compares with cards that do the same job."""
     found = lookup(character, card)
     if not found:
         return None
@@ -134,7 +140,7 @@ def deck_text(character, deck) -> str | None:
     changed = [e["name"] for e in rows if e.get("changed")]
     return ("The best players' grades of the deck's rated cards (starters are not rated): "
             + ", ".join(_named(e) for e in rows) + "."
-            + (f" Disputed between those players: {', '.join(disputed)}." if disputed else "")
+            + (f" Graded far apart by the lists, so worth what this deck makes of them: {', '.join(disputed)}." if disputed else "")
             + (f" Changed by the game since the grades: {', '.join(changed)}." if changed else "")
             + " A low-graded card that does no job the deck needs is a removal target; a high-graded one is "
               "an upgrade target when its upgrade does something.")
@@ -150,34 +156,39 @@ def _ladder(character, job, n=5) -> str:
     return ", ".join(_named(e) for e in rows[:n])
 
 
-# What the two tier-list videos say a run of each character loses to and how its packages are chosen, in the players'
-# own terms (NaveGreed sorts cards by how reliably they fix the run's known failure points).
+# What a run of each character loses to and how its packages are chosen: one statement per character, merged from
+# the reasons the tier lists give. Where the lists disagreed the statement gives the condition that decides.
 FAILURE_POINTS = {
     "IRONCLAD": (
-        "Ironclad runs fail first at fights with several enemies and at the act boss's long fight. NaveGreed takes "
-        "the first good AoE card he sees for the first (Inferno best); Opem rates the AoE commons low, so treat that "
-        "as a judgment of how much this deck still loses to several enemies. For the boss: Demon Form, Barricade "
-        "and Primal Force (NaveGreed) or Corruption (both); Rampage is an emergency answer for an act 1 boss only. "
-        "Vulnerable should not rest on Break alone: the boss with Artifact needs a repeatable source (Tremble, "
-        "Taunt). Both players' top tier is draw, energy and Block engines rather than raw damage."),
+        "Ironclad runs fail first at fights with several enemies and at the act boss's long fight. For the first, "
+        "one good AoE card is taken while the deck still loses to several enemies (Inferno best); the common AoE "
+        "cards are weak on their own merits, so one is enough and none is needed once the deck handles those "
+        "fights. For the boss: Primal Force and Corruption are the reliable scalers; Demon Form is one when taken "
+        "early in a deck that can afford its setup turn, Barricade only in a deck built on Block that stays; "
+        "Rampage is an emergency answer for an act 1 boss only. Vulnerable should not rest on Break alone: the "
+        "boss with Artifact needs a repeatable source (Tremble, Taunt). The top tier is draw, energy and Block "
+        "engines rather than raw damage."),
     "SILENT": (
-        "Both players build Shivs over Poison: Phantom Blades, Accuracy and Infinite Blades get a deck into Shivs "
-        "cleanly, while Poison cards feel weak without Accelerant. Poison is taken to solve a specific fight (the "
-        "Waterfall Giant, the Eels), and a deck already in Shivs stops taking it: hybrid decks do not pay off. Opem "
-        "marks Sly cards down because the Silent rarely has spare energy; NaveGreed rates several of them Strong."),
+        "Shivs are built over Poison: Phantom Blades, Accuracy and Infinite Blades get a deck into Shivs cleanly, "
+        "while Poison cards feel weak without Accelerant. Poison is taken to solve a specific fight (the Waterfall "
+        "Giant, the Eels), and a deck already in Shivs stops taking it: hybrid decks do not pay off. The Silent "
+        "rarely has spare energy, so zero-cost Block is worth more than it looks, and a Sly card is strong only in "
+        "a deck that holds the discard outlet and the energy to use it."),
     "DEFECT": (
         "The Status engine is Status generators (Overclock, Boost Away, TURBO) paired with Flak Cannon; Compact was "
         "nerfed and no longer covers it. Frost and Focus remain the Block core."),
     "REGENT": (
-        "Opem's rule of thumb: a card costing more than 3 Stars is usually weak. Act 1 several-enemy fights: Astral "
-        "Pulse handles the Frog Parasite and the Eels, Collision Course the Skulking Colony. NaveGreed says he loses "
-        "without Orbit, and his list leans toward his infinite-combo style (Glow, Alignment, Spoils of Battle). "
-        "Upgrade-hungry cards (Quasar, Supermassive, Photon Cut) are weak until upgraded."),
+        "Rule of thumb: a card costing more than 3 Stars is usually weak. Act 1 several-enemy fights: Astral Pulse "
+        "handles the Frog Parasite and the Eels, Collision Course the Skulking Colony. Orbit is a key card: runs "
+        "are lost for want of it. Glow, Alignment and Spoils of Battle are rated for decks small enough to cycle, "
+        "so count them at their grade only in such a deck. Upgrade-hungry cards (Quasar, Supermassive, Photon Cut) "
+        "are weak until upgraded."),
     "NECROBINDER": (
         "Early runs fail in hallway fights: Defy, Deathbringer, Bone Shards, Delay and Enfeebling Touch answer them, "
         "and Bone Shards falls off in acts 2 and 3. Late bosses are answered by Lethality plus a big attack "
-        "(Eradicate, Squeeze, The Scythe); The Scythe is worth most taken early, until late act 2. Move off relying "
-        "on Unleash early, or the deck is stuck trading Block for damage."),
+        "(Eradicate first, Squeeze a little behind it, The Scythe); The Scythe is worth most taken early, until "
+        "late act 2. Move off relying on Unleash early, or the deck is stuck trading Block for damage. Forbidden "
+        "Grimoire is a top card for boss fights and backfires while hallway fights are still the problem."),
 }
 _LADDER_JOBS = {
     "IRONCLAD": ("AoE", "Block", "Card draw", "Energy", "Vulnerable", "Damage scaling power", "Block scaling power"),
@@ -205,18 +216,18 @@ def planner_text(character) -> str | None:
     if guide is None:
         return None
     return (
-        "THE BEST PLAYERS' CARD GRADES AND STRATEGY ARE THE MAIN GUIDE. Two top players' tier lists (NaveGreed, who "
-        "sorts cards by how reliably they fix the run's known failure points, and Opem) and older lists for unchanged "
-        "cards grade every card S, A, B, C or D: current_facts.opportunities \"expert_grades\" gives the deck's, "
-        "and card rewards and shops show each offered card's grade, those players' views and conditions, and which "
+        "THE BEST PLAYERS' CARD GRADES AND STRATEGY ARE THE MAIN GUIDE. The best players' tier lists, every list "
+        "weighing the same, are combined into one grade for every card, S, A, B, C or D, by how reliably the card "
+        "fixes what this character's runs lose to: current_facts.opportunities \"expert_grades\" gives the deck's, "
+        "and card rewards and shops show each offered card's grade, the tiers the lists gave, its conditions, and which "
         "cards do the same job. Build the plan from them first: what this character's runs lose to (below), the "
         "best-graded cards for each job, and the character's deck guidance say what a strong deck of this character "
         "is made of, and the deck's counts (deck_balance) and the act boss say which of those jobs this deck still "
         "lacks. A grade is not a reason on its own: an S card that solves nothing the deck lacks can be worth less "
         "than a B card that answers the fight it is losing; between two cards that do the same job the higher grade "
         "usually does it better, and a card adds less when the deck already holds a stronger one for that job. Where "
-        "those players disagree (disputed), attach a condition, or the game changed the card after they graded it "
-        "(changed), the deck's situation and the card's current text decide. Use the grades in standing_plan: name "
+        "the lists are far apart (disputed), a note attaches a condition, or the game changed the card after it was "
+        "graded (changed), the deck's situation and the card's current text decide. Use the grades in standing_plan: name "
         "the well-graded cards that answer each deck_needs entry, write skip_rule so that a well-graded card for a "
         "job the deck needs passes it, and give removal_targets and upgrade_targets a reason that weighs grade and "
         "job.\n" + guide)

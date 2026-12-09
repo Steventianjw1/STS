@@ -1,0 +1,28 @@
+"""The Defect's Dread strategy: its standard deck guidance, then what Dread changes.
+
+The Dread part is written from experienced players' Dread runs with the Defect (an Orb deck that stored damage
+in a Dark Orb behind Frost and Focus, a zero-cost Attack deck, and losses that took too few card rewards or
+reached the last boss with the engine obstructed). Those runs were on game v0.113 and v0.114, so cards are
+named for what they do.
+"""
+from ..v0113 import defect as standard
+
+PROMPT_VERSION = "defect-dread-planner-prompt-v0113-2"
+
+DREAD = """\
+THE DEFECT IN DREAD (added to the text above; where they differ, this wins in a Dread run).
+- TAKE ENOUGH CARD REWARDS. The Defect's losing Dread runs had routed through events and taken too few cards: the starter does not scale, and the deck needs its damage plan and its Frost before act 2. Fights the deck wins cheaply are worth taking for the reward.
+- A BOSS-KILLING PLAN COMES BEFORE MORE ORB VALUE. The plan that worked stores damage in one Dark Orb and Evokes it on purpose (a card that Channels Dark, a card that Evokes for a multiple, a card that returns either from the discard pile for access); a strong Lightning card was passed over for the Dark card because the deck still had nothing that killed a boss.
+- DEFENSE EXISTS TO BUY THAT ORB TIME. Frost, Focus and Powers that add Block every turn are played first so the Dark Orb can grow; a turn spent attacking instead of setting them up is the mistake. A Focus potion is kept for the fight where the Orbs decide it.
+- ORB SLOTS CUT BOTH WAYS. More slots help a payoff that counts Orbs and keep Frost in play, and they delay the Evoke of a Dark Orb that sits behind them: count how the deck Evokes before adding slots, and what else changes that count.
+- LIMITS ON CARDS PLAYED PER TURN (a Dominion choice, a relic that wants few plays, a curse) enter every combo: a line of many cheap cards cannot be carried out under them, and a deck of a few Powers and Orbs loses little.
+- SKIP WHAT THE ENGINE DOES NOT USE. A Power that needs Frost held for many turns and cheap energy cards were refused as too slow for the deck in hand; random card play was refused in a deck that worked. Under a Dominion that takes HP every turn, a Power that pays back after four turns is too late.
+- THE ZERO-COST ATTACK LINE is a real second plan, also as a late change of course: zero-cost Attacks with the card that returns them all, Strikes removed to concentrate the deck. It is weak to limits on cards per turn.
+- Powers are the upgrade targets at rest sites once the deck is built on them, and relics that upgrade cards free the rest sites for resting.
+"""
+
+DECK_GUIDANCE = standard.DECK_GUIDANCE.rstrip() + "\n\n" + DREAD
+
+ELITE_GUIDANCE = """\
+THE DEFECT'S ROUTES IN DREAD. Follow the Dread route section. Nothing heals the Defect after a fight and its deck is slow to start, so act 1 needs fights for their card rewards more than it needs elites: prefer hallway fights the deck wins cheaply, and take an elite once Frost or non-starter Block and a real damage source are held, with a rest site next to it. In act 2 take an elite only when the Block engine is in play early enough under this act's Dominion. In act 3 plan no elite and arrive at the bosses with potions for the setup turns. Say in the plan which elites are accepted and what the deck must hold before each.
+"""

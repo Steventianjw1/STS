@@ -17,15 +17,16 @@ from __future__ import annotations
 import json
 
 from ..evidence import expert_grades
-from ..game import builds
+from ..game import builds, modes
 from ..strategic import prompts as planner_prompts
+from ..strategic.dread import general as dread_general
 from ..strategic.characters import strategies, strategy_for
 from .models import DecisionFrame, plan_update_due, route_plan_mode
 
 # One version per set of guidance (``game.builds``: a build's ``tables``): a prompt carries its characters'
 # guidance, so the version that names the text belongs to the build that guidance was written for.
 # ``DECISION_PROMPT_VERSION`` is the one of the build in use; v0.114.0 reads v0.113.1's.
-DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-55"}
+DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-57"}
 
 
 def decision_prompt_version(build=None) -> str:
@@ -96,8 +97,8 @@ WHAT THE DECK HOLDS AND LACKS, IN THE ORDER THIS CHARACTER'S PLAN NEEDS IT. A de
 - act1_build (the rest of act 1, and every later act for a character whose plan keeps building; phase_rule says which): the rules below apply, with one change: a solid neutral card is worth taking over a skip. Skip only cards that worsen the balance and cards that are weak.
 - late_purity (act 2 onwards for a character whose plan keeps the deck thin, and already in act 1 for one whose plan keeps it small): the rules below apply strictly. Take what priority lists first. Keep the deck thin: skip a neutral card unless it is clearly strong, and prefer removing a Strike or Defend to adding a mediocre card.
 
-current_facts.deck_balance counts the cards added beyond the starter by rules over their text (deck_balance.rules says what counts for each role, this character's own mechanics included). status gives each role one word: missing (no card yet) and short (well behind the other of damage and Block, or a scaling role below the sources this plan asks for) are what the deck needs; over_supplied (damage or Block well ahead of the other, or past the number of cards this plan gives the role) and full (as many lasting sources of that scaling as deck_balance.limits.scaling_full) are what another card would make worse; balanced and covered need nothing more. Each track under tracks has its own count, its rule and a status read the same way: missing or short is a need, over_supplied is something to stop adding (for a deck_size track: the deck is at its target size). short and over_supplied list the roles and tracks in each state. lighter_side says whether the damage side (damage plus its scaling) or the block side holds fewer added cards. current_facts.deck_balance_offers (when present) applies all of this to each card offered here, for the deck as it would be after taking it: roles, fills_short (roles and tracks it supplies), fills_priority (it supplies the first priority), adds_to_over_supplied (roles and tracks it worsens; copies marks a further copy of a card the deck already holds, which reads as worsens whatever else the card fills: deck_balance.rules.copies; plain_damage marks an Attack that only deals damage, offered once the deck holds its first attacks or from act 2 on, which reads as worsens too: deck_balance.rules.plain_damage, with the offer's plain_attack saying what the deck already holds), and effect (improves, worsens, mixed or neutral; a neutral offer carries needs_purpose). In early_damage the listed first roles count as needed and are never marked worsens.
-- effect worsens: the deck already holds many cards of that role, or the card costs what this deck cannot pay (a track names which), and one more such card delays the cards of the roles it lacks. That counts against the card: skip it, or leave it in the shop, unless one of two things holds. The best players grade it S or A (or the owner calls it strong) and it does its job better than a card the deck holds: then weigh it as CARD STRENGTH says, and prefer removing the weaker card of that role when a removal comes. Or you can name the fight on the route ahead that this deck loses without the card, and say why the cards already held do not win it. A deck_needs entry, a boss demand, an elite gap or a held relic that likes the card does not by itself change a worsens. At card rewards and shops such cards stay on offer: the limitations list the ones with neither a high grade nor a boss answer under ADVISED AGAINST, and leaving those is the default. Neither exception covers a further copy (adds_to_over_supplied copies): a second copy of a card that is not at the very top of the S grade (further_copy.top_of_s false) is strongly advised against whatever its grade, only the named fight can justify it, and the limitations list it under STRONGLY ADVISED AGAINST.
+current_facts.deck_balance counts the cards added beyond the starter by rules over their text (deck_balance.rules says what counts for each role, this character's own mechanics included). status gives each role one word: missing (no card yet) and short (well behind the other of damage and Block, or a scaling role below the sources this plan asks for) are what the deck needs; over_supplied (damage or Block well ahead of the other, or past the number of cards this plan gives the role) and full (as many lasting sources of that scaling as deck_balance.limits.scaling_full) are what another card would make worse; balanced and covered need nothing more. Each track under tracks has its own count, its rule and a status read the same way: missing or short is a need, over_supplied is something to stop adding (for a deck_size track: the deck is at its target size). short and over_supplied list the roles and tracks in each state. lighter_side says whether the damage side (damage plus its scaling) or the block side holds fewer added cards. current_facts.deck_balance_offers (when present) applies all of this to each card offered here, for the deck as it would be after taking it: roles, fills_short (roles and tracks it supplies), fills_priority (it supplies the first priority), adds_to_over_supplied (roles and tracks it worsens; copies marks a copy beyond the second of a card the deck already holds twice, which reads as worsens whatever the card's grade and whatever else it fills: deck_balance.rules.copies; plain_damage marks an Attack that only deals damage, offered once the deck holds its first attacks or from act 2 on, which reads as worsens too: deck_balance.rules.plain_damage, with the offer's plain_attack saying what the deck already holds), and effect (improves, worsens, mixed or neutral; a neutral offer carries needs_purpose). In early_damage the listed first roles count as needed and are never marked worsens.
+- effect worsens: the deck already holds many cards of that role, or the card costs what this deck cannot pay (a track names which), and one more such card delays the cards of the roles it lacks. That counts against the card: skip it, or leave it in the shop, unless one of two things holds. The best players grade it S or A (or the owner calls it strong) and it does its job better than a card the deck holds: then weigh it as CARD STRENGTH says, and prefer removing the weaker card of that role when a removal comes. Or you can name the fight on the route ahead that this deck loses without the card, and say why the cards already held do not win it. A deck_needs entry, a boss demand, an elite gap or a held relic that likes the card does not by itself change a worsens. At card rewards and shops such cards stay on offer: the limitations list the ones with neither a high grade nor a boss answer under ADVISED AGAINST, and leaving those is the default. Neither exception covers a copy beyond the second (adds_to_over_supplied copies): a third copy of a card is strongly advised against whatever its grade, S included, only the named fight can justify it, and the limitations list it under STRONGLY ADVISED AGAINST. Only the few cards with no downside (further_copy.no_downside true) are left out of that.
 - effect improves: these are the candidates to take, ahead of a neutral card of similar quality. It marks a role or track the deck lacks, not a good card: a card that supplies it only on paper (a condition this deck does not meet, a Power too slow or too small to matter in the fights ahead) is still a skip. When several offers improve, prefer one with fills_priority, then the one on the lighter_side, then a missing role or track over a short one; after that use deck_needs, boss demands and elite gaps to choose among them.
 - effect mixed or neutral: the balance does not decide; the card's grade and the standing plan do. A neutral card (needs_purpose) fills nothing the counts see, so it is added only for a purpose your reason names: the job it does in this deck that no card held does. Every card added must benefit the deck; one that does not makes it worse than a skip, because it is drawn in place of the cards that do. The limitations list such offers under NEEDS A PURPOSE, or under ADVISED AGAINST once deck_balance.neutral_cards reads skip_unless_strong and the card is not graded S or A. A well-graded neutral card still beats a badly graded card that improves.
 - In late_purity, when no offer improves the balance and none is graded S or A, skipping or keeping the gold is usually right. Never take the least bad card of an over-supplied role only because the reward would otherwise go unused.
@@ -161,11 +162,13 @@ _E_REFERENCE = ("decision_support, when present, is reference evidence about the
 
 _E_DUPLICATE = ("At card rewards and for a shop's cards, tags=['duplicate'] and owned_copies count the same base card in your permanent "
                 "deck, including upgraded copies; copies_after_pick is the resulting total. Unknown counts stay null. "
-                "A duplicate is strongly advised against: one copy does a card's job, and another is drawn in "
-                "place of a card the deck lacks. The one exception is a card at the very top of the best players' "
-                "S grade (current_facts.deck_balance_offers further_copy.top_of_s). Compare it with the other offers and skipping; a strong "
-                "first copy does not by itself justify another. Explain the extra copy's concrete value when "
-                "selecting a duplicate.")
+                "A second copy is weighed like any other offer: take it for a job this deck still needs, never for "
+                "its grade alone. A copy beyond the second is strongly advised against, whatever the card's grade, "
+                "an S card included: two copies do a card's job, and a third is drawn in place of a card the deck "
+                "lacks. The only exception is one of the few cards with no downside "
+                "(current_facts.deck_balance_offers further_copy.no_downside). Compare a duplicate with the other "
+                "offers and skipping; a strong first copy does not by itself justify another. Explain the extra "
+                "copy's concrete value when selecting a duplicate.")
 
 _E_UPGRADE_EFFECT = (" Each card's upgrade_effect (when present) says what an upgrade changes, from the card "
                      "catalog: changes lists the numbers that move (for example damage +2, strengthpower +1) and a "
@@ -359,7 +362,7 @@ _FIGHT_PLAY = """\
 WHAT DID THE WORK. An item of current_facts.recent_combat_outcomes can carry play: which cards removed the enemy HP and gained the Block in that fight, when each Power was first played, which cards were seen in hand and never played, and what fell outside card plays (Poison, Doom, Orbs, Thorns, relics). It is rebuilt from observations: cards that left the hand in one observed step share their effects, and a fight Autobattle played shares more of them. Use it to check the plan against what happened: a card the plan builds around that did little while another carried the fight, a Power first played late (the deck could not find or pay for it), a card often seen and never played (a removal candidate, or a sign of too little energy). One fight is weak evidence; several that agree are not."""
 
 _DUPLICATE_WORTH = """\
-A further copy of a card is strongly advised against. The grade rates one copy of a card and says nothing of the next: a card graded A or S and held once is no reason to hold it twice. The one exception is a card at the very top of the best players' S grade (further_copy.top_of_s true), the few cards a deck is glad to see in every hand. Such a card may be held twice when the second copy adds something the first cannot: a second multiplier or burst piece that stacks with the first into a new line of play, or a second copy of the card the deck's defense or main damage stands on; a third copy of it only when the deck is glad to play it every time it is drawn. For every other card, current_facts.deck_balance_offers marks the copy as worsening (copies) and the limitations list it under STRONGLY ADVISED AGAINST: leave it. It is taken only when you can name the fight on the route ahead that this deck loses without a second copy and say why the copy held does not win it (a fight that binds, exhausts or discards the one card the whole deck runs on is such a case). "It stacks", "the deck is glad to play it", finding it sooner, a need the first copy already covers, and gold no later shop can use are not such reasons. further_copy also gives the chance by the third turn of holding at least one copy, now and with this one, and of having drawn two: "it stacks" is worth that last share of fights and no more."""
+HOW MANY COPIES OF ONE CARD. The grade rates one copy of a card and says nothing of the next. A second copy is weighed like any other offer: it is taken when it does a job this deck still needs (a second multiplier or burst piece that stacks with the first into a new line of play, a second copy of the card the deck's defense or main damage stands on, a role or track the counts mark missing or short), and never because the first copy is graded A or S. A copy beyond the second is strongly advised against for every card, an S card included: two copies do the card's job, a third is drawn in place of a card the deck lacks, and a deck that held four copies of an S-graded draw attack was the worse for it. current_facts.deck_balance_offers marks such a copy as worsening (copies) and the limitations list it under STRONGLY ADVISED AGAINST: leave it. The only cards left out are the few with no downside to holding them in numbers (further_copy.no_downside true: Offering, Adrenaline, Big Bang), which may be taken at any count. A third copy of any other card is taken only when you can name the fight on the route ahead that this deck loses without it and say why the two copies held do not win it (a fight that binds, exhausts or discards the one card the whole deck runs on is such a case). "It stacks", "the deck is glad to play it", finding it sooner, a need the copies held already cover, and gold no later shop can use are not such reasons. further_copy also gives the chance by the third turn of holding at least one copy, now and with this one, and of having drawn two: "it stacks" is worth that last share of fights and no more."""
 
 _COMBAT_HABITS = """\
 Every turn, check for lethal first: add up the previewed damage of the plays you can afford, potions included, against each enemy's HP and Block, and count even when the fight looks won, because that is when a kill is most easily missed. A kill is not always the best use of the turn: when one enemy's death strengthens or frees another and your Block for the following turn is poor, leaving it alive one more turn and killing with certainty then can cost less HP. HP is a budget: a small hit taken to put into play the Power that decides the fight is a good trade. A potion is not saved past the turn where it would prevent real damage or finish the fight; keep it only for a named later fight that needs it more, and remember that a full belt wastes the next drop. The piles show what a reshuffle will bring back: a card played before the draw pile runs out returns in the next pass and one played after it waits a whole pass, so in a small deck choose which cards go to the discard pile before the shuffle."""
@@ -413,7 +416,7 @@ def _v0111_balance(text: str, skip_wrong: str) -> str:
 # because they filled nothing and worsened nothing, and Bash was upgraded before Stampede's cost cut.
 _CARD_STRENGTH = """\
 CARD STRENGTH: THE BEST PLAYERS' GRADES ARE THE MAIN GUIDE TO WHAT A CARD IS WORTH. current_facts.card_strength (card rewards, shops, and card grids outside combat, where a low grade marks a card to remove or transform and a high grade one to keep, upgrade or add) gives, for each offered card:
-- expert: the grade the best players' tier lists give the card (S, A, B, C, D), their views in their own tiers, the conditions and reasons they gave (notes), disputed when they are two tiers or more apart, and changed when the game altered the card after they graded it (its current text then decides). same_job lists, for each job the card does, the deck's cards that already do that job and stronger cards for it that may be offered later. expert null means their lists do not rate the card: judge it from its text.
+- expert: the one grade the best players' tier lists give the card together, every list weighing the same (S, A, B, C, D), views (how many lists rate it and the tiers they gave), the conditions and reasons that go with it (notes), disputed when the lists are two tiers or more apart (the card's worth then depends on the deck), and changed when the game altered the card after it was graded (its current text then decides). same_job lists, for each job the card does, the deck's cards that already do that job and stronger cards for it that may be offered later. expert null means their lists do not rate the card: judge it from its text.
 - owner_note: what the person running this agent knows about the card. It outranks the grade.
 How to choose with them:
 - Start from the grades and this character's guide (what its runs lose to, the best-graded cards per job and the deck guidance, below): they say which cards a strong deck of this character is made of. Then ask what this deck still lacks: a missing or short role or track, a losing condition, the act boss's need, the converter its sources lack. The pick is the best-graded card that does a job the deck needs.
@@ -484,11 +487,19 @@ _MODULES_BY_BUILD = {"v0.113.1": _V0111_MODULES}
 def _modules() -> dict:
     """Every instruction module by name, for the game build in use: the shared ones, that build's own, and each
     character's guidance, the same text the planner gets: what the best players say its runs lose to and their
-    best-graded cards per job ("<character>_experts"), then "<character>_deck" and "<character>_elites"."""
+    best-graded cards per job ("<character>_experts"), then "<character>_deck" and "<character>_elites".
+
+    The Dread set stands beside them under names of its own, read only in a Dread run: "dread_rules" (the mode
+    and where its live facts are), "dread_general", "dread_routes" (in place of the elite stances by act), and
+    each character's "<character>_dread_deck" and "<character>_dread_elites"."""
     return {**_SHARED_MODULES, **_MODULES_BY_BUILD.get(builds.active().tables, {}),
             **{f"{key.lower()}_{part}": text for key, strategy in strategies().items()
                for part, text in (("experts", expert_grades.guide_text(key)), ("deck", strategy.deck_guidance),
-                                  ("elites", strategy.elite_guidance)) if text}}
+                                  ("elites", strategy.elite_guidance)) if text},
+            "dread_rules": dread_general.RULES, "dread_general": dread_general.GENERAL_GUIDANCE.rstrip(),
+            "dread_routes": dread_general.ROUTE_STANCE.rstrip(),
+            **{f"{key.lower()}_dread_{part}": text for key, strategy in strategies(mode=modes.DREAD).items()
+               for part, text in (("deck", strategy.deck_guidance), ("elites", strategy.elite_guidance)) if text}}
 
 
 _BY_KIND = {
@@ -551,13 +562,17 @@ def prompt_modules(frame: DecisionFrame, *, tools: bool = False) -> list[str]:
     if screen.get("combat_pilot") and not screen.get("during_combat") and "noncombat" in body:
         body = ("noncombat", "autobattle_solver", *body[1:])     # right after the plan rules it qualifies
     run = frame.facts.get("run") or {}
-    strategy = strategy_for(run.get("character"))
-    own = strategy.key.lower()
+    dread = modes.is_dread(run)     # a Dread run reads the Dread set of strategies instead of the standard one
+    strategy = strategy_for(run.get("character"), mode=modes.DREAD if dread else None)
+    own = strategy.key.lower() + ("_dread" if strategy.mode == modes.DREAD else "")
+    if dread:   # on every screen, fights included: what the mode is and where the Dominion is reported
+        body = ("dread_rules", *body)
     # the balance module reads the character's own plan and tracks
     body = tuple("deck_balance_character" if name == "deck_balance" else name for name in body)
     if strategy.deck_guidance and "noncombat" in body:
         # the best players' guide to the character first, then the deck guidance written from it
-        body = (*body, *((f"{own}_experts",) if expert_grades.guide_text(strategy.key) else ()), f"{own}_deck")
+        body = (*body, *(("dread_general",) if dread else ()),
+                *((f"{strategy.key.lower()}_experts",) if expert_grades.guide_text(strategy.key) else ()), f"{own}_deck")
     act = run.get("act")
     if (kind in _ELITE_STANCE_KINDS or plans_route) and not screen.get("during_combat") and type(act) is int:
         # last, after the evidence notes that define the fields it names; an unknown act gets no stance.
@@ -566,7 +581,9 @@ def prompt_modules(frame: DecisionFrame, *, tools: bool = False) -> list[str]:
             body = (*body, f"{own}_elites")
         if strategy.act_stance:
             body = (*body, "elite_stance_act1" if act == 1 else "elite_stance_later")
-        if act in _STANCE_BY_BUILD.get(builds.active().tables, {}):
+        if dread:    # Dread's own route stance, in place of every ascension 10 stance by act
+            body = (*body, "dread_routes")
+        elif act in _STANCE_BY_BUILD.get(builds.active().tables, {}):
             body = (*body, _STANCE_BY_BUILD[builds.active().tables][act])
     # A reply that also rewrites the run's plan: the planner's rules for it come last in the body, after
     # everything this screen shares with a reply that does not, so both start with the same cached prefix.
@@ -589,7 +606,8 @@ def system_instruction(frame: DecisionFrame, *, tools: bool = False) -> tuple[st
     if "plan_update" in names:      # the planner's own text for this character and pilot, never a second copy
         pilot = (frame.screen or {}).get("combat_pilot")
         modules["plan_update"] = planner_prompts.plan_update_rules(
-            character=(frame.facts.get("run") or {}).get("character"), combat_delegated=bool(pilot))
+            character=(frame.facts.get("run") or {}).get("character"), combat_delegated=bool(pilot),
+            mode=modes.of_run(frame.facts.get("run")))
         modules["contract_plan_update"] = planner_prompts.plan_update_contract()
     return f"[{decision_prompt_version()}]\n" + "\n\n".join(modules[n] for n in names), names
 

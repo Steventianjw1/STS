@@ -17,6 +17,7 @@ from .models import (
     FAILED, INVALID_INPUT, UNCHANGED, UPDATED, InputError, OutputError,
     PlannerResult, StrategicAssessment, StrategicSnapshot, parse_assessment, parse_plan_update,
 )
+from ..game import modes
 from .prompts import build_user_message, plan_engine, prompt_version_for, system_instruction
 
 
@@ -118,7 +119,9 @@ class StrategicPlanner:
             return self._invalid(f"revision {snapshot.revision} is older than the latest checked revision {latest}")
 
         character = (snapshot.facts.get("run") or {}).get("character")
-        version = prompt_version_for(character)
+        # A Dread run reads the Dread set of strategies, whose versions differ, so a plan is never carried
+        # from one mode into the other.
+        version = prompt_version_for(character, modes.of_run(snapshot.facts.get("run")))
         if self._assessment is not None and self._assessment.prompt_version != version:
             self._assessment = self._assessed = None
         self._revisions[snapshot.revision] = snapshot.snapshot_id
@@ -139,7 +142,8 @@ class StrategicPlanner:
         return None
 
     def _call_model(self, snap: StrategicSnapshot, reason: str, character: str | None, version: str) -> PlannerResult:
-        system = system_instruction(character=character, combat_delegated=self._combat_delegated)
+        system = system_instruction(character=character, combat_delegated=self._combat_delegated,
+                                    mode=modes.of_run(snap.facts.get("run")))
         self.last_attempts = []
         correction = None
         for attempt in (1, 2):
