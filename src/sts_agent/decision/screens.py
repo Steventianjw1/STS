@@ -7,6 +7,7 @@ are produced only by this module; the model only picks an id.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -20,6 +21,11 @@ SOURCE_INSPECTED = "source_inspected"
 SYNTHETIC_ONLY = "synthetic_only"
 UNSUPPORTED = "unsupported"
 MOD_REVISION = "55e064850a68f3b4cde7e5fd525bf9b2dec4e885"
+
+_FAKE_MERCHANT_NOTE = ("This is the event 'The Merchant???', not a merchant's shop: it sells only imitation relics, each "
+                       "a weaker copy of the relic it is named after. An item does exactly what its description here "
+                       "says, so judge it by that text and its price, never by the real relic's reputation. There is "
+                       "no card removal and nothing else to buy.")
 
 # kind -> capability. ``live_validated`` is a separate flag and is False everywhere.
 CAPABILITIES: dict[str, dict] = {
@@ -52,7 +58,8 @@ CAPABILITIES: dict[str, dict] = {
                       "notes": "Picking a pack opens its preview; the confirm that follows is sent without a model call."},
     "crystal_sphere": {"status": SOURCE_INSPECTED, "actions": ["crystal_sphere_click_cell", "crystal_sphere_proceed"],
                        "notes": "Played without a model call: every tile is hidden, so one step at a time is offered."},
-    "fake_merchant": {"status": UNSUPPORTED, "actions": [], "notes": "Shop-like event; adapter not implemented."},
+    "fake_merchant": {"status": SOURCE_INSPECTED, "actions": ["shop_purchase", "proceed"],
+                      "notes": _FAKE_MERCHANT_NOTE + " Starting its fight with a Foul Potion is not offered."},
     "overlay": {"status": UNSUPPORTED, "actions": [], "notes": "Unrecognized overlay; the mod itself reports manual interaction."},
     "menu": {"status": UNSUPPORTED, "actions": [], "notes": "Menus, popups and run start are out of scope."},
     "unknown": {"status": UNSUPPORTED, "actions": [], "notes": "Unrecognized state."},
@@ -426,18 +433,64 @@ def _finish(v: ScreenView, b: _Builder, obs: dict, potions=True) -> ScreenView:
     return v
 
 
+# Quest cards: cards a room gives that are not for fights and pay in a later room. The mod reports one as a reward
+# of type special_card with only "Add <name> to your deck.", and the event that leads to it as "Fight to obtain the
+# Key.". Seen live 2026-12-08 (traces/20261207T174818Z-75d23c, floor 22): the model chose the fight for the Lantern
+# Key, won it, and left the Key behind as a card whose "text and keywords are unknown". ``card_text`` and the
+# options quoted in ``pays_with`` are the game's own English text, read from v0.113.1's data file; nothing else is
+# claimed about a card.
+QUEST_CARDS = {
+    "Lantern Key": {
+        "card_text": "Unlocks a special event in the next Act.",
+        "pays_with": "The event it unlocks is War Historian Repy, whose two options each spend the Key (game text): "
+                     "'Unlock the Cage: Lose Lantern Key. Obtain History Course.' (a relic), or 'Unlock the Chest: "
+                     "Lose Lantern Key. Procure 2 random Potions. Obtain 2 random Relics.'"},
+    "Spoils Map": {"card_text": "Marks a site of extra Gold in the next Act."},
+    "Byrdonis Egg": {"card_text": "Can be hatched at a Rest Site."},
+}
+_QUEST_REWARD = re.compile(r"^Add (.+?) to your deck\.?$")
+_QUEST_EVENTS = {"THE_LANTERN_KEY": "Lantern Key"}     # event_id -> the quest card its fight is fought for
+
+
+def quest_card(name) -> dict | None:
+    """What a quest card does, as the model is shown it; None for any other card."""
+    entry = QUEST_CARDS.get(str(name or "").strip())
+    if not entry:
+        return None
+    return {"name": str(name).strip(), "card_text": entry["card_text"],
+            **({"pays_with": entry["pays_with"]} if entry.get("pays_with") else {}),
+            "note": "A quest card: its text has no effect in a fight, and it stays in the deck until the room that "
+                    "uses it. It is the reward the fight or event that offers it was entered for."}
+
+
+def _quest_line(quest: dict) -> str:
+    return (f"{quest['name']} is a quest card (game text: '{quest['card_text']}'). "
+            + (quest["pays_with"] + " " if quest.get("pays_with") else ""))
+
+
 def _rewards(raw, obs):
     r = raw.get("rewards") if isinstance(raw.get("rewards"), dict) else {}
     items = [{"index": _i(x.get("index")), "type": _s(x.get("type"), 40), "description": _s(x.get("description")),
               "gold_amount": _i(x.get("gold_amount")), "potion_name": _s(x.get("potion_name"), 120),
               "potion_description": _s(x.get("potion_description"))}
              for x in r.get("items") or [] if isinstance(x, dict)]
+    for x in items:
+        found = _QUEST_REWARD.match(x["description"] or "") if x["type"] == "special_card" else None
+        quest = quest_card(found.group(1)) if found else None
+        if quest:
+            x["quest_card"] = quest
     v, b = _room("rewards", raw, obs, {"items": items, "can_proceed": r.get("can_proceed")})
     for x in items:
         if x["index"] is None:
             continue
-        b.add(f"reward_{x['index']}", "claim_reward", f"Claim reward: {x['description'] or x['type']}", x,
+        quest = x.get("quest_card")
+        b.add(f"reward_{x['index']}", "claim_reward", f"Claim reward: {x['description'] or x['type']}"
+              + (f" ({quest['name']}: {quest['card_text']})" if quest else ""), x,
               {"action": "claim_reward", "index": x["index"]})
+        if quest:
+            v.limitations.append(_quest_line(quest) + "It is what the fight or event before this screen was entered "
+                                 "for: leaving it behind gives that reward up, and gains only one card fewer in "
+                                 "the deck until the room that uses it.")
     if r.get("can_proceed") is True:
         b.add("proceed", "proceed", "Leave the rewards screen (unclaimed rewards are left behind)", {}, {"action": "proceed"})
     gold = [c for c in b.candidates if c["kind"] == "claim_reward" and c["details"]["type"] == "gold"]
@@ -571,7 +624,15 @@ def _event(raw, obs):
                "in_dialogue": in_dialogue, "body": _s(e.get("body"), 2000), "options": opts}
     if details["is_ancient"] and isinstance(e.get("agent_map"), dict):
         details["map"] = _preview_map(e["agent_map"])  # patched mod only; read-only planning view
+    quest = quest_card(_QUEST_EVENTS.get(details["event_id"] or ""))
+    if quest:
+        details["quest_card"] = quest
     v, b = _room("event", raw, obs, details, ready=in_dialogue or bool(opts))
+    if quest:
+        v.limitations.append(f"What this event's fight is fought for: the card {quest['name']}. " + _quest_line(quest)
+                             + "After the fight it is a reward to claim (\"Add " + quest["name"] + " to your "
+                             "deck.\"). Choose the fight only if you mean to claim it; the fight's HP is otherwise "
+                             "spent for an ordinary card reward.")
     if in_dialogue:
         b.add("advance_dialogue", "advance_dialogue", "Advance the dialogue", {}, {"action": "advance_dialogue"})
     else:
@@ -606,8 +667,24 @@ _SHOP_KEYS = ("category", "price", "is_stocked", "can_afford", "on_sale", "card_
               "potion_id", "potion_name", "potion_description")
 
 
-def _shop(raw, obs):
-    s = raw.get("shop") if isinstance(raw.get("shop"), dict) else {}
+def _fake_merchant(raw, obs):
+    """The event 'The Merchant???' is played as a shop: the mod reports it as ``fake_merchant`` with the same item
+    fields under ``fake_merchant.shop``, and takes the shop's own ``shop_purchase`` and ``proceed`` (read from the
+    mod build's strings; the state seen live 2026-12-06, Necrobinder act 2 floor 28, six relics, where the run
+    stopped as an unsupported screen)."""
+    fm = raw.get("fake_merchant") if isinstance(raw.get("fake_merchant"), dict) else {}
+    shop = dict(fm["shop"]) if isinstance(fm.get("shop"), dict) else {}
+    if fm.get("started_fight") is True:
+        shop.pop("error", None)     # the merchant was fought and beaten: nothing is for sale, the room is left
+    elif isinstance(fm.get("error"), str):
+        shop.setdefault("error", fm["error"])
+    return _shop(raw, obs, shop, event={"event_id": _s(fm.get("event_id"), 80), "event_name": _s(fm.get("event_name"), 120),
+                                        "merchant_defeated": fm.get("started_fight") is True, "note": _FAKE_MERCHANT_NOTE})
+
+
+def _shop(raw, obs, s=None, event=None):
+    if s is None:
+        s = raw.get("shop") if isinstance(raw.get("shop"), dict) else {}
     items, deck = [], _deck_ids(obs.get("deck"))
     for x in s.get("items") or []:
         if isinstance(x, dict):
@@ -622,7 +699,10 @@ def _shop(raw, obs):
                 it.update(_copies(deck, it["card_id"]))
             items.append(it)
     not_ready = isinstance(s.get("error"), str)
-    v, b = _room("shop", raw, obs, {"items": items, "can_proceed": s.get("can_proceed")}, ready=not not_ready)
+    details = {"items": items, "can_proceed": s.get("can_proceed")}
+    if event:
+        details["event"] = event
+    v, b = _room("shop", raw, obs, details, ready=not not_ready)
     slots, potions = obs["max_potion_slots"], obs["potions"]
     potions_full = slots is not None and potions is not None and len(potions) >= slots
     for it in items:
@@ -637,9 +717,9 @@ def _shop(raw, obs):
     # Reading a regular shop opens its inventory and can disable the room's
     # proceed button. The mod's proceed action closes that inventory first.
     if not not_ready:
-        b.add("proceed", "proceed", "Leave the shop", {}, {"action": "proceed"})
+        b.add("proceed", "proceed", "Leave the event" if event else "Leave the shop", {}, {"action": "proceed"})
     v.shop_stock = [(it["index"], it["is_stocked"]) for it in items]
-    v.limitations.append(CAPABILITIES["shop"]["notes"])
+    v.limitations.append(CAPABILITIES["fake_merchant" if event else "shop"]["notes"])
     if potions_full:
         v.limitations.append("Potion slots are full. A potion purchase requires a free slot.")
     return _finish(v, b, obs)
@@ -756,7 +836,11 @@ def _treasure(raw, obs):
     relics = [{"index": _i(x.get("index")), "id": _s(x.get("id"), 80), "name": _s(x.get("name"), 120),
                "rarity": _s(x.get("rarity"), 40), "description": _s(x.get("description"))}
               for x in t.get("relics") or [] if isinstance(x, dict)]
-    opening = isinstance(t.get("message"), str) and not relics and t.get("can_proceed") is not True
+    # Nothing to take and no way out yet: the chest is still opening. An empty chest (Silver Crucible empties the
+    # first one) reports just {"can_proceed": false}, with no message, for some seconds; seen live 2026-12-08
+    # (traces/20261208T093834Z-9d5226, 7 s), where it was read as a ready screen without actions and the
+    # session stopped.
+    opening = not relics and t.get("can_proceed") is not True
     v, b = _room("treasure", raw, obs, {"relics": relics, "can_proceed": t.get("can_proceed")}, ready=not opening)
     for x in relics:
         if x["index"] is not None:
@@ -777,7 +861,7 @@ _ROOM_BUILDERS = {
     "rewards": _rewards, "card_reward": _card_reward, "map": _map, "event": _event, "rest_site": _rest,
     "shop": _shop, "card_select": _card_select, "relic_select": _relic_select, "treasure": _treasure,
     "bundle_select": _bundle_select, "crystal_sphere": _crystal_sphere,
-    "fake_merchant": _unsupported("fake_merchant"), "overlay": _unsupported("overlay"),
+    "fake_merchant": _fake_merchant, "overlay": _unsupported("overlay"),
 }
 
 

@@ -204,6 +204,42 @@ def opening_replacements(selection) -> list[int]:
     return sorted(picks, reverse=True)
 
 
+# A relic can also ask for a card before every play phase (Toasty Mittens, v0.113: "At the start of your turn,
+# Exhaust 1 card from your Hand and gain 1 Strength", shown as the hand selection "Choose a card to Exhaust." with
+# nothing to confirm). CombatSolver 1.0.2 does not answer it either: seen live 2026-12-08
+# (traces/20261207T171414Z-b2f51c, first fight after the relic was taken) its fight log stayed empty through five
+# sessions. The agent answers it while the solver is not playing; a card's own Exhaust choice, which the solver
+# makes as it plays the card, is left to it.
+TURN_START_EXHAUST_PROMPT = "choose a card to exhaust"
+_PAYS_WHEN_EXHAUSTED = "when this card is exhausted"
+
+
+def turn_start_exhaust(selection) -> int | None:
+    """The hand index to give up at a turn-start "Choose a card to Exhaust." prompt; None for any other prompt
+    or an empty hand.
+
+    Given up first: a card that does nothing in hand (Curse, Status), then one that pays for being Exhausted,
+    then a starter Strike, then a starter Defend. A hand with none of those gives up its cheapest card that is
+    not a Power (a Power only when there is nothing else); ties go to the last card in hand.
+    """
+    selection = selection if isinstance(selection, dict) else {}
+    if (TURN_START_EXHAUST_PROMPT not in str(selection.get("prompt") or "").lower()
+            or selection.get("can_confirm") is True or selection.get("selected_cards")):
+        return None
+
+    def rank(card) -> tuple:
+        kind, name = str(card.get("type") or "").lower(), str(card.get("name") or "").rstrip("+").strip().lower()
+        cost = str(card.get("cost") or "")
+        tier = (0 if kind in ("curse", "status") else
+                1 if _PAYS_WHEN_EXHAUSTED in str(card.get("description") or "").lower() else
+                2 if name == "strike" else 3 if name == "defend" else 5 if kind == "power" else 4)
+        return (tier, int(cost) if cost.isdigit() else 9, -card["index"])
+
+    cards = [card for card in selection.get("selectable_cards") or []
+             if isinstance(card, dict) and type(card.get("index")) is int]
+    return min(cards, key=rank)["index"] if cards else None
+
+
 def describe(policy: dict, kind: str | None = None) -> str:
     """A fight's policy in a line, for the log. ``kind``: which of the agent's prices it carries (``policy_kind``)."""
     prices = policy.get("potionHpThresholdOverrides")

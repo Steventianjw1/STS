@@ -81,6 +81,13 @@ COMBAT_OVERLAY_KINDS = ("card_select",)
 # The game's refusal while a room is still opening, e.g. "Rest site room is not open" (observed live).
 _ROOM_NOT_OPEN = re.compile(r"\bnot open\b", re.I)
 STATE_VERSION = 1
+# Lord's Parasol (game text: "When you encounter the Merchant, immediately obtain EVERYTHING he sells.") empties the
+# shop a moment after arrival and opens the card removal's picker. Seen live 2026-12-08
+# (traces/20261207T183008Z-bed8b5, floors 36, 38 and 46): the shop was read with its full stock within a second of
+# arrival, the model planned purchases from it, and the plan was stale when it came back; each visit took three
+# model calls. The handover took under 27 s each time; how much under was not observed.
+PARASOL_RELIC = "LORDS_PARASOL"
+PARASOL_WAIT_S = 30.0
 
 
 # Builds whose decision prompts describe the uncovered losing condition, where a card the balance would withhold
@@ -178,6 +185,11 @@ class RunCoordinator:
         self._selection_complete: str | None = None
         # The card named with the decision to smith, until the fire's upgrade grid opens: card and room.
         self._smith_plan: dict | None = None
+        self._shop_removal: dict | None = None      # the card a shop plan's removal takes out, until the shop is left
+        self._shop_decided: str | None = None       # the shop room whose visit the model has already decided
+        self._parasol_waited: str | None = None     # the shop room where Lord's Parasol was already waited for
+        self._shop_refill_shown: str | None = None  # the shop room already shown again for The Courier's refills
+        self._shop_leave_after: str | None = None   # the shop room to leave once a purchase's own picker is answered
         # Card rewards of this room's rewards screen that were opened and skipped: the game keeps listing them.
         self._skipped_card_rewards = 0
         self.reward_routine = reward_routine         # collect rewards that need no judgment without a model call
@@ -412,12 +424,61 @@ class RunCoordinator:
                 break
         return after
 
+    def _answer_turn_start_exhaust(self, view):
+        """Answer a relic's "Choose a card to Exhaust." prompt at the start of a turn, which CombatSolver does
+        not (``combat_solver.turn_start_exhaust``); returns the screen that follows, or ``view`` itself when
+        there is no such prompt. Called only while the solver is not playing: a card's own Exhaust choice is
+        the solver's."""
+        if view.kind != "hand_select":
+            return view
+        selection = (view.facts or {}).get("selection") or {}
+        pick = combat_solver.turn_start_exhaust(selection)
+        chosen = selection.get("selected_cards") or []
+        # A card already selected and waiting for its confirmation: a session that stopped between the two.
+        pending = (pick is None and len(chosen) == 1 and selection.get("can_confirm") is True
+                   and combat_solver.TURN_START_EXHAUST_PROMPT in str(selection.get("prompt") or "").lower())
+        if pick is None and not pending:
+            return view
+        name = (chosen[0].get("name") if pending else
+                next((c.get("name") for c in selection.get("selectable_cards") or [] if c.get("index") == pick), None))
+        try:
+            if not pending:
+                self.stats.actions_sent += 1
+                reply = self.client.post_action({"action": "combat_select_card", "card_index": pick})
+                if not reply.accepted:
+                    raise GameClientError(f"selecting hand card {pick} was refused: {reply.error}")
+                self.stats.actions_resolved += 1
+                self.sleep(self.lim.poll_interval_s)
+            # The game holds the selected card until it is confirmed (seen live 2026-12-08: can_confirm turns true).
+            self.stats.actions_sent += 1
+            reply = self.client.post_action({"action": "combat_confirm_selection"})
+            if not reply.accepted:
+                raise GameClientError(f"confirming the selection was refused: {reply.error}")
+            self.stats.actions_resolved += 1
+        except GameClientError as exc:
+            raise _Stop(STOP_AUTOBATTLE_FAILED, f"the turn-start Exhaust prompt could not be answered: {exc}", view) from exc
+        self.log(f"combat: turn-start prompt answered for CombatSolver ({selection.get('prompt')}): gave up {name}")
+        if self.rec:
+            self.rec.event("turn_start_selection", {"encounter": view.encounter_key, "round": view.combat_round,
+                                                    "prompt": selection.get("prompt"), "exhausted": name,
+                                                    "rule": "curse or status, pays when Exhausted, Strike, Defend, cheapest"})
+        self.last_progress = self.clock()
+        deadline, after = self.clock() + self.lim.ready_timeout_s, view
+        while self.clock() < deadline:
+            self.sleep(self.lim.poll_interval_s)
+            after = self._observe_tolerant("turn_start_selection", deadline) or after
+            if after.kind != "hand_select" or after.terminal:
+                break
+        return after
+
     def _delegate_autobattle(self, view):
         """Yield the whole fight to CombatSolver, in-fight card choices included."""
         if self._restore_pending:
             self._restore_pending = False
             self._load_state(view)
         view = self._answer_opening_selection(view)
+        if not self._ab_playing(self._autobattle_control("status", view)):
+            view = self._answer_turn_start_exhaust(view)
         if view.terminal:
             self._raise_if_stop(view)
         if view.in_combat:
@@ -481,6 +542,13 @@ class RunCoordinator:
                 # Not the player's play phase: nothing to switch on yet. Asked all the same after a while, because
                 # the solver also takes over a start-of-turn choice, which it does not report as playable.
                 waiting = status.get("can_play") is False and now - idle_since < self.lim.ready_timeout_s / 4
+                if now - idle_since >= 2.0:     # two seconds of not playing: the prompt is the turn's, not a card's
+                    answered = self._answer_turn_start_exhaust(view)
+                    if answered is not view:
+                        view, idle_since = answered, None
+                        if view.terminal:
+                            self._raise_if_stop(view)
+                        continue
                 # A full second of not playing, not one poll: CombatSolver switches itself off as the last enemy
                 # falls, a moment before the game reports the fight over (seen live on v0.113.1).
                 if not waiting and now - max(asked, idle_since) >= 1.0:
@@ -671,14 +739,60 @@ class RunCoordinator:
         deck's counts read as making it worse. A card the best players grade S or A (or the owner calls strong)
         is left out of that advice: the count says the deck holds many cards of its role, the grade says this
         one is worth weighing all the same (CARD STRENGTH). A card that answers an act-boss demand nothing in the
-        deck supplies gets its own line instead (``_boss_answers``)."""
-        worse = self._worsening_offers(v)
-        answers = self._boss_answers(v, worse)
+        deck supplies gets its own line instead (``_boss_answers``).
+
+        The owner's rule of 2026-12-07 adds two kinds of line. A further copy of a card that is not at the top of
+        the S grade (``copies``) is advised against strongly whatever its grade: in the streak of 2026-12-06 the
+        S-or-A exception let third and fourth copies through. And a card that fills nothing needs a purpose: it
+        is listed for a named job, and against from the act in which such a card is skipped unless it is graded
+        S or A (until then that rule was prose, which the model did not follow).
+
+        The owner's guidance of 2026-12-08 adds a third: an Attack that only deals damage, offered past the deck's
+        first attacks (``plain_damage``), is advised against by name, with the attack held that already hits ALL
+        enemies when it would be one more of those. One graded S or A is listed as needing a purpose instead."""
+        state, offers = self._balance_offers(v)
+        worse = {aid: o for aid, o in offers.items() if o["effect"] == "worsens"}
+        copies = {aid: o for aid, o in worse.items() if "copies" in o["adds_to_over_supplied"]}
+        answers = self._boss_answers(v, {aid: o for aid, o in worse.items() if aid not in copies})
         lines = list(answers.values())
         character = (v.facts.get("run") or {}).get("character")
         details = {c["action_id"]: c["details"] for c in v.candidates}
-        against = [o for aid, o in worse.items() if aid not in answers
-                   and not card_strength.well_graded(character, details.get(aid) or {})]
+
+        def strong(aid) -> bool:
+            return card_strength.well_graded(character, details.get(aid) or {})
+
+        if copies:
+            lines.append("STRONGLY ADVISED AGAINST, a further copy of a card the deck already holds "
+                         "(current_facts.deck_balance_offers adds_to_over_supplied copies): "
+                         + "; ".join(f"{o['name']} (would be copy {o['further_copy']['copies_held'] + 1})"
+                                     for o in copies.values())
+                         + ". Only a card at the very top of the best players' S grade is worth holding twice, and "
+                           "none of these is: whatever its grade, one copy does the card's job and another is drawn "
+                           "in place of a card this deck lacks. Leave them. One is taken only when you can name "
+                           "the fight on the route ahead that this deck loses without another copy and say why "
+                           "the copy held does not win it; its grade, an effect that stacks, finding it sooner, a "
+                           "need the first copy already covers, and gold no later shop can use are not such reasons.")
+        plain = {aid: o for aid, o in worse.items() if "plain_damage" in o["adds_to_over_supplied"]
+                 and aid not in answers and aid not in copies}
+        late = [o for aid, o in plain.items() if not strong(aid)]
+        if late:
+            def named(o) -> str:
+                held = (o.get("plain_attack") or {}).get("hits_all_already_held")
+                return o["name"] + (f" (hits ALL enemies, which {' and '.join(held)} already {'do' if len(held) > 1 else 'does'})"
+                                    if held else "")
+
+            lines.append("ADVISED AGAINST, plain damage this late (current_facts.deck_balance_offers "
+                         "adds_to_over_supplied plain_damage): " + "; ".join(named(o) for o in late)
+                         + ". Each is an Attack taken for its damage up front, with nothing that lasts (no "
+                           "scaling, no Block, no Weak or Vulnerable). That is what a starter deck needs on its "
+                           "first floors; this deck already holds its first attacks, and the fights ahead are "
+                           "decided by damage that grows, Block and draw, which such a card is drawn in place of. "
+                           "Skip them. One is taken only when you can name the fight on the route ahead that this "
+                           "deck loses without it and say why the cards held do not win it; that damage reads "
+                           "short or light, that it beats a Strike, its damage for the energy, and one more attack "
+                           "that hits ALL enemies when one is held are not such reasons.")
+        against = [o for aid, o in worse.items()
+                   if aid not in answers and aid not in copies and aid not in plain and not strong(aid)]
         if against:
             lines.append("ADVISED AGAINST, by the deck's counts (current_facts.deck_balance_offers effect worsens) "
                          "and with no S or A grade from the best players to outweigh them: each adds only to a "
@@ -687,23 +801,42 @@ class RunCoordinator:
                                      for o in against)
                          + ". They are offered so that you can still take one for a fight the deck has nothing for; "
                            "say which fight and why the cards held do not win it. Otherwise skip them.")
+        neutral = {aid: o for aid, o in offers.items() if o["effect"] == "neutral"}
+        skipping = bool(state) and state.get("neutral_cards") == "skip_unless_strong"
+        no_role = [o["name"] for aid, o in neutral.items() if skipping and not strong(aid)]
+        purpose = ([o["name"] for aid, o in neutral.items() if not (skipping and not strong(aid))]
+                   + [o["name"] for aid, o in plain.items() if strong(aid)])
+        if no_role:
+            lines.append("ADVISED AGAINST, no role in this deck: " + "; ".join(no_role) + ". By the deck's counts "
+                         "each fills no missing or short role or track, and none is graded S or A by the best "
+                         "players. Every card added needs a purpose; one that does not benefit the deck makes it "
+                         "worse than no card, because it is drawn in place of the cards that do. Skip them, unless "
+                         "you can name the fight on the route ahead that this deck loses without the card and say "
+                         "why the cards held do not win it.")
+        if purpose:
+            lines.append("NEEDS A PURPOSE: " + "; ".join(purpose) + ". By the deck's counts each fills no missing or "
+                         "short role or track. Take one only when your reason names the job it does in this deck "
+                         "that no card held does (a kind of fight it wins, a demand of the act boss, a piece the "
+                         "plan's engine lacks); that it is a strong card, or its grade, is not a purpose. If you "
+                         "cannot name one, skip: an unused reward is not a loss, a card without a job is.")
         return lines
 
-    def _worsening_offers(self, v: ScreenView) -> dict:
-        """Every offered card whose balance effect is worsens, by action_id, at card rewards and shops."""
+    def _balance_offers(self, v: ScreenView) -> tuple:
+        """(the deck's balance, every offered card's balance effect by action_id) at card rewards and shops;
+        (None, {}) elsewhere."""
         if (v.kind not in ("card_reward", "shop") or v.in_combat or self._fight_overlay(v)
                 or v.facts.get("combat_context")):
-            return {}
+            return None, {}
         run = v.facts.get("run") or {}
         state = deck_balance.balance(v.facts.get("deck"), run.get("act"), run.get("character"),
                                      relics=v.facts.get("relics"))
         if not state:
-            return {}
+            return None, {}
         offers = deck_balance.offer_effects(state, [
             (c["action_id"], c["details"]) for c in v.candidates
             if c["kind"] == "select_card_reward"
             or (c["kind"] == "shop_purchase" and c["details"].get("category") == "card")])
-        return {o["action_id"]: o for o in offers if o["effect"] == "worsens"}
+        return state, {o["action_id"]: o for o in offers}
 
     def _boss_answers(self, v: ScreenView, rejects: dict) -> dict:
         """Of the ``rejects``, those whose text answers an act-boss demand no card in the deck supplies, with that
@@ -1439,7 +1572,44 @@ class RunCoordinator:
         if v.kind == "map" or (v.kind == "event" and not v.in_combat
                                and isinstance((v.facts.get("screen_details") or {}).get("map"), dict)):
             self._remember_map(v)   # an ancient shows the act map read-only, before the first map screen
+        if self._parasol_settling(v):
+            return      # the Merchant's stock was handed over while waiting: read the screen it left
         self._decide(v)
+
+    def _parasol_settling(self, v: ScreenView) -> bool:
+        """Wait out Lord's Parasol at a shop that still shows its stock. True when the stock was taken (or the
+        screen moved on) while waiting: the visit's one decision is then the removal's picker, not a purchase plan
+        made from stock that is about to be handed over. False when there is nothing to wait for, or nothing
+        happened within ``PARASOL_WAIT_S``; the model is then asked about the shop as it stands."""
+        if v.kind != "shop" or self._parasol_waited == v.encounter_key:
+            return False
+        if not any(isinstance(r, dict) and r.get("id") == PARASOL_RELIC for r in v.facts.get("relics") or []):
+            return False
+
+        def stocked(view) -> bool:      # potions stay behind when the belt is full
+            items = (view.facts.get("screen_details") or {}).get("items") or []
+            return any(i.get("is_stocked") and i.get("category") != "potion" for i in items)
+
+        if not stocked(v):
+            self._shop_decided = v.encounter_key    # already handed over: nothing here is left to plan
+            return False
+        self._parasol_waited = v.encounter_key
+        started = self.clock()
+        deadline = started + PARASOL_WAIT_S
+        self.hooks.step("waiting", "Lord's Parasol is handing over the Merchant's stock")
+        taken = False
+        while not taken and self.clock() < deadline:
+            self.sleep(self.lim.poll_interval_s)
+            now = self._observe_tolerant("wait_ready", deadline)
+            taken = now is not None and (now.kind != "shop" or not stocked(now))
+        if taken:
+            self._shop_decided = v.encounter_key    # nothing was left to plan: the picker is this visit's decision
+            self.last_progress = self.clock()
+        if self.rec:
+            self.rec.event("parasol_wait", {"taken": taken, "waited_s": round(self.clock() - started, 1)})
+        self.log(f"shop: Lord's Parasol {'took the stock' if taken else 'did not act'} "
+                 f"after {self.clock() - started:.1f}s")
+        return taken
 
     def _decide(self, v: ScreenView) -> bool | None:
         """One decision on a ready screen. True when a single action was sent and resolved."""
@@ -1458,6 +1628,17 @@ class RunCoordinator:
         smith = self._smith_target(v)
         if cand is None:
             cand = smith
+        # So was the card the shop's removal takes out, and leaving the shop after it: one reply covers the visit.
+        shop_step = self._shop_removal_step(v) if cand is None else None
+        if cand is None:
+            cand = shop_step
+        # The visit was decided and nothing can be bought now: leave. Only a potion discard is otherwise offered.
+        shop_done = None
+        if cand is None and v.kind == "shop" and (
+                self._shop_leave_after == v.encounter_key or self._shop_decided == v.encounter_key
+                and not any(c["kind"] == "shop_purchase" for c in v.candidates)):
+            shop_done = cand = next((c for c in v.candidates if c["kind"] == "proceed"
+                                     and (v.fingerprint, c["action_id"]) not in self.stats.blocked), None)
         # Reward collection is not a judgment. A card reward is, whatever the balance says of its cards.
         routine = None
         if cand is None and self.reward_routine:
@@ -1469,8 +1650,13 @@ class RunCoordinator:
             if (v.fingerprint, aid) in self.stats.blocked:
                 raise _Stop(STOP_REPEATED_REJECTIONS, "forced progress action was rejected in this state", v)
             source = (routine[0] if routine else "smith_plan" if cand is smith else
+                      "shop_plan" if cand is shop_step or cand is shop_done else
                       "single_map_destination" if v.kind == "map" else "forced_progress")
             reason = (routine[1] if routine else "Chosen together with the decision to smith." if cand is smith
+                      else "Chosen with the shop plan that bought the card removal." if cand is shop_step
+                      else "Leaving was all that was left of this shop's plan." if cand is shop_done
+                      and self._shop_leave_after == v.encounter_key
+                      else "Nothing is left to buy after this shop's decision." if cand is shop_done
                       else "Only one map destination is available." if v.kind == "map"
                       else "Confirm the selected cards." if v.kind == "card_select" and
                       v.facts["screen_details"].get("preview_showing")
@@ -1507,6 +1693,8 @@ class RunCoordinator:
                                     f"on the {v.kind} screen", seq=seq, options=len(frame.candidates))
         result = self.policy.choose(frame, tools=self.whatif) if self.whatif else self.policy.choose(frame)
         self.last_progress = self.clock()
+        if v.kind == "shop":
+            self._shop_decided = v.encounter_key
         self.stats.decisions += 1
         self.stats.provider_retries += result.provider_retries
         self.stats.tool_calls += result.tool_calls
@@ -1524,6 +1712,8 @@ class RunCoordinator:
                                                                "shop_plan": result.choice.shop_plan,
                                                                "rest_option": result.choice.rest_option,
                                                                "smith_card": result.choice.smith_card,
+                                                               **({"remove_card": result.choice.remove_card}
+                                                                  if result.choice.remove_card else {}),
                                                                **({"plan_update": result.choice.plan_update}
                                                                   if snap is not None else {})},
                             attempts=result.attempts, error_kind=result.error_kind, diagnostic=result.diagnostic,
@@ -1596,6 +1786,46 @@ class RunCoordinator:
             return None
         return offered[0]
 
+    def _shop_removal_step(self, v: ScreenView) -> dict | None:
+        """The next step of a shop plan that bought the card removal, or None: the picker's card that the plan
+        named, then leaving the shop when the plan ended with it.
+
+        Like the smith's card, the plan holds only for the picker the purchase opens in the same room, and for the
+        shop that follows it. A picker without the named card (or a plan that named none) is decided by the model
+        among its cards; the shop is left after it without another call."""
+        plan = self._shop_removal
+        if plan is None:
+            return None
+        same_room = v.encounter_key == plan["encounter_key"]
+        details = v.facts.get("screen_details") or {}
+        if same_room and v.kind == "card_select" and not v.facts.get("combat_context"):
+            if plan["picked"] or details.get("preview_showing"):
+                return None     # the pick is sent; its confirmation is forced progress
+            if not plan["card"]:
+                plan["picked"] = True       # no card was named: the model picks here, and the shop is still left
+                return None
+            offered = [c for c in v.candidates if c["kind"] == "select_card" and names_card(plan["card"], c["details"])
+                       and (v.fingerprint, c["action_id"]) not in self.stats.blocked]
+            offered.sort(key=lambda c: c["details"].get("is_upgraded") is True)     # the plain copy first
+            removes = "remove" in str(details.get("prompt") or "").lower()
+            if self.rec:
+                self.rec.event("shop_removal_step", {"card": plan["card"], "offered": len(offered), "prompt": details.get("prompt"),
+                                                     "action_id": offered[0]["action_id"] if offered and removes else None})
+            if not removes:
+                self._shop_removal = None
+                return None
+            if not offered:
+                plan["picked"] = True       # the model picks among the cards offered; the shop is still left
+                self.log(f"card_select: the removal does not offer {plan['card']}; choosing among its cards")
+                return None
+            plan["picked"] = True
+            return offered[0]
+        self._shop_removal = None
+        if same_room and v.kind == "shop" and plan["picked"] and plan["leave"]:
+            return next((c for c in v.candidates if c["kind"] == "proceed"
+                         and (v.fingerprint, c["action_id"]) not in self.stats.blocked), None)
+        return None
+
     def _execute_rest_plan(self, seq, cand, ch, binding, view):
         """Travel and select the already-decided campfire option with fresh bindings."""
         if not self._execute_action(seq, cand, ch, binding, view):
@@ -1645,14 +1875,52 @@ class RunCoordinator:
         expected_stock = stock(view)
         expected_gold = (view.facts.get("player") or {}).get("gold")
         current = view
+        bought: set[int] = set()        # slots this plan bought from
+        refilled: set[int] = set()      # ... that the Merchant filled again
+
+        def as_expected(v) -> bool:
+            # The Courier (game text: the Merchant no longer runs out of stock) puts a new item into a slot as
+            # soon as its item is sold. Seen live 2026-12-08 (traces/20261208T034303Z-72617d, floors 21, 31 and
+            # 36): the refill was in the first state after the purchase, and the plan stopped on it as an
+            # unexpected stock change, so the visit took a model call per purchase. The rest of the plan is about
+            # other slots: a refill of a slot bought from is accepted, any other change is not.
+            now = stock(v)
+            if len(now) != len(expected_stock):
+                return False
+            for i, (item, was) in enumerate(zip(now, expected_stock)):
+                if (item != was and was["index"] in bought and item.get("index") == was["index"]
+                        and item.get("is_stocked") is True):
+                    expected_stock[i] = item
+                    refilled.add(was["index"])
+            return now == expected_stock
+
+        def refill_in_reach(v, gold_left) -> bool:
+            # One follow-up a visit (the user's limit, 2026-12-08). Without it every purchase of the follow-up
+            # brought another refill and another call: four calls at one shop with 800 gold, the third of them
+            # buying a card that had been on sale, and passed over, from the start.
+            if self._shop_refill_shown == view.encounter_key:
+                return False
+            found = type(gold_left) is int and any(
+                item.get("index") in refilled and item.get("is_stocked") is True
+                and type(item.get("price")) is int and item["price"] <= gold_left
+                for item in v.facts["screen_details"]["items"])
+            if found:
+                self._shop_refill_shown = view.encounter_key
+            return found
         for number, aid in enumerate(ch.shop_plan, 1):
             gold = (current.facts.get("player") or {}).get("gold")
             if type(gold) is int and type(expected_gold) is int and gold > expected_gold:
                 # A relic paid out on the purchase (Lucky Fysh gives gold for each card added): the rest of the
                 # plan is as affordable as it was. Only less gold than expected stops it.
                 expected_gold = gold
+            if (current.kind != "shop" and current.encounter_key == view.encounter_key and number > 1
+                    and all(frame.candidate(rest)["kind"] != "shop_purchase" for rest in ch.shop_plan[number - 1:])):
+                # A purchase opened a screen of its own (Dolly's Mirror: "Select 1 card to Copy"; seen live
+                # 2026-12-08, traces/20261208T082753Z-d6a9b8 floor 36, where the shop then cost a second call
+                # that only left). That screen is decided on its own; the shop is left after it, as planned.
+                self._shop_leave_after = view.encounter_key
             if (current.kind != "shop" or current.encounter_key != view.encounter_key
-                    or not current.ready or stock(current) != expected_stock
+                    or not current.ready or not as_expected(current)
                     or gold != expected_gold):
                 self._outcome(seq, "shop_plan_stopped_state_changed", None, current,
                               "shop, prices, stock or gold changed unexpectedly; unexecuted actions abandoned")
@@ -1664,14 +1932,31 @@ class RunCoordinator:
                 self._outcome(seq, "shop_plan_stopped_unavailable", None, current,
                               "next planned shop action changed or is unavailable; unexecuted actions abandoned")
                 return
+            if step["kind"] != "shop_purchase" and refill_in_reach(current, gold):
+                # Nothing of the plan is left but leaving, and the refill is stock the model has not seen and
+                # can pay for: it is shown the shop once more.
+                self._outcome(seq, "shop_plan_stopped_restocked", None, current,
+                              "the Merchant refilled a slot this plan bought from with an item the gold left can "
+                              "pay for; the shop is shown again before it is left")
+                return
             if self.rec:
                 self.rec.event("shop_plan_step", {"seq": seq, "step": number, "action_id": aid,
                                                   "binding": current.bindings[aid]})
             if not self._execute_action(seq, step, replace(ch, action_id=aid, shop_plan=None),
                                         current.bindings[aid], current):
                 return
+            if step["kind"] == "shop_purchase" and step["details"].get("category") == "card_removal":
+                # Its picker is open. The card named with the plan answers it, and leaving follows from the shop
+                # (``_shop_removal_step``); without a named card the picker asks the model, and the shop is left
+                # after it all the same.
+                left = gold - step["details"]["price"] if type(gold) is int else None
+                self._shop_removal = {"card": ch.remove_card, "encounter_key": self.last_view.encounter_key,
+                                      "picked": False, "leave": "proceed" in ch.shop_plan[number:]
+                                      and not refill_in_reach(current, left)}
+                return
             if step["kind"] == "shop_purchase":
                 details = step["details"]
+                bought.add(details["index"])
                 for i, item in enumerate(expected_stock):
                     if item["index"] == details["index"]:
                         expected_stock[i] = signature({**item, "is_stocked": False})

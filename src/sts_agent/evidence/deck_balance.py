@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 
 from ..game import builds
 from ..game.characters import character_key
+from . import expert_grades
 
 FRONT = ("damage", "block")
 SCALING = ("damage_scaling", "block_scaling")
@@ -172,7 +173,36 @@ class DeckPlan:
 # ``COPY_LIMIT``: a copy beyond the second of a card that fills nothing is marked as worsening from the act in
 # which a card that fills nothing is skipped by default (the third Grave Warden). A second copy is left to the
 # judgment, with what it adds counted (``_copy_odds``): cheap Block and draw are held in threes by good decks.
+# After the rotating streak of 2026-12-06 (four wins, then a Defect loss): third copies marked as worsening were
+# taken as often as passed, under the exception for a card graded S or A (the Silent's third and fourth Backflip
+# and third Blade Dance), a copy that filled a track was never marked (the Ironclad's fourth Pommel Strike), and
+# the Defect died with eight cards held twice or more in a deck of 43. The owner's rule of 2026-12-07: a further
+# copy of a card is strongly advised against unless the card is the best of the best (the top of S), and every
+# card added needs a purpose and a role in the deck, a card that does not benefit it being worse than no card.
+# So every further copy is listed as copies and reads as worsens, whatever it fills and in every act, except for
+# a card at the top of the best players' S grade (``top_graded``: S with a score of ``TOP_GRADE_SCORE`` or more,
+# four cards for the Ironclad to eleven for the Silent), which keeps the rule above; and an offer that fills
+# nothing carries ``needs_purpose`` (the coordinator lists it for the model, against it from the act in which
+# such a card is skipped unless graded S or A). Reasoned from those five runs, not measured.
+# After the Silent's loss of 2026-12-08 (second run of the streak begun 2026-12-07: every boss won but the last,
+# Aeonglass, entered at 63 of 70 HP and lost in 12 turns). Owner's guidance, from that run:
+#   - the deck took front-loaded attacks late (Dagger Spray on floor 15, Flick-Flack on 24, Predator on 30), which
+#     add little by then, the less so as Echoing Slash already hit ALL enemies. The counts had asked for them: the
+#     Silent's plan alone compared damage with Block (``front_min`` 4), so six Block cards against four attacks
+#     net of two removed Strikes read as damage short and each attack as filling it. The plan now compares
+#     nothing (``front_min`` 99, as the other four), and for every character an Attack whose only role is damage
+#     (``plain_attack``) is listed as plain_damage and reads as worsens once the deck holds
+#     ``PLAIN_ATTACK_FROM`` added damage cards or the run is in act ``PLAIN_ATTACK_ACT`` or later, unless damage
+#     is missing or the card also fills a track (``_late_plain_attack``);
+#   - it lost to Aeonglass because its damage scaling was far too slow (Phantom Blades from floor 4, the 3-cost
+#     Serpent Form from floor 28, Infinite Blades from the last shop): fast damage scaling is the Silent's
+#     priority as it is the Ironclad's. It leads ``build_first`` ahead of Block scaling and is short below three
+#     sources (two before).
+# Reasoned from that run, not measured.
 COPY_LIMIT = 2
+TOP_GRADE_SCORE = 89
+PLAIN_ATTACK_FROM = 3       # added damage cards from which one more plain attack is late, in act 1
+PLAIN_ATTACK_ACT = 2        # the act from which a plain attack is late at any count
 PLANS_V0111 = {
     # Owner's guidance (2026-11-26): the Ironclad's card pool has almost no Weak, so its decks are not built
     # around it, and most of its runs are won by scaling damage, Block being needed but secondary. The Weak
@@ -188,13 +218,17 @@ PLANS_V0111 = {
              "taken at any count, Exhaust utility added in every act; plain attacks stop once the deck holds what "
              "the best decks hold. Weak is not sought: the Ironclad has almost no source of it"),
     "SILENT": DeckPlan(
-        early_roles=("damage_scaling", "damage", "block"), thin_from_act=None,
-        build_first=("block_scaling", "damage_scaling"), caps={"damage": (5, 7, 8)}, never_over=("block",),
-        scaling_min={"block_scaling": 4, "damage_scaling": 2}, scaling_full=7,
+        early_roles=("damage_scaling", "damage", "block"), thin_from_act=None, front_min=99,
+        build_first=("damage_scaling", "block_scaling"), caps={"damage": (5, 7, 8)}, never_over=("block",),
+        scaling_min={"damage_scaling": 3, "block_scaling": 4}, scaling_full=7,
         tracks=("weak", "deck_size"), targets={"weak_per_cards": 0, "weak_min": 2, "weak_over": 3},
         deck_targets={3: 39}, removals_from_act=2, skip_neutral_from_act=2,
-        note="Block that grows first, then Shiv scaling, two Weak sources, Block, draw and utility added in every "
-             "act; plain attacks stop after the first few"),
+        note="damage that scales fast first: the Silent loses its long boss fights when its damage grows too "
+             "slowly, so a source that is in play in the first turns for little energy and pays from the turn it "
+             "lands (a Power or card that pays for every Shiv or card played, with the generators to feed it) "
+             "leads until three are held, and a slow one (a 3-cost Power) is not the answer by itself; then Block "
+             "that grows, two Weak sources, Block, draw and utility added in every act; plain attacks are for the "
+             "first floors only"),
     "NECROBINDER": DeckPlan(
         early_roles=("damage_scaling", "block"), thin_from_act=None, front_min=99, caps={"damage": (5, 7, 9)},
         scaling_full=5,
@@ -236,9 +270,11 @@ def plan_for(character, build=None) -> DeckPlan:
 
 
 LEAVE_NEUTRAL = ("fill missing or short roles and tracks first and skip cards that worsen the balance; a card that "
-                 "fills nothing is a skip by default, taken when it is strong by itself (card_strength: a grade of "
-                 "S or A from the best players, or an owner note that calls it strong) and nothing on offer "
-                 "answers a need better: an unused reward is not a loss")
+                 "fills nothing is a skip: every card added needs a purpose in this deck, and one that does not "
+                 "benefit the deck makes it worse than no card, because it is drawn in place of the cards that do. "
+                 "It is taken only when it is strong by itself (card_strength: a grade of S or A from the best "
+                 "players, or an owner note that calls it strong) and you can name the job it does in this deck "
+                 "that no card held does: an unused reward is not a loss")
 
 
 def neutral_cards(plan: DeckPlan, act) -> str | None:
@@ -256,12 +292,15 @@ def phase_rules(plan: DeckPlan) -> dict:
             + (" comes first while it is missing" if len(plan.late_first) == 1 else " come first while missing"))
     thin = plan.thin_from_act
     build = ("the rest of act 1: fill missing or short roles first and skip cards that worsen the balance; a solid "
-             "neutral card is still worth taking, because the deck is still too small to win act 1 boss fights")
+             "card that fills nothing is taken only for a purpose you can name (the job it does in this deck that "
+             "no card held does); the deck is still too small to win act 1 boss fights, so such a job is easier "
+             "to find here than later")
     if thin is None or thin > 2:        # the deck keeps building past act 1
         ahead = ", then ".join(r.replace("_", " ").replace("block", "Block") for r in plan.build_first)
         build = (f"after the first picks, {'in every act' if thin is None else f'until act {thin}'}: fill missing or short "
                  f"roles and tracks first{f' ({ahead} leading)' if ahead else ''} and skip cards that worsen the balance; "
-                 "a solid card that fills nothing (draw, energy, a debuff) is still worth taking")
+                 "a solid card that fills nothing (draw, energy, a debuff) is taken only for a purpose you can name: "
+                 "the job it does in this deck that no card held does")
     return {
         EARLY: f"the first {plan.early_picks} cards added in act 1: {first} "
                f"{'come first and are' if len(plan.early_roles) != 1 else 'comes first and is'} never "
@@ -349,11 +388,26 @@ RULES = {
                          "replaces a removed starter card is not counted toward over-supply",
     "scaling_status": "missing with no source, covered with at least one, full at scaling_full or more",
     "limits": "counts cards, not strength: relics, upgrades and card quality are not weighed",
-    "copies": "an offered card the deck already holds carries further_copy: the copies held, and the chances by the "
-              "third turn of a fight (first pass through the deck, five cards a turn, extra draw ignored) of "
-              "holding at least one copy now and with this one added, and of having drawn two of them. A copy "
-              f"beyond the second (copies_held {COPY_LIMIT} or more) that fills nothing is listed as copies under "
-              "adds_to_over_supplied from the act in which a card that fills nothing is skipped by default",
+    "copies": "an offered card the deck already holds carries further_copy: the copies held, top_of_s (whether the "
+              "card is at the very top of the best players' S grade), and the chances by the third turn of a "
+              "fight (first pass through the deck, five cards a turn, extra draw ignored) of holding at least one "
+              "copy now and with this one added, and of having drawn two of them. A further copy of a card that "
+              "is not top_of_s is listed as copies under adds_to_over_supplied and its effect is worsens, "
+              "whatever else it fills and in every act: one copy does the card's job, and another is drawn in "
+              "place of a card the deck lacks. A top_of_s card may be held twice; a copy of it beyond the second "
+              f"(copies_held {COPY_LIMIT} or more) that fills nothing is listed the same way from the act in "
+              "which a card that fills nothing is skipped",
+    "purpose": "an offered card whose effect is neutral fills no missing or short role or track: it carries "
+               "needs_purpose, and is added only for a job you can name that no card the deck holds does",
+    "plain_damage": "an offered Attack whose only role is damage (no Block, no scaling, no Weak or Vulnerable "
+                    "applied: it is taken for its damage and adds nothing that lasts) is front-loaded damage: "
+                    "what a starter deck needs on its first floors. Once the deck holds "
+                    f"{PLAIN_ATTACK_FROM} added damage cards, or from act {PLAIN_ATTACK_ACT} on, it is listed as "
+                    "plain_damage under adds_to_over_supplied and its effect is worsens, unless damage is missing "
+                    "or the card also fills a track: the fights ahead are decided by damage that grows, Block and "
+                    "draw, and it is drawn in place of them. It carries plain_attack: the added damage cards "
+                    "held, and hits_all_already_held (the held attacks that hit ALL enemies) when it would only "
+                    "be one more of those",
 }
 
 
@@ -397,6 +451,22 @@ def card_roles(card) -> tuple:
 # ---------------------------------------------------------------------------
 # character tracks: one count each of what a character's own mechanic needs
 # ---------------------------------------------------------------------------
+
+_SOFTENS = re.compile(r"\bappl(?:y|ies|ying)\b[^.]*\b(?:Weak|Vulnerable)\b", re.I)
+_HITS_ALL = re.compile(r"\bdamage\b[^.]*\bto ALL enemies\b|\bALL enemies\b[^.]*\bdamage\b", re.I)
+
+
+def plain_attack(card) -> bool:
+    """Whether the card is an Attack whose only role is damage and which applies no Weak or Vulnerable:
+    front-loaded damage and nothing that lasts. (Draw does not exempt it: the owner names Predator.)"""
+    return (str(_field(card, "type") or "").strip().lower() == "attack" and card_roles(card) == ("damage",)
+            and not _SOFTENS.search(_text(card)))
+
+
+def hits_all(card) -> bool:
+    """Whether the card is an Attack that deals its damage to ALL enemies."""
+    return str(_field(card, "type") or "").strip().lower() == "attack" and bool(_HITS_ALL.search(_text(card)))
+
 
 def _star_cost(card) -> int:
     raw = _field(card, "star_cost")
@@ -640,7 +710,7 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None, relics
     names = {role: [] for role in counts}
     marks = {key: 0 for key in ("weak", "summon", "osty_dies", "frost", "flow", "star_gain", "star_cost")}
     mark_names = {key: [] for key in marks}
-    starter, dead, size, added = {role: 0 for role in FRONT}, 0, 0, 0
+    starter, dead, size, added, aoe = {role: 0 for role in FRONT}, 0, 0, 0, []
     for entry in deck:
         if not isinstance(entry, dict):
             continue
@@ -650,6 +720,8 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None, relics
             dead += n
             continue
         label = str(entry.get("name") or entry.get("id") or "?") + (f" x{n}" if n > 1 else "")
+        if hits_all(entry):
+            aoe.append(label)
         for key, value in card_marks(entry, bool(blocked)).items():   # the tracks count the starter's cards too
             marks[key] += n * (value if type(value) is int else 1)
             mark_names[key].append(label)
@@ -686,8 +758,8 @@ def balance(deck, act=None, character=None, plan: DeckPlan | None = None, relics
                  "not a strength score.",
         "character": character_key(character), "plan": plan.note,
         "phase": stage, "phase_rule": rule, **({"neutral_cards": neutral} if neutral else {}), "priority": _priority(stage, status, plan, tracks),
-        "deck_size": size, "curses_and_statuses": dead, "starter_cards": starter, "starter_removed": removed,
-        "cards_added": added,
+        "act": act, "deck_size": size, "curses_and_statuses": dead, "starter_cards": starter, "starter_removed": removed,
+        "cards_added": added, "attacks_that_hit_all": sorted(aoe)[:MAX_NAMES],
         "added": {role: {"count": counts[role], "cards": sorted(names[role])[:MAX_NAMES]} for role in counts},
         "status": status,
         "tracks": tracks,
@@ -721,20 +793,52 @@ def _copy_odds(size, held) -> dict | None:
             "two_or_more_with_this_copy": round(100 * max(0.0, 1 - after[0] - after[1]))}
 
 
+def top_graded(character, card) -> bool:
+    """Whether the card is at the very top of the best players' S grade (``TOP_GRADE_SCORE``): the one kind of
+    card a further copy of is not advised against."""
+    found = expert_grades.lookup(character, card)
+    return bool(found) and found[1].get("grade") == "S" and (found[1].get("score") or 0) >= TOP_GRADE_SCORE
+
+
 def _further_copy(state, card, fills) -> dict | None:
     """The ``further_copy`` entry of an offered card the deck already holds (``RULES["copies"]``); None for a
     first copy or a card whose count is not known. ``fills``: the card fills a role or track the deck needs."""
     held = card.get("owned_copies")
     if type(held) is not int or held < 1:
         return None
-    over = held >= COPY_LIMIT and not fills and state.get("neutral_cards") == "skip_unless_strong"
+    top = top_graded(state.get("character"), card)
+    past = held >= COPY_LIMIT and not fills and state.get("neutral_cards") == "skip_unless_strong"
     odds = _copy_odds(state.get("deck_size"), held)
-    return {"copies_held": held, **({"by_turn_3_pct": odds} if odds else {}), "over_limit": over,
+    if not top:
+        why = (f"; this would be copy {held + 1} of a card that is not at the very top of the S grade: strongly "
+               "advised against and counted as worsening, whatever else it fills")
+    elif past:
+        why = f"; this would be copy {held + 1} of a card that fills nothing: counted as worsening"
+    else:
+        why = "; this card is at the very top of the S grade, the one kind a deck may hold twice"
+    return {"copies_held": held, "top_of_s": top, **({"by_turn_3_pct": odds} if odds else {}),
+            "over_limit": not top or past,
             "note": "The grade rates one copy of this card. Another copy adds what the chances show: the card is "
                     "found sooner, and an effect that needs two of them in play (it stacks) happens in the share "
-                    "of fights where two are drawn"
-                    + (f"; this would be copy {held + 1} of a card that fills nothing: counted as worsening"
-                       if over else "")}
+                    "of fights where two are drawn" + why}
+
+
+def _late_plain_attack(state, card, fills) -> dict | None:
+    """The ``plain_attack`` entry of an offered Attack that only deals damage and comes too late to be what the
+    deck needs (``RULES["plain_damage"]``); None for any other offer. ``fills``: what the card fills."""
+    if state.get("phase") == EARLY or state["status"]["damage"] == "missing" or not plain_attack(card):
+        return None
+    if any(name != "damage" for name in fills):     # it also fills a track: draw for the Ironclad, Weak while short
+        return None
+    held, act = state["added"]["damage"]["count"], state.get("act")
+    if not ((act or 1) >= PLAIN_ATTACK_ACT or held >= PLAIN_ATTACK_FROM):
+        return None
+    aoe = state.get("attacks_that_hit_all") or []
+    return {"added_damage_cards_held": held, **({"hits_all_already_held": aoe} if aoe and hits_all(card) else {}),
+            "note": "An Attack taken for its damage alone: front-loaded damage, which the deck's first floors need and "
+                    "the fights ahead are not decided by. Counted as worsening"
+                    + (": the deck already holds an attack that hits ALL enemies, so this is one more of a job "
+                       "that is done" if aoe and hits_all(card) else "")}
 
 
 def _track_effect(state, marks, earns_slot) -> tuple:
@@ -777,8 +881,11 @@ def offer_effects(state, offers) -> list:
     are judged with the roles: a card can fill one (Weak while it is short) or worsen one (a Star
     cost the deck's Stars do not pay for, a card that kills Osty, any card that neither fills a need
     nor adds scaling once the deck is at its target size). A card the deck already holds (``owned_copies`` in
-    its details, as card rewards and shops give it) carries ``further_copy``, and a copy past ``COPY_LIMIT``
-    that fills nothing worsens (``_further_copy``).
+    its details, as card rewards and shops give it) carries ``further_copy``, and a further copy worsens whatever
+    else it fills unless the card is at the top of the S grade (``_further_copy``). An Attack that only deals
+    damage, offered past the deck's first attacks, carries ``plain_attack`` and worsens (``_late_plain_attack``).
+    An offer that neither fills
+    nor worsens anything (effect neutral) carries ``needs_purpose``.
     """
     if not state:
         return []
@@ -799,16 +906,22 @@ def offer_effects(state, offers) -> list:
         blocked = (state.get("draw_blocked") or {}).get("by")
         track_fills, track_over = _track_effect(state, card_marks(card, bool(blocked)), bool(fills) or grows)
         fills, over = fills + track_fills, over + track_over
+        plain = _late_plain_attack(state, card, fills)
+        if plain:
+            fills, over = [], over + ["plain_damage"]
         copy = _further_copy(state, card, bool(fills))
-        if copy and copy.pop("over_limit"):
+        copies = bool(copy and copy.pop("over_limit"))
+        if copies:
             over = over + ["copies"]
+        effect = ("worsens" if copies else "mixed" if fills and over else "improves" if fills else
+                  "worsens" if over else "neutral")
         out.append({"action_id": action_id, "name": _field(card, "name"), "roles": list(roles) or ["other"],
                     "fills_short": fills, "fills_priority": bool(top.intersection(fills)),
                     "adds_to_over_supplied": over, **({"further_copy": copy} if copy else {}),
+                    **({"plain_attack": plain} if plain else {}),
                     **({"draw_does_nothing": f"{blocked} is held: this card's draw does nothing"}
                        if blocked and _DRAWS.search(_text(card)) else {}),
-                    "effect": ("mixed" if fills and over else "improves" if fills else "worsens" if over else
-                               "neutral")})
+                    **({"needs_purpose": True} if effect == "neutral" else {}), "effect": effect})
     return out
 
 

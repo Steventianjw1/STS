@@ -150,6 +150,7 @@ class Choice:
     # The run's plan as this reply rewrote it, on a frame whose screen says plan_update. Raw: the
     # planner validates it (``StrategicPlanner.adopt``), and a bad one never costs the choice.
     plan_update: Any = None
+    remove_card: str | None = None  # deck card the shop's card removal takes out, chosen with the plan that buys it
 
 
 def route_plan_mode(frame: "DecisionFrame") -> str | None:
@@ -225,13 +226,23 @@ def _no_const(name):
     raise ChoiceError(f"nonfinite number {name}")
 
 
-_OPTIONAL_CHOICE_KEYS = ("rest_option", "smith_card", "route_plan", "shop_plan")
+_OPTIONAL_CHOICE_KEYS = ("rest_option", "smith_card", "route_plan", "shop_plan", "remove_card")
+
+
+def buys_removal(frame: "DecisionFrame", plan: Any) -> bool:
+    """Whether a shop plan (a list of action ids) buys the shop's card removal."""
+    if (frame.screen or {}).get("kind") != "shop" or not isinstance(plan, list):
+        return False
+    bought = [frame.candidate(aid) for aid in plan if isinstance(aid, str)]
+    return any(c and c.get("kind") == "shop_purchase" and (c.get("details") or {}).get("category") == "card_removal"
+               for c in bought)
 
 
 def parse_choice(text: Any, frame: DecisionFrame, *, require_rest_option: bool = True,
-                 require_smith_card: bool = True) -> Choice:
-    """``require_rest_option`` / ``require_smith_card`` False accept travel to a fire without its
-    option, and Smith without its card: the fire, or its upgrade grid, then asks on arrival."""
+                 require_smith_card: bool = True, require_remove_card: bool = True) -> Choice:
+    """``require_rest_option`` / ``require_smith_card`` / ``require_remove_card`` False accept travel to a fire
+    without its option, Smith without its card, and a shop plan that buys the card removal without the card it
+    takes out: the fire, its upgrade grid, or the removal's picker then asks on arrival."""
     if not isinstance(text, str):
         raise ChoiceError(f"expected text, got {type(text).__name__}")
     body = text.strip()
@@ -272,6 +283,11 @@ def parse_choice(text: Any, frame: DecisionFrame, *, require_rest_option: bool =
         want = want | {"route_plan"}
     if (frame.screen or {}).get("kind") == "shop" and "shop_plan" in data:
         want = want | {"shop_plan"}
+    removal = "shop_plan" in want and buys_removal(frame, data["shop_plan"])
+    if removal and (require_remove_card or "remove_card" in data):
+        want = want | {"remove_card"}
+    elif not removal:
+        data.pop("remove_card", None)     # named without the removal being bought: nothing to apply it to
     if set(data) != want:
         missing, extra = want - set(data), set(data) - want
         raise ChoiceError(f"keys must be exactly {sorted(want)}"
@@ -289,11 +305,29 @@ def parse_choice(text: Any, frame: DecisionFrame, *, require_rest_option: bool =
     rest_option = data["rest_option"].strip() if "rest_option" in want else None
     if rest_option is not None and not re.fullmatch(r"[A-Z][A-Z0-9_]{0,79}", rest_option):
         raise ChoiceError("rest_option must be a stable uppercase campfire option ID, such as HEAL or SMITH")
-    return Choice(frame.frame_id, data["action_id"], reason, intent,
+    shop_plan = _shop_plan(data["shop_plan"], frame, data["action_id"]) if "shop_plan" in want else None
+    # A shop plan is carried out in its own order (the removal after the other purchases): its first step is the choice.
+    return Choice(frame.frame_id, shop_plan[0] if shop_plan else data["action_id"], reason, intent,
                   _route_plan(data["route_plan"], frame, data["action_id"]) if "route_plan" in want else None,
-                  _shop_plan(data["shop_plan"], frame, data["action_id"]) if "shop_plan" in want else None,
+                  shop_plan,
                   rest_option, _smith_card(data["smith_card"], frame) if "smith_card" in want else None,
-                  plan_update=plan_update)
+                  plan_update=plan_update,
+                  remove_card=_deck_card(data["remove_card"], frame, "remove_card", "remove") if "remove_card" in want else None)
+
+
+def _deck_card(value: str, frame: DecisionFrame, key: str, verb: str) -> str:
+    """A deck card named in a reply, as its card ID. Checked against the observed deck only; an unobserved deck
+    (unpatched mod) leaves the name as written."""
+    name = value.strip()
+    if not name:
+        raise ChoiceError(f"{key} must name the deck card to {verb}")
+    deck = frame.facts.get("deck")
+    if not isinstance(deck, list):
+        return name[:120]
+    held = [c for c in deck if isinstance(c, dict) and names_card(name, c)]
+    if not held:
+        raise ChoiceError(f"{key} {name[:80]!r} is not a card in current_facts.deck; use the id of a deck card")
+    return str(held[0].get("id") or held[0].get("name"))
 
 
 def _smith_card(value: str, frame: DecisionFrame) -> str:
@@ -348,8 +382,6 @@ def _shop_plan(plan, frame, action_id):
                 raise ChoiceError("leaving the shop must be the last shop_plan action")
             continue
         details = candidate["details"]
-        if details.get("category") == "card_removal" and i != len(plan) - 1:
-            raise ChoiceError("card removal must end shop_plan; choose the card when its picker opens")
         price = details.get("price")
         if type(price) is not int or price < 0:
             raise ChoiceError("shop_plan purchases require known nonnegative prices")
@@ -361,7 +393,16 @@ def _shop_plan(plan, frame, action_id):
     slots, potions = frame.facts.get("max_potion_slots"), frame.facts.get("potions")
     if type(slots) is int and isinstance(potions, list) and potion_count > max(0, slots - len(potions)):
         raise ChoiceError("shop_plan potion purchases exceed free potion slots")
-    return tuple(plan)
+    # The order the shop is worked in: every other purchase, then the card removal (its picker opens and is
+    # answered with remove_card), then leaving. Leaving ends every plan: the list is the whole visit, so a plan
+    # written without it is not asked about again.
+    def is_removal(aid) -> bool:
+        return (frame.candidate(aid)["details"] or {}).get("category") == "card_removal"
+
+    leave = next((c["action_id"] for c in frame.candidates if c["kind"] == "proceed"), None)
+    buys = [aid for aid in plan if frame.candidate(aid)["kind"] == "shop_purchase"]
+    ordered = [aid for aid in buys if not is_removal(aid)] + [aid for aid in buys if is_removal(aid)]
+    return tuple(ordered + ([leave] if leave else []))
 
 
 def _route_plan(plan, frame, action_id):

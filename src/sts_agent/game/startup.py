@@ -205,14 +205,17 @@ class RunStartup:
                     raise StartupError(f"Unsupported setup menu: {menu!r}")
             elif embarked and st == "event" and str(raw.get("event", {}).get("event_id", "")).upper() == "NEOW":
                 event = raw["event"]
-                if event.get("in_dialogue") is True:
+                # The mod can keep in_dialogue true with Neow's options already on screen (seen live with the
+                # Defect); advancing then changes nothing. Options that can be chosen win, as in the event view.
+                choosable = any(o.get("index") is not None and not o.get("is_locked") and
+                                not o.get("was_chosen") and not o.get("is_proceed")
+                                for o in event.get("options", []))
+                if event.get("in_dialogue") is True and not choosable:
                     before = event.copy()
                     self._send({"action": "advance_dialogue"})
                     raw = self._wait(self.client.get_state, lambda s: s.get("event") != before,
                                      "waiting for Neow dialogue")
-                elif any(o.get("index") is not None and not o.get("is_locked") and
-                         not o.get("was_chosen") and not o.get("is_proceed")
-                         for o in event.get("options", [])) and build_view(raw).candidates:
+                elif choosable and build_view(raw).candidates:
                     status = self._status()
                     if status.get("run_character") != character or status.get("run_ascension") != ascension:
                         raise StartupError("Started run does not match the requested character and ascension.")
