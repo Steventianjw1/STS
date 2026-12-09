@@ -2,60 +2,66 @@
 
 An LLM-driven agent for **Slay the Spire 2**, using the
 [STS2MCP](https://github.com/Gennadiyev/STS2MCP) mod's localhost HTTP API.
-Development runs have used single-player Ironclad, most recently at Ascension
-10. `start-run` accepts any of the five characters and Ascension 0–10; `doctor`
-warns that a character other than Ironclad is untried. The agent continues an
-already-started run across supported screens;
-`start-run` and the interface's **New run** can also set up a new run through
-Neow. It does not manage profiles.
+The language model makes every out-of-combat choice (rewards, map, shops, rest
+sites, events, Neow) and, optionally,
+[CombatSolver](https://github.com/Torch1230/CombatSolver) plays whole fights.
+
+The agent plays game build **v0.113.1** (also v0.113.0) by default, with
+CombatSolver **1.0.2**. Build v0.114.0 is listed with CombatSolver 1.0.6 but has
+not been run live; it reads v0.113.1's plans and guidance. All five characters
+are supported at Ascension 0–10; development runs are single-player A10, played
+as rotating win streaks across the characters.
 
 `start.cmd` (or `./start`) opens the [interface](docs/INTERFACE.md): one window
 holding the game, a control bar, a combat log, the map plan, the current step
 with an availability bar, and the model's thinking.
 
-The configured model chooses each gameplay action. Python supplies allowlisted
-facts and supported candidates, validates the choice against a fresh state,
-sends the action once, observes resolution, and records the result. The default
-policy is `llm` and the default provider is `deepseek`. Anthropic is also supported.
-`--policy baseline` explicitly selects a combat-only heuristic; it is never a
-fallback for an LLM failure.
+Python supplies allowlisted facts and supported candidates, validates the
+model's choice against a fresh state, sends the action once, observes
+resolution, and records the result. The default policy is `llm` and the default
+provider is DeepSeek; Claude (Anthropic) is also supported. `--policy baseline`
+explicitly selects a combat-only heuristic; it is never a fallback for an LLM
+failure.
 
 ## Current capabilities
 
-- Combat cards, targets, potions, end turn, and in-combat card selections.
-- Rewards, maps, events, rest sites, shops, card grids, relic choices, and treasure.
-- Full permanent-deck facts outside combat and full draw/discard/exhaust pile
-  contents during combat, grouped with counts and without hidden draw order.
-- Optional game-native, target-specific damage/block previews and static enemy
-  move-pattern forecasts for the two enemy turns after the observed next move.
-- A shared-provider strategic assessor with seven dimensions, a maintained
-  standing plan for the deck, and deck-aware refreshes.
-- Per-screen instructions, the observed map ahead of each room, the game's own
-  keyword tooltips, and two optional what-if calculations.
-- Spire Codex expert rates, floor/deck-conditioned history, route HP-risk and path
-  projections, elite-readiness analysis, and ancient-offer evidence using the act map.
-- Optional prompt-size, model-call, and token limits (none by default), JSONL
-  traces, and offline validation of recorded decisions.
-- Same-run memory saved between sessions, so a restarted session picks up the
-  route plan and fight outcomes of the run it left.
-- Optional native Autobattle: the Spire Mentor mod plays whole fights while the
-  model makes every non-combat choice. Nothing else of Mentor is read.
-- A local interface to watch, pause, step, stop, and start runs.
+- Combat through CombatSolver (`[autobattle] enabled = true`), with potion
+  prices set per fight by the agent; or by the model, card by card, with it off.
+- Rewards, maps, events, rest sites, shops, card grids, relic choices, treasure,
+  and new-run setup through Neow.
+- Card judgement from the best players' tier lists and strategies (NaveGreed,
+  Opem, narrated A10 runs) per character (`strategic/v0113/`), with deck-balance
+  counts per role, duplicate and late plain-attack warnings, and a named-purpose
+  rule for cards that fill nothing.
+- A maintained standing plan (deck needs, what to avoid, removal and upgrade
+  targets, boss preparation) rewritten together with map decisions.
+- A whole shop visit decided in one reply, including the card removal's target;
+  a Smith decided together with its card; a campfire's option decided on the
+  way there.
+- Spire Codex reference evidence: game catalogs, boss-fight statistics, route
+  HP-risk projections, elite and boss readiness, ancient offers. No pick, buy,
+  take or upgrade rates are read.
+- Full permanent-deck facts, pile contents in combat, native damage/block
+  previews, and static enemy move forecasts (patched mod).
+- JSONL traces, offline validation of recorded decisions, run memory restored
+  across sessions, and the game's own run record to tell a won run from a lost one.
+- A local interface to watch, pause, step, stop, and start runs, and a command
+  to start your own installed game beside the agent's.
 
-`bundle_select`, `crystal_sphere`, `fake_merchant`, menus, and unrecognized
-popups remain unsupported. A regular merchant is supported; the fake merchant
-is a separate event. Run `sts-agent capabilities` for the source-derived table.
+`bundle_select`, `crystal_sphere`, menus, and unrecognized popups remain
+unsupported. The fake merchant event ("The Merchant???") is handled as an event
+with a note that its relics are imitations. Run `sts-agent capabilities` for the
+source-derived table.
 
-Support is not a claim of verified play strength or compatibility with every
-build. Capability flags remain `live_validated=false`. Historical records include
-v0.107.1 mod compilation, startup, and API reads; the latest code includes fixes
-for live merchant/rest behavior. See [compatibility](docs/COMPATIBILITY.md) and
-[validation records](docs/LOCAL_VALIDATION.md) for the evidence and its limits.
+Support is not a claim of verified play strength. See
+[compatibility](docs/COMPATIBILITY.md) and
+[validation records](docs/LOCAL_VALIDATION.md) for evidence and its limits;
+some of those documents still describe the older Spire Mentor setup.
 
 ## Install
 
-Python 3.11+ is required. The core and offline components use the standard
-library; each real provider needs its optional SDK extra.
+Python 3.11+ is required. The core uses the standard library; each provider
+needs its optional SDK extra.
 
 Windows PowerShell:
 
@@ -75,10 +81,9 @@ cp sts_agent.example.toml sts_agent.toml
 cp .env.example .env
 ```
 
-Activate the environment or invoke its `sts-agent` executable directly. A
-portable Windows environment may instead have `.venv\python.exe`; use the path
-that exists locally. For Anthropic install `.[llm]`; `.[dev]` adds pytest.
-Tests and fixtures are local and Git-ignored, so a clean clone need not contain them.
+A portable Windows environment may instead have `.venv\python.exe`; use the path
+that exists locally. For Claude install `.[llm]`; `.[dev]` adds pytest. Tests
+and fixtures are local and Git-ignored, so a clean clone need not contain them.
 
 ## Configure the provider
 
@@ -90,155 +95,121 @@ DEEPSEEK_BASE_URL=https://api.deepseek.com
 DEEPSEEK_MODEL=<model available on your account>
 ```
 
-A blank base URL uses the official endpoint. A configured URL must be an HTTPS
-API root without embedded credentials, query, or fragment. There is no assumed
-model ID. The OpenAI-compatible SDK is only the DeepSeek transport; it does not
-use an OpenAI account or key.
-
-By default no output cap is sent to DeepSeek, so the provider's own limit
-applies. Anthropic requires a cap and uses 16384 when none is set. DeepSeek
-reasoning effort defaults to `medium`, which is sent as `high`:
+For Claude, put a Claude Console key in `.env` as `ANTHROPIC_API_KEY` and set:
 
 ```toml
 [llm]
-provider = "deepseek"
-# max_output_tokens = 16384             # optional cap
-deepseek_reasoning_effort = "medium"    # low, medium (sent as high), high, or max
+provider = "anthropic"               # or "claude"
+anthropic_model = "claude-opus-5-5"
+anthropic_effort = "medium"          # low, medium, high, xhigh, or max
 ```
 
-Supported effort depends on the selected model/API. This option is sent only to
-DeepSeek and is recorded in provider identity when set. For Anthropic, use
-`provider = "anthropic"`, an explicit `[llm].model`, and `ANTHROPIC_API_KEY` in
-the environment or `.env`.
+The interface's model selector writes the provider choice to `[llm].provider`;
+`--provider` overrides it for one launch. DeepSeek reasoning effort defaults to
+`medium` (served as `high`); `deepseek_strategy_reasoning_effort` sets the
+planner's own effort. Streamed calls that go quiet are ended by
+`stream_idle_timeout_s` and the first-token timeouts and then asked again.
 
-Precedence is code defaults < TOML < command-line flags. For DeepSeek,
-`--model` overrides `[llm].model`, which overrides `DEEPSEEK_MODEL`. Existing
-environment variables take precedence over `.env`. With `--config`, `.env` is
-loaded from that config file's directory; otherwise it is loaded from the working
-directory. The loader supports plain/quoted values and full-line comments,
-without shell expansion. Credentials belong outside TOML; key-like fields are rejected.
+Precedence is code defaults < TOML < command-line flags. Existing environment
+variables take precedence over `.env`. Credentials belong outside TOML;
+key-like fields are rejected. No call or token budget applies unless one is set
+under `[llm]` (`max_calls_per_run`, `max_input_tokens_per_run`,
+`max_output_tokens_per_run`); token prices there only add a cost estimate.
 
-`sts-agent doctor` checks local provider setup and game connectivity without a
-model call. Missing model, key, or SDK stops gameplay commands without a baseline
-fallback. No call or token budget applies unless one is set under `[llm]`
-(`max_calls_per_run`, `max_input_tokens_per_run`, `max_output_tokens_per_run`);
-token prices there only add a cost estimate. Decision calls, strategic calls,
-corrective and provider retries, and what-if tool calls are counted together
-against any such budget.
+`sts-agent doctor` checks provider setup, connectivity and the mod without a
+model call.
 
-## Install the mod and optional data
+## Game, mod and CombatSolver
 
-The source-inspected STS2MCP revision is
-`55e064850a68f3b4cde7e5fd525bf9b2dec4e885`. The tagged 0.4.0 release predates
-that revision's STS2 v0.107 compatibility fix, although both report mod version
-0.4.0. Do not infer compatibility from that label alone.
+Steam no longer serves v0.113.1, so the agent plays a frozen copy saved under
+`pinned_game_dir` (default `data/game/<build>`). `./start run --pin-only` saves
+the copy and checks its mod; `./start` launches it when no game is running.
+Declare the build with `game_build` in TOML when it is not the default.
 
-For the recorded v0.107.1 setup, build the pinned source with .NET 9 against the
-installed game. Apply this repository's additive extension before building to
-include permanent deck, native card previews, enemy move IDs/history, and the
-ancient-screen map:
+The copy's `mods` folder needs:
 
-```powershell
-git clone https://github.com/Gennadiyev/STS2MCP.git .venv/mod-build/STS2MCP
-git -C .venv/mod-build/STS2MCP checkout 55e064850a68f3b4cde7e5fd525bf9b2dec4e885
-python tools/patch_mod_preview.py .venv/mod-build/STS2MCP
-dotnet build .venv/mod-build/STS2MCP/STS2_MCP.csproj `
-  '-p:STS2GameDir=C:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2' `
-  -o .venv/mod-build/out-preview
-```
+- `STS2_MCP.dll` built from the pinned STS2MCP source
+  (`55e064850a68f3b4cde7e5fd525bf9b2dec4e885`) after applying this repository's
+  extension, which adds the permanent deck, native previews, enemy move history,
+  the ancient-screen map, deterministic run setup, the CombatSolver bridge, and
+  the v0.113 merchant changes:
 
-With the game closed, back up the old DLL, copy the rebuilt `STS2_MCP.dll` and
-upstream `mod_manifest.json` (renamed `STS2_MCP.json`) into the game's `mods`
-directory, then enable mods and reopen the game. See
-[the extension guide](docs/COMBAT_VISIBILITY.md). Rebuild and verify after game
-updates; the recorded v0.111.0 attempt failed to compile this upstream revision.
-Declare the actual `game_build` in TOML, and optionally `game_dir` for manifest checks.
+  ```powershell
+  git clone https://github.com/Gennadiyev/STS2MCP.git .venv/mod-build/STS2MCP
+  git -C .venv/mod-build/STS2MCP checkout 55e064850a68f3b4cde7e5fd525bf9b2dec4e885
+  python tools/patch_mod_preview.py .venv/mod-build/STS2MCP
+  dotnet build .venv/mod-build/STS2MCP/STS2_MCP.csproj `
+    '-p:STS2GameDir=<path to the v0.113.1 game copy>' `
+    -o .venv/mod-build/out-preview
+  ```
 
-Fetch the optional pinned v0.107.1 enemy reference from the repository root:
+  Copy the built `STS2_MCP.dll` and upstream `mod_manifest.json` (renamed
+  `STS2_MCP.json`) into the copy's `mods` folder. See
+  [the extension guide](docs/COMBAT_VISIBILITY.md).
+- For delegated fights: the CombatSolver release for the build (1.0.2 for
+  v0.113.1, 1.0.6 for v0.114.0) and RitsuLib (0.6.11+ for 1.0.2, 0.6.16 for 1.0.6).
 
-```sh
-python tools/fetch_monster_data.py
-```
+Optional data: `python tools/fetch_monster_data.py` writes the v0.107.1 enemy
+move reference to `data/monster_reference/monsters.json`; without it later enemy
+turns stay unknown. Spire Codex is read by default; an optional
+`SPIRE_CODEX_API_KEY` belongs in `.env`.
 
-It writes ignored `data/monster_reference/monsters.json`, selected by
-`monster_data_path`. Without readable reference data, later enemy turns stay
-unknown. These are static predictions, not game simulation.
-
-Spire Codex support is enabled by default. Its optional `SPIRE_CODEX_API_KEY`
-belongs in `.env`. The cache and SQLite history are under ignored
-`traces/spire_codex_cache`; use `sync-history` to fill a bounded corpus before
-play if desired. See [expert evidence](docs/EXPERT_STATS.md) for scopes and limits.
-
-## Autobattle (optional)
+## Autobattle with CombatSolver
 
 ```toml
 [autobattle]
-enabled = true          # Spire Mentor's Autobattle plays whole fights
-offer_handoff = true    # the model decides in-fight offers an enemy opens
+enabled = true
+solve_seconds = 30        # cut to what the release accepts (15 on 1.0.2)
+hold_potion_hp = 40       # last act, near its boss: keep potions for the bosses
+last_pair_potion_hp = 8   # first of the last act's two bosses
+act_boss_potion_hp = 0    # 0 keeps the solver's own potion prices
 ```
 
-This needs the [Spire Mentor](https://github.com/tfriedel/spire-mentor) mod
-installed beside `STS2_MCP` and the rebuilt agent mod extension
-(`mod/McpMod.AgentStartup.cs`, installed by `tools/patch_mod_preview.py`), which
-exposes Mentor's Autobattle to the agent on the game thread. With it enabled the
-model never plays combat and there is no LLM combat fallback: a fight Mentor
-stops playing ends the session with `autobattle_failed`. With it disabled the
-model plays the fights. The agent sends Autobattle commands only; it does not
-read Mentor's advice, logs, or card and path suggestions. The earlier per-action
-combat search through Mentor's advisor (`[combat_search]`) has been removed, and
-a configuration that still has that table is rejected as an unknown key.
+The agent switches CombatSolver on for each fight and hands it a policy
+(`src/sts_agent/game/combat_solver.py`). It also answers two prompts CombatSolver
+1.0.2 leaves open: replacing cards at a fight's opening, and a relic's
+turn-start "Choose a card to Exhaust." (Toasty Mittens). The session stops with
+`autobattle_failed` when CombatSolver stops playing a fight after three
+restarts; there is no LLM combat fallback. On v0.113.1 its overlay shows and the
+session's settings are saved in that game's CombatSolver settings file.
 
 ## Interface
 
 `start.cmd`, `./start`, or `sts-agent ui` opens one window with the game inside
-it and the panels around it. When no game is running, the pinned game copy is
-launched inside that window; a game that is already open is adopted into it.
-Closing the window ends the interface, and closes a game it started. The window
-is the frame host that ships with the Spire Mentor mod; without it, or with
-`[ui].single_window = false`, the game window is moved to the top-left and
-separate panel windows are tiled around it. Runs are started from the control
-bar. Options live under `[ui]`; see
-[the interface guide](docs/INTERFACE.md). `start run ...` (`sts-agent start-run`)
-opens the same window and begins a new run in it; add `--console` to play
-without the interface.
+it and the panels around it. When no game is running, the pinned copy is
+launched inside it; a game already open is adopted. The window host is the
+small frame program kept at `<pinned_game_dir>/frame_host/SpireMentorFrame.exe`;
+without it, or with `[ui].single_window = false`, separate panel windows are
+tiled around the game. `start run ...` opens the same window and begins a new
+run; add `--console` to play without the interface. `start game` starts your own
+installed Steam game beside the agent's, with its own data folder. See
+[the interface guide](docs/INTERFACE.md).
 
 ## Commands
 
-Global options (`--config`, `--base-url`, `--policy`, `--model`) precede the command.
-The mod normally listens at `http://127.0.0.1:15526`.
+Global options (`--config`, `--base-url`, `--policy`, `--model`, `--provider`)
+precede the command. The mod normally listens at `http://127.0.0.1:15526`.
 
 | Command | Behavior |
 | --- | --- |
 | `sts-agent doctor` | Check config, provider setup, connectivity, mod build, and current screen; no model call. |
-| `sts-agent observe [--json] [--save F] [--save-raw F]` | Read state; optionally save normalized/raw data. Plain text can show the baseline comparison choice. |
-| `sts-agent observe --save-frame traces/frame.json` | Save a supported decision frame, with advisory evidence when available; no model call. |
+| `sts-agent observe [--json] [--save F] [--save-raw F]` | Read state; optionally save normalized/raw data. |
+| `sts-agent observe --save-frame traces/frame.json` | Save a decision frame with its evidence; no model call. |
 | `sts-agent observe --preview-decision` | Ask the configured model for a choice; billable, no gameplay POST. |
-| `sts-agent decide-frame traces/frame.json [--scripted-reply TEXT]` | Decide from a saved frame; configured model is billable, scripted replies are synthetic; no gameplay execution. |
-| `sts-agent step` | Make and execute one LLM gameplay decision. A strategic refresh may add model calls. |
+| `sts-agent decide-frame traces/frame.json [--scripted-reply TEXT]` | Decide from a saved frame; never executes. |
+| `sts-agent step` | Make and execute one gameplay decision. |
 | `sts-agent play-combat` | Continue until the current combat ends or a stop condition occurs. |
 | `sts-agent play-run` | Continue an already-started run across supported screens. |
-| `sts-agent start-run [--character C] [--ascension N] [--console]` | Replace the current run: open the interface, launch the pinned game copy inside it if needed, set up a new run through Neow, then play it. Prompts for missing values. `--console` plays without the interface. |
-| `sts-agent ui [--no-launch] [--no-browser] [--port N] [--game-fraction F]` | Open the interface. Sends nothing to the game until a run is started from its control bar. |
-| `sts-agent sync-history --character IRONCLAD --ascension 0 --max-new-runs 100 --max-seconds 120` | Fetch bounded public run history; no game or model calls. Match the scope to your configured evidence filters. |
+| `sts-agent start-run [--character C] [--ascension N] [--console] [--pin-only]` | Replace the current run: open the interface, launch the pinned copy if needed, set up a new run through Neow, then play it. |
+| `sts-agent ui [--no-launch] [--no-browser] [--port N] [--game-fraction F]` | Open the interface. Sends nothing to the game until a run is started. |
+| `sts-agent own-game` | Start your own installed game beside the agent's copy. |
+| `sts-agent sync-history --character IRONCLAD --ascension 10` | Fill the local Spire Codex run corpus behind the route model; no game or model calls. |
 | `sts-agent replay traces/SESSION_ID [-v]` | Validate recorded LLM decisions or rerun baseline choices offline. |
 | `sts-agent capabilities` | Print supported actions, assumptions, and unsupported screens. |
 
 `play-combat`, `play-run`, and `start-run` accept `--max-actions` and
-`--max-no-progress-s`. For `play-run` and `start-run` the action limit sets
-`max_run_actions`. No action limit applies unless one is given, and there is no
-elapsed-time limit. Gameplay commands also accept `--trace-dir` and `--no-raw`.
-
-Only `step`, `play-combat`, `play-run`, `start-run`, and a run started from the
-interface send gameplay POSTs. With Autobattle enabled, sessions and the
-interface's status check also send Autobattle control commands, which play no
-card by themselves. State reads can
-open shop inventory or treasure chests inside the mod. Advisory evidence may
-make external requests (including a read-only draft-advice POST); saving a frame
-therefore need not be network-free. `decide-frame` and replay use stored evidence.
-
-Start verification with `doctor`, then `observe --save-frame traces/frame.json`,
-then a bounded `step` or `play-combat`. Review the frame and resulting trace.
-This documentation update does not itself establish live compatibility.
+`--max-no-progress-s`; gameplay commands also accept `--trace-dir` and
+`--no-raw`. No action or elapsed-time limit applies unless one is given.
 
 ## Decision flow and memory
 
@@ -249,102 +220,71 @@ observe and settle -> refresh strategy when needed -> attach advisory evidence
  -> observe screen-specific resolution -> record outcome -> repeat
 ```
 
-The model chooses confirmations, rewards, end turn, and leaving as well as card
-plays. One case needs no model call: when a ready screen has exactly one way
-forward (a single map destination that is not a campfire, a lone proceed or
-confirm, end turn with nothing playable), the coordinator sends it and records
-an `automatic_decision`. Travelling to a campfire also names the campfire option
-(`rest_option`), which is carried out on arrival without a second call.
+A screen with exactly one way forward is sent without a model call and recorded
+as an `automatic_decision`. Some replies carry the follow-up choices of the same
+decision so they need no second call: `rest_option` when travelling to a
+campfire, `smith_card` with Smith, and `shop_plan` with `remove_card` at a shop.
+A shop plan runs its purchases in order with state checks between them, the
+removal last, and leaves; changed stock or gold, or a merchant refill the gold
+can pay for, shows the shop again. With Lord's Parasol the agent first waits for
+the stock to be handed over.
 
-Invalid decision output is corrected and transient provider failures are
-retried, both without limit unless `[llm].corrective_retries` or
-`[llm].provider_retries` is set; other provider failures stop. The strategic
-assessor keeps its single corrective retry. The model may spend one extra call per decision on
-a what-if tool (`[llm].what_if_tools`). An ambiguous gameplay request is inspected and never resent.
-Rejected candidates are withheld for that exact state.
+Invalid output is corrected and transient provider failures are retried, without
+limit unless `[llm].corrective_retries` or `[llm].provider_retries` is set. An
+ambiguous gameplay request is inspected and never resent. Rejected candidates
+are withheld for that exact state.
 
-With `[autobattle].enabled`, a fight is handed to Spire Mentor's Autobattle as a
-whole and the loop above resumes on the first screen after it; with
-`offer_handoff`, an in-fight offer that an enemy opens comes back to the model
-for that one choice. A session started from the interface can be paused or
-stopped at safe points of this loop, never between sending an action and
-observing its resolution.
-
-The seven-dimension strategic assessment and its standing plan (deck needs, what
-to avoid, removal and upgrade targets, a skip rule, boss preparation) persist for
-the session and are shown on every decision. Encounter
-memory keeps up to eight decisions/outcomes and a conditional turn intent.
-Recent combat summaries supplied to the assessor are capped at ten.
-An optional map-only `route_plan` persists across encounters and is revisited
-when resources, route position, fights, or elite preparation warrant it. Python
-provides projections and triggers; the model still chooses the route.
-
-Run identity uses the mod's compendium ID when available, otherwise a
-session-scoped identifier. With a compendium ID, the route plan, fight outcomes,
-map memory, and the open encounter's history are saved under
-`traces/run_state/` and restored by a later session of the same run. The
-strategic assessment is not saved; it is rebuilt. Session-scoped runs save
-nothing, and there is no cross-run learning.
-
-No local prompt-size cap applies by default; the provider's context limit still
-does. With `[llm].max_input_bytes` set, decision prompts shrink advisory detail,
-community deck advice, oldest history, and finally all advisory support, in that
-order. Facts and legal candidates are never removed to fit; if those still
-exceed the cap, the session stops.
+The strategic assessment and standing plan persist for the session and are shown
+on every decision; on maps the same reply that picks the next room can rewrite
+the plan (`plan_with_map_decision`). With a compendium run ID, the route plan,
+fight outcomes, map memory and the open encounter's history are saved under
+`traces/run_state/` and restored by a later session of the same run. There is
+no cross-run learning.
 
 ## Stops and exit codes
-
-Unsupported screens, missing actions, configured budgets and action limits,
-stale states, unresolved actions, and stalls are explicit outcomes. A
-regular shop offers leave once its inventory is ready even if its room-level
-`can_proceed` is false; full potion slots suppress potion purchases. A rest site
-with no enabled options and no proceed action is treated as not ready.
 
 | Stop reason | Meaning |
 | --- | --- |
 | `step_done`, `combat_ended` | Expected bounded completion. |
-| `player_defeated` | Game-over state with no remaining HP (or unknown HP). |
-| `run_over_unconfirmed` | Game-over state with positive HP; the API does not certify victory. |
+| `run_won` | The game's own run record says the run was won. |
+| `player_defeated` | The run was lost. |
+| `run_over_unconfirmed` | Game over without a readable run record. |
 | `unsupported_decision_screen` | No supported adapter; nothing is chosen for that screen. |
-| `model_failed`, `model_budget_exhausted`, `invalid_model_output` | No valid model choice; no gameplay action sent for it. The last two need a configured budget or `corrective_retries` limit. |
+| `model_failed`, `model_budget_exhausted`, `invalid_model_output` | No valid model choice; nothing sent for it. |
 | `decision_input_too_large` | Essential facts/candidates exceed a configured `max_input_bytes`. |
 | `no_actions_on_actionable_screen` | A ready screen has no supported candidates. |
 | `adapter_index_mismatch` | A purchase changed a different shop entry than expected. |
-| `unresolved_action`, `ambiguous_outcome_unresolved` | Outcome not confirmed; request is never resent. |
+| `unresolved_action`, `ambiguous_outcome_unresolved` | Outcome not confirmed; the request is never resent. |
 | `repeated_rejections`, `ready_timeout`, `no_progress`, `max_actions`, `game_unavailable`, `interrupted` | Execution or configured bounds stopped the session. `interrupted` is also the interface's **Stop**. |
 | `not_in_combat` | `play-combat` was started outside a fight. |
-| `autobattle_failed` | The Autobattle bridge was unavailable, Mentor stopped playing a delegated fight, or a held offer could not be answered. No LLM combat fallback. |
+| `autobattle_failed` | The CombatSolver bridge was unavailable, CombatSolver stopped playing a fight, or a prompt it left could not be answered. |
 
-Exit `0` means expected completion for the command (`step_done`/`combat_ended`
-for step, `combat_ended` for play-combat, `run_over_unconfirmed` for play-run
+Exit `0` means expected completion (`step_done`/`combat_ended` for step,
+`combat_ended` for play-combat, `run_won` or `run_over_unconfirmed` for play-run
 and start-run). Other session stops return `1`; setup/connectivity errors
 generally return `2`; a cancelled `start-run` prompt returns `130`. `ui`, and
-`start-run` without `--console`, return `0` when the window is closed, whatever
-the session's stop reason; that is shown in the window and in the trace.
+`start-run` without `--console`, return `0` when the window is closed.
 
 ## Project map and references
 
 | Location | Responsibility |
 | --- | --- |
-| `src/sts_agent/client.py`, `observation.py` | Game transport and normalized facts. |
-| `src/sts_agent/decision/` | Screens, frames, prompts, choice validation, and run coordination. |
-| `src/sts_agent/providers/` | DeepSeek and Anthropic transport with shared usage budgets. |
-| `src/sts_agent/strategic/` | Evidence-grounded run assessment. |
-| `src/sts_agent/expert_stats.py`, `spire_history.py` | External evidence, cache, and local run index. |
-| `src/sts_agent/route_*.py`, `elite_readiness.py`, `ancient_advisor.py` | Route projections and rule-based advisory analysis. |
-| `src/sts_agent/enemy_patterns.py`, `combat_preview.py` | Static forecasts and native-preview summaries. |
-| `src/sts_agent/trace.py`, `replay.py` | Recording and offline validation. |
-| `src/sts_agent/actions.py`, `cards.py`, `policy.py`, `runner.py` | Explicit combat-only baseline comparison. |
-| `src/sts_agent/autobattle.py` | Commands to Spire Mentor's native Autobattle through the mod bridge. |
-| `src/sts_agent/startup.py`, `game_pin.py` | Deterministic new-run setup; the pinned game build and its frozen copy. |
-| `src/sts_agent/hooks.py`, `src/sts_agent/ui/` | Session observer interface; the single window and its panels, their server, and the combat log. |
-| `mod/`, `tools/` | Additive mod extension (previews, deck, run setup, Autobattle bridge), patcher, and reference downloader. |
+| `src/sts_agent/cli.py`, `config.py`, `env.py` | Commands, configuration and `.env` loading. |
+| `src/sts_agent/game/` | Mod client, observation, builds, pinned game copy, run setup, run record, CombatSolver bridge and policy. |
+| `src/sts_agent/decision/` | Screens, frames, prompts, choice validation, what-if tools, and run coordination. |
+| `src/sts_agent/strategic/` | Strategic planner; `v0113/` holds each character's plan and guidance. |
+| `src/sts_agent/evidence/` | Card grades and strength, deck balance, boss demands, elite readiness, route risk, Spire Codex data, upgrades, potions. |
+| `src/sts_agent/llm/` | DeepSeek and Anthropic transport, streaming guards and shared budgets. |
+| `src/sts_agent/session/` | Traces, replay, and session hooks. |
+| `src/sts_agent/ui/` | Interface server, single window and panels, combat log. |
+| `src/sts_agent/baseline/` | Explicit combat-only baseline comparison. |
+| `mod/`, `tools/` | Additive mod extension (previews, deck, run setup, compatibility, CombatSolver bridge), patcher, and reference downloader. |
 
 - [Interface](docs/INTERFACE.md)
 - [Decision engine](docs/LLM_DECISION_ENGINE.md)
 - [Strategic planner contracts](docs/STRATEGIC_PLANNER.md)
-- [Expert statistics and route advice](docs/EXPERT_STATS.md)
+- [Expert evidence and route advice](docs/EXPERT_STATS.md)
 - [Combat visibility and mod setup](docs/COMBAT_VISIBILITY.md)
 - [Compatibility and screen coverage](docs/COMPATIBILITY.md)
 - [Trace format and replay](docs/TRACE_FORMAT.md)
-- [Historical and current validation records](docs/LOCAL_VALIDATION.md)
+- [Validation records](docs/LOCAL_VALIDATION.md)
