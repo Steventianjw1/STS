@@ -6,7 +6,7 @@ and trigger order). Those runs were on game v0.113 and v0.114, so cards are name
 """
 from ..v0113 import silent as standard
 
-PROMPT_VERSION = "silent-dread-planner-prompt-v0113-2"
+PROMPT_VERSION = "silent-dread-planner-prompt-v0113-3"
 
 DREAD = """\
 THE SILENT IN DREAD (added to the text above; where they differ, this wins in a Dread run).

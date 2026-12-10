@@ -295,35 +295,34 @@ PLANS_BY_BUILD = {"v0.113.1": PLANS_V0111}
 # The Ironclad's, after the simulated Dread run of 2026-12-10 (trace 20261210T061458Z-ce517e, lost on floor 37)
 # and the owner's instruction that day to build the Ironclad's Dread strategy on fast damage and on what the
 # experienced players say of their own Dread runs (``strategic.dread.ironclad``). That run followed the standard
-# counts into a slow deck: Block scaling read missing or short until four sources were held and "flow" read
-# wanted at any count, so it took Feel No Pain with nothing to Exhaust, Offering, Pommel Strike, Rupture, Dark
-# Embrace, Unmovable and Stone Armor, held 31 cards with seven Powers and all five Strikes in act 3, skipped a
-# reward of three attacks on floor 7 as plain damage, and dealt about 23 damage a turn. So in Dread:
+# counts into a slow deck: Block scaling read missing or short until four sources were held, so it took Feel No
+# Pain with nothing to Exhaust, Rupture, Unmovable and Stone Armor, held seven Powers in act 3, skipped a reward
+# of three attacks on floor 7 as plain damage, and dealt about 23 damage a turn. So in Dread:
 #   - damage leads the first four picks and stays short below four added damage cards in act 1, five in act 2
 #     and six after (``front_floor``); a plain attack is late only from six, seven and eight (``plain_from``):
 #     the players took Bludgeon and Mangle in act 2 because immediate damage was what limited the deck;
+#   - Block is short below two, three and four added Block cards by act (``front_floor``): the owner's "focus
+#     more on draw, block and damage";
 #   - one damage-scaling source covers the role and three fill it; Block scaling is not sought (``scaling_min``
-#     0): the players refused Stone Armor and Demon Form as too slow for Dread, and their Block came from few
-#     large Block cards;
-#   - draw and energy are wanted until four such cards are held (``flow_max``), then they are support like any
-#     other card;
-#   - the deck holds to 20, 24 and 27 cards by act (Ascender's Banes included), and the removal is bought from
-#     act 1.
-# The numbers are reasoned from that one run and the players' accounts, not measured.
+#     0): the players refused Stone Armor and Demon Form as too slow for Dread, and their Block came from Block
+#     cards, not Powers;
+#   - draw and energy stay wanted at any count and the deck keeps the standard plan's size target (none before
+#     act 3): the owner's "the deck does not need to be lean if the draw engine is functional". The first
+#     version of this plan capped them at four cards and held the deck to 20, 24 and 27; the owner removed both.
+# The numbers are reasoned from that one run, the players' accounts and the owner's corrections, not measured.
 DREAD_PLANS_V0113 = {
     "IRONCLAD": DeckPlan(
         early_roles=("damage", "damage_scaling"), early_picks=4, thin_from_act=None, front_min=99,
-        build_first=("damage", "damage_scaling"),
-        caps={"damage": (7, 8, 9)}, front_floor={"damage": (4, 5, 6)}, plain_from=(6, 7, 8),
+        build_first=("damage", "block", "damage_scaling"),
+        caps={"damage": (7, 8, 9)}, front_floor={"damage": (4, 5, 6), "block": (2, 3, 4)}, plain_from=(6, 7, 8),
         scaling_min={"damage_scaling": 1, "block_scaling": 0}, scaling_full=3,
-        tracks=("flow", "deck_size"), targets={"flow_max": 4}, deck_targets={1: 20, 2: 24, 3: 27},
-        removals_from_act=1, skip_neutral_from_act=2,
-        note="Dread: a small deck that kills fast. Damage first and until the deck's attacks end fights in few "
-             "turns (big hits, an attack that hits ALL enemies, Block that becomes damage), with one damage plan "
-             "kept from pick to pick; one fast source of growing damage is enough and three are the most; Block "
-             "from few large Block cards, and Block Powers that pay late are not sought; up to four cards that "
-             "draw or give energy, to find the damage; Strikes removed at every chance and the deck held small; "
-             "Weak is not sought"),
+        tracks=("flow", "deck_size"), deck_targets={3: 36}, removals_from_act=2, skip_neutral_from_act=2,
+        note="Dread: a deck that kills fast, draws well and blocks. Damage first and until the deck's attacks end "
+             "fights in few turns (big hits, an attack that hits ALL enemies, Block that becomes damage), with one "
+             "damage plan kept from pick to pick; Block from Block cards, and Block Powers that pay late are not "
+             "sought; one fast source of growing damage is enough and three are the most; draw and energy taken "
+             "at any count, because a deck whose draw engine works does not need to be lean; removing Strikes is "
+             "not a priority; Weak is not sought"),
 }
 DREAD_PLANS_BY_BUILD = {"v0.113.1": DREAD_PLANS_V0113}
 
@@ -704,16 +703,7 @@ def _track_frost(plan, deck_size, marks, names, act=None):
 
 def _track_flow(plan, deck_size, marks, names, act=None):
     """Cards that draw or give energy, for a character whose best decks take one at any count. The status is
-    "wanted": such a card fills something whatever the deck holds, and is never what the phase takes first. A plan
-    with ``flow_max`` wants them only below that many: from there the status is "covered" and one more fills nothing."""
-    most = plan.targets.get("flow_max")
-    if most is not None:
-        return {"count": marks["flow"], "target": most, "cards": names["flow"],
-                "status": "wanted" if marks["flow"] < most else "covered",
-                "rule": "cards that draw or give energy, the starter's included: they find and pay for the cards "
-                        f"that end the fight. One is worth taking while fewer than {most} are held, after the "
-                        "missing or short roles; from there another fills nothing by itself and is weighed like "
-                        "any other card"}
+    always "wanted": such a card fills something whatever the deck holds, and is never what the phase takes first."""
     return {"count": marks["flow"], "cards": names["flow"], "status": "wanted",
             "rule": "cards that draw or give energy, the starter's included: the top of the best players' lists "
                     "for this character. One is worth taking at any count; it does not come before a missing or "
@@ -1016,7 +1006,7 @@ def _track_effect(state, marks, earns_slot) -> tuple:
         worse.append("osty")
     if "frost" in status and marks.get("frost"):
         (fills if status["frost"] in NEEDS else worse if status["frost"] in EXCESS else []).append("frost")
-    if status.get("flow") == "wanted" and marks.get("flow"):
+    if "flow" in status and marks.get("flow"):
         fills.append("flow")
     if "stars" in status:
         gain, cost = marks.get("star_gain", 0), marks.get("star_cost", 0)

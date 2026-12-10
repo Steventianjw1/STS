@@ -37,7 +37,6 @@ from ..session.hooks import SessionHooks
 from ..evidence.route_paths import enumerate_routes, map_type
 from ..evidence.route_risk import agent_loss_scale, node_class
 from ..strategic import StrategicSnapshot
-from ..strategic.characters import strategy_for
 from .fight_tally import FightTally
 from .models import SMITH, Choice, DecisionFrame, is_rest_destination, names_card
 from .policy import LLMDecisionPolicy, model_identity
@@ -871,51 +870,53 @@ class RunCoordinator:
         return out
 
     def _shop_advice(self, v: ScreenView) -> list:
-        """Limitation lines for a shop: relics come before cards, and a relic that cuts prices is bought first
-        (owner's guidance of 2026-12-10, after a shop with 333 gold left Membership Card on the shelf with another
-        shop ahead, and an act 1 shop bought two cards with three relics affordable). A strategy with an order of
-        purchases of its own (``CharacterStrategy.shop_note``: the Ironclad's in Dread) says that in place of
-        "relics come first"; the line on a relic that cuts prices stands for every strategy."""
+        """Limitation lines for a shop: the visit is one spending decision over everything the gold can buy, with
+        no kind of item ahead of another (owner's guidance of 2026-12-10, for every character: "it should be one
+        large collective decision on how to spend your money, no one thing should take priority over the others").
+        It replaces that morning's "relics come first" line, which had the model settle the relics before it looked
+        at cards, potions and the removal. Everything affordable is listed by kind in one line, and a relic that
+        cuts prices is shown with what the rest of the gold buys after it, as a fact for the comparison."""
         if v.kind != "shop" or v.in_combat:
             return []
         gold = (v.facts.get("player") or {}).get("gold")
-        relics = [c["details"] for c in v.candidates if c["kind"] == "shop_purchase"
-                  and c["details"].get("category") == "relic" and type(c["details"].get("price")) is int]
-        run = v.facts.get("run") or {}
-        own = strategy_for(run.get("character"), mode=modes.of_run(run)).shop_note
-        if type(gold) is not int or not (relics or own):
+        items = [c["details"] for c in v.candidates if c["kind"] == "shop_purchase"
+                 and type(c["details"].get("price")) is int]
+        if type(gold) is not int or not items:
             return []
-        can = [r for r in relics if r["price"] <= gold]
+        can = [d for d in items if d["price"] <= gold]
+
+        def named(d) -> str:
+            kind = d.get("category")
+            if kind == "relic":
+                return f"{d.get('relic_name')} ({d['price']} gold: {d.get('relic_description')})"
+            if kind == "potion":
+                return f"{d.get('potion_name')} ({d['price']} gold: {d.get('potion_description')})"
+            return f"{d.get('card_name') or d.get('name') or 'card removal'} ({d['price']} gold)"
+
         lines = []
-        discount = [r for r in can if str(r.get("relic_id") or "").upper() == "MEMBERSHIP_CARD"
-                    or re.search(r"\bdiscount\b", str(r.get("relic_description") or ""), re.I)]
+        discount = [r for r in can if r.get("category") == "relic"
+                    and (str(r.get("relic_id") or "").upper() == "MEMBERSHIP_CARD"
+                         or re.search(r"\bdiscount\b", str(r.get("relic_description") or ""), re.I))]
         ahead = ((v.facts.get("route_context") or {}).get("ahead_over_all_continuations") or {}).get("shops_before_boss")
         if discount:
             d = discount[0]
             left = gold - d["price"]
             later = (f" The route ahead passes {ahead.get('min')} to {ahead.get('max')} more shop(s) before the boss, "
                      "and every shop of the later acts after that." if isinstance(ahead, dict) else "")
-            lines.append(f"BUY {d['relic_name']} FIRST ({d['price']} gold; {d.get('relic_description')}). It lowers "
-                         f"every price from the moment it is bought, here and in every later shop: the {left} gold "
-                         f"left then buys what {left * 2} buys now, so it pays for itself within a shop or two and "
-                         "often lets this visit afford a second relic or the removal as well." + later
-                         + " Put it at the head of shop_plan; when it is bought the shop is shown again at the new "
-                           "prices and you plan the rest of the visit then. Leaving it needs a reason you can "
-                           "state: the run ends before another shop, or the gold left after it buys nothing here "
-                           "and the next fights are lost without what the full gold buys now.")
-        if own:     # a strategy with its own order of purchases (the Ironclad's in Dread), at every shop
-            lines.append(own.format(gold=gold, relics="; ".join(
-                f"{r['relic_name']} ({r['price']} gold: {r.get('relic_description')})" for r in can) or "none"))
-        elif can:
-            lines.append("RELICS COME FIRST IN A SHOP. Affordable here: "
-                         + "; ".join(f"{r['relic_name']} ({r['price']} gold: {r.get('relic_description')})" for r in can)
-                         + f". Gold {gold}. A relic works in every fight for the rest of the run and is never drawn "
-                           "in place of another card, so when the gold covers a relic that does something for this "
-                           "deck, buy it before any card, and prefer one relic to two cards. A card goes ahead of "
-                           "a relic only when it is a key card this deck desperately needs: name the fight on the "
-                           "route ahead that the deck loses without it. Potions and the removal are bought from "
-                           "what is left, unless the next fight is lost without the potion. Say in reason, for "
-                           "each relic listed, why it is bought or what makes it useless to this deck.")
+            lines.append(f"{d['relic_name']} CUTS EVERY PRICE ({d['price']} gold; {d.get('relic_description')}). From "
+                         f"the moment it is bought, here and in every later shop: the {left} gold left then buys "
+                         f"what {left * 2} buys now." + later + " Count that when you compare packages. When it is "
+                         "part of yours, put it at the head of shop_plan; the shop is then shown again at the new "
+                         "prices and you plan the rest of the visit.")
+        if can:
+            kinds = (("relics", "relic"), ("cards", "card"), ("potions", "potion"), ("the removal", "card_removal"))
+            listed = "; ".join(f"{label}: " + ", ".join(named(d) for d in can if d.get("category") == kind)
+                               for label, kind in kinds if any(d.get("category") == kind for d in can))
+            lines.append(f"ONE SPENDING DECISION. Gold {gold}. Affordable here, by kind: {listed}. All of it competes "
+                         "for the same gold, and no kind comes first: weigh cards, relics, potions and the removal "
+                         "together by what each does for this deck in the fights ahead, and choose the combination "
+                         "that does most for the gold, or keep the gold when nothing here does enough. Say in reason "
+                         "why your package beats the best alternative that spends the gold differently.")
         return lines
 
     def _balance_offers(self, v: ScreenView) -> tuple:
