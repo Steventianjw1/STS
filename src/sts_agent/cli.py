@@ -661,7 +661,6 @@ def cmd_sim_run(args) -> int:
         cfg, _, _ = _build(args)
         cfg.limits.poll_interval_s = 0.0    # the simulator has answered before it returns
         cfg.autobattle.enabled = True       # the fights go to the run's fight player, as they go to CombatSolver live
-        cfg.expert_stats.enabled = False    # a simulated run reads nothing from Spire Codex
         cfg.trace_dir = str(Path(cfg.trace_dir) / "sim")   # never beside the traces of live runs
         if args.offline:
             from .sim.offline import RuleModel
