@@ -10,9 +10,10 @@ and lean on what the experienced players say of their own runs.
 The owner's corrections to the first version of this text, the same day: holding Foul Potions is right almost
 every time, so nothing here speaks against it; the Ironclad does not put removing Strikes first, and its gold at
 a shop goes to draw, Block and damage rather than to the removal; the deck does not need to be lean while its
-draw engine works, so it has no small size targets; and a shop is one collective spending decision for every
+draw engine works, so it has no small size targets; a shop is one collective spending decision for every
 character (``decision.prompts`` and ``decision.coordinator._shop_advice``), so this text sets no order of
-purchases of its own.
+purchases of its own; and draw, Block and damage are the Ironclad's deck-building strategy on every screen, not
+a rule for shops.
 
 Sources, none named in the text (owner's rule of 2026-12-09): the players' narrated Dread run with the Ironclad on
 v0.114 (a win on Block that becomes damage, five elites in act 1 and none in act 3, Bludgeon and Mangle taken
@@ -25,10 +26,12 @@ base: the numbers here are reasoned, not measured. ``evidence.deck_balance`` cou
 same plan (``DREAD_PLANS_V0113``).
 """
 
-PROMPT_VERSION = "ironclad-dread-planner-prompt-v0113-5"
+PROMPT_VERSION = "ironclad-dread-planner-prompt-v0113-6"
 
 DECK_GUIDANCE = """\
 THE IRONCLAD IN DREAD: A DECK THAT KILLS FAST, DRAWS WELL AND BLOCKS. This is the Ironclad's whole deck plan in a Dread run, written from experienced players' own Dread runs with it. Where the best players' guide above (graded at ascension 10, where engines lead), a card's grade or any other text in these instructions differs from this section, this section wins. The reason is the mode: every Dominion fight charges for each turn it lasts (HP every turn, debuffs, enemy Strength, Plating, dead cards drawn), so the turn the deck kills on decides what a fight costs, and the starting relic's healing repays only short fights. A deck of engine parts that needs three turns to set up loses HP in every hallway and reaches the bosses with nothing left. That is how this agent's Dread Ironclad died.
+
+THE DECK IS BUILT ON THREE THINGS: DAMAGE, BLOCK AND DRAW. This is how the Ironclad builds its deck on every screen that changes it (card rewards, shops, events, relic picks, transforms, upgrades), not a rule for one kind of screen: whatever is taken, bought or upgraded adds damage, Block or draw (with the energy to play what is drawn), whichever of the three the last fights show shortest, and a thing that adds none of the three is left. Say in summary which of the three is short now and make it the first deck_needs entry; the sections below say what good damage, good Block and good draw are for this deck.
 
 ONE KILL PLAN, KEPT. From the first rewards of act 1 the deck has one way of ending fights, made of cards it HOLDS. standing_plan names it: the first deck_needs entry is what that plan still lacks, and engine lists its pieces once two are held. Judge every later choice (card, shop, upgrade, potion, event) by one question: does the deck kill sooner, draw its kill cards sooner, or survive until the kill, with it? Keep the plan from one revision to the next. Rewrite it only when this run's fights show it is not being drawn or played, or the deck now holds a clearly stronger kill plan, and say which in change_note. One costly fight, a new act's Dominion or a strong offer for a different engine is not a reason: answer those inside the plan (an upgrade, a potion, one card), not with a new goal. The kill plans these runs were won with, chosen by what the first rewards offer:
 - BIG HITS INTO VULNERABLE. Bash, Uppercut or another source of Vulnerable, then heavy attacks (Bludgeon, Mangle, any large single hit), one attack that hits ALL enemies for the fights with several, and upgrades on the heaviest cards. This is the default, because almost every reward can feed it.
@@ -48,7 +51,7 @@ UPGRADES MAKE THE DECK FASTER, RESTING DOES NOT. A slow deck rests at every site
 
 POTIONS. The potions that fit this plan win the race: Strength, an extra Attack or Power, energy, direct damage, then large Block for a named hit. Fill empty slots before an elite or a boss, and enter each boss with the belt full.
 
-AT A SHOP the gold is one spending decision over everything for sale (the shop section's rule, for every character). For this deck what the gold is spent on is draw, Block and damage, whichever of them the fights show short, as a card, a relic or a potion; the removal is weighed with them and is not ahead of them.
+AT A SHOP nothing changes: the gold is one spending decision over everything for sale (the shop section's rule, for every character), and it buys the same three things as every other choice, damage, Block or draw, as a card, a relic or a potion; the removal is weighed with them and is not ahead of them.
 
 THE DOMINION AND THE ACTS. Strength and Dexterity loss, Weak and Frail from a Dominion cut many small hits and small Blocks most, and Plating, a limit on cards played per turn and dead cards on top of the draw pile do the same: few large cards hold their value under all of them. Enemy Strength makes multi-hit enemies the dangerous ones: kill them first. Cheap debuffs (Taunt and the like) strip Artifact before the Vulnerable that matters. Act 1 decides the run: these players put their own lost runs down to playing act 1 badly, and the Ironclad is strong once it leaves act 1 with a deck that kills. Act 3: no elites, the potion belt refilled, and access to the key attack prepared (its upgrade, the card that returns it, draw) before the two bosses.
 
