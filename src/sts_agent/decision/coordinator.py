@@ -30,13 +30,14 @@ from ..evidence import dread as dread_rules
 from ..evidence import (boss_demands, budget, card_strength, conversions, deck_balance, engine_access,
                         enemy_patterns, expert_grades)
 from ..evidence.potion_odds import drop_state
-from ..game import builds, combat_solver, run_record
+from ..game import builds, combat_solver, modes, run_record
 from ..game.client import AmbiguousActionError, GameClientError, GameUnavailable, HttpError
 from ..config import Limits
 from ..session.hooks import SessionHooks
 from ..evidence.route_paths import enumerate_routes, map_type
 from ..evidence.route_risk import agent_loss_scale, node_class
 from ..strategic import StrategicSnapshot
+from ..strategic.characters import strategy_for
 from .fight_tally import FightTally
 from .models import SMITH, Choice, DecisionFrame, is_rest_destination, names_card
 from .policy import LLMDecisionPolicy, model_identity
@@ -872,13 +873,17 @@ class RunCoordinator:
     def _shop_advice(self, v: ScreenView) -> list:
         """Limitation lines for a shop: relics come before cards, and a relic that cuts prices is bought first
         (owner's guidance of 2026-12-10, after a shop with 333 gold left Membership Card on the shelf with another
-        shop ahead, and an act 1 shop bought two cards with three relics affordable)."""
+        shop ahead, and an act 1 shop bought two cards with three relics affordable). A strategy with an order of
+        purchases of its own (``CharacterStrategy.shop_note``: the Ironclad's in Dread) says that in place of
+        "relics come first"; the line on a relic that cuts prices stands for every strategy."""
         if v.kind != "shop" or v.in_combat:
             return []
         gold = (v.facts.get("player") or {}).get("gold")
         relics = [c["details"] for c in v.candidates if c["kind"] == "shop_purchase"
                   and c["details"].get("category") == "relic" and type(c["details"].get("price")) is int]
-        if type(gold) is not int or not relics:
+        run = v.facts.get("run") or {}
+        own = strategy_for(run.get("character"), mode=modes.of_run(run)).shop_note
+        if type(gold) is not int or not (relics or own):
             return []
         can = [r for r in relics if r["price"] <= gold]
         lines = []
@@ -898,7 +903,10 @@ class RunCoordinator:
                            "prices and you plan the rest of the visit then. Leaving it needs a reason you can "
                            "state: the run ends before another shop, or the gold left after it buys nothing here "
                            "and the next fights are lost without what the full gold buys now.")
-        if can:
+        if own:     # a strategy with its own order of purchases (the Ironclad's in Dread), at every shop
+            lines.append(own.format(gold=gold, relics="; ".join(
+                f"{r['relic_name']} ({r['price']} gold: {r.get('relic_description')})" for r in can) or "none"))
+        elif can:
             lines.append("RELICS COME FIRST IN A SHOP. Affordable here: "
                          + "; ".join(f"{r['relic_name']} ({r['price']} gold: {r.get('relic_description')})" for r in can)
                          + f". Gold {gold}. A relic works in every fight for the rest of the run and is never drawn "
@@ -918,7 +926,7 @@ class RunCoordinator:
             return None, {}
         run = v.facts.get("run") or {}
         state = deck_balance.balance(v.facts.get("deck"), run.get("act"), run.get("character"),
-                                     relics=v.facts.get("relics"))
+                                     relics=v.facts.get("relics"), mode=modes.of_run(run))
         if not state:
             return None, {}
         offers = deck_balance.offer_effects(state, [
@@ -1282,7 +1290,8 @@ class RunCoordinator:
                                              "(not a choice on this screen)."),
                         "details": _clip(boss_demands.demand_text(b.get("deck_demands")))})
             extra = extra[:8]
-            state = deck_balance.balance(f.get("deck"), run.get("act"), run.get("character"), relics=f.get("relics"))
+            state = deck_balance.balance(f.get("deck"), run.get("act"), run.get("character"), relics=f.get("relics"),
+                                         mode=modes.of_run(run))
             if state:   # not a choice either: what the deck holds too little and too much of
                 extra.insert(0, {"id": "deck_balance", "kind": "other",
                                  "description": "Balance of the current deck over damage, Block and the scaling of "
@@ -1562,7 +1571,7 @@ class RunCoordinator:
         if v.kind in _DECK_CHOICE_KINDS and not v.in_combat and not overlay:
             run = v.facts.get("run") or {}
             state = deck_balance.balance(v.facts.get("deck"), run.get("act"), run.get("character"),
-                                         relics=v.facts.get("relics"))
+                                         relics=v.facts.get("relics"), mode=modes.of_run(run))
             if state:   # the deck as it stands, then what each card offered here would do to it
                 facts = {**facts, "deck_balance": state}
                 offered = deck_balance.offer_effects(state, [

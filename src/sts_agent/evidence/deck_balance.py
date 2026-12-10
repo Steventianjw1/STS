@@ -28,7 +28,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
-from ..game import builds
+from ..game import builds, modes
 from ..game.characters import character_key
 from . import expert_grades
 
@@ -60,7 +60,12 @@ class DeckPlan:
     caps: dict = field(default_factory=dict)        # front-line role -> added cards from which it is over-supplied by itself:
                                                     # one number, or one per act (the last stands for later acts)
     never_over: tuple = ()          # front-line roles that are never over-supplied
-    scaling_min: dict = field(default_factory=dict)     # scaling role -> lasting sources below which it is still short
+    front_floor: dict = field(default_factory=dict)     # front-line role -> added cards below which it is short:
+                                                        # one number, or one per act (the last stands for later acts)
+    plain_from: tuple = ()          # added damage cards, per act, from which one more plain attack is late; empty:
+                                    # ``PLAIN_ATTACK_FROM`` in act 1 and any count from act ``PLAIN_ATTACK_ACT``
+    scaling_min: dict = field(default_factory=dict)     # scaling role -> lasting sources below which it is still short;
+                                                        # 0: the plan does not seek the role (never missing or short)
     deck_target: int | None = None  # deck size the plan holds to: at or above it only a card that fills a need is added
     deck_targets: dict = field(default_factory=dict)    # act -> the deck size held to in that act (replaces ``deck_target``)
     removals_from_act: int | None = None    # from this act the shop's card removal is bought before a card (``pilot.runs``)
@@ -284,16 +289,58 @@ PLANS_V0111 = {
 
 PLANS_BY_BUILD = {"v0.113.1": PLANS_V0111}
 
+# Dread mode's own plans (``game.modes``), read instead of the standard plan while a Dread run is played; a
+# character without one here keeps its standard plan in Dread.
+#
+# The Ironclad's, after the simulated Dread run of 2026-12-10 (trace 20261210T061458Z-ce517e, lost on floor 37)
+# and the owner's instruction that day to build the Ironclad's Dread strategy on fast damage and on what the
+# experienced players say of their own Dread runs (``strategic.dread.ironclad``). That run followed the standard
+# counts into a slow deck: Block scaling read missing or short until four sources were held and "flow" read
+# wanted at any count, so it took Feel No Pain with nothing to Exhaust, Offering, Pommel Strike, Rupture, Dark
+# Embrace, Unmovable and Stone Armor, held 31 cards with seven Powers and all five Strikes in act 3, skipped a
+# reward of three attacks on floor 7 as plain damage, and dealt about 23 damage a turn. So in Dread:
+#   - damage leads the first four picks and stays short below four added damage cards in act 1, five in act 2
+#     and six after (``front_floor``); a plain attack is late only from six, seven and eight (``plain_from``):
+#     the players took Bludgeon and Mangle in act 2 because immediate damage was what limited the deck;
+#   - one damage-scaling source covers the role and three fill it; Block scaling is not sought (``scaling_min``
+#     0): the players refused Stone Armor and Demon Form as too slow for Dread, and their Block came from few
+#     large Block cards;
+#   - draw and energy are wanted until four such cards are held (``flow_max``), then they are support like any
+#     other card;
+#   - the deck holds to 20, 24 and 27 cards by act (Ascender's Banes included), and the removal is bought from
+#     act 1.
+# The numbers are reasoned from that one run and the players' accounts, not measured.
+DREAD_PLANS_V0113 = {
+    "IRONCLAD": DeckPlan(
+        early_roles=("damage", "damage_scaling"), early_picks=4, thin_from_act=None, front_min=99,
+        build_first=("damage", "damage_scaling"),
+        caps={"damage": (7, 8, 9)}, front_floor={"damage": (4, 5, 6)}, plain_from=(6, 7, 8),
+        scaling_min={"damage_scaling": 1, "block_scaling": 0}, scaling_full=3,
+        tracks=("flow", "deck_size"), targets={"flow_max": 4}, deck_targets={1: 20, 2: 24, 3: 27},
+        removals_from_act=1, skip_neutral_from_act=2,
+        note="Dread: a small deck that kills fast. Damage first and until the deck's attacks end fights in few "
+             "turns (big hits, an attack that hits ALL enemies, Block that becomes damage), with one damage plan "
+             "kept from pick to pick; one fast source of growing damage is enough and three are the most; Block "
+             "from few large Block cards, and Block Powers that pay late are not sought; up to four cards that "
+             "draw or give energy, to find the damage; Strikes removed at every chance and the deck held small; "
+             "Weak is not sought"),
+}
+DREAD_PLANS_BY_BUILD = {"v0.113.1": DREAD_PLANS_V0113}
 
-def plans(build=None) -> dict:
-    """Every character's deck plan for a game build (the build in use when None)."""
-    return PLANS_BY_BUILD[builds.get(build).tables]
+
+def plans(build=None, mode=None) -> dict:
+    """Every character's deck plan for a game build (the build in use when None), in ``mode`` (standard when
+    None): Dread's own plan where a character has one, its standard plan otherwise."""
+    tables = builds.get(build).tables
+    if mode == modes.DREAD:
+        return {**PLANS_BY_BUILD[tables], **DREAD_PLANS_BY_BUILD.get(tables, {})}
+    return PLANS_BY_BUILD[tables]
 
 
-def plan_for(character, build=None) -> DeckPlan:
-    """The deck plan of ``character`` (a game ID or display name) on a game build (the one in use when None);
-    Ironclad's for a character without one."""
-    table = plans(build)
+def plan_for(character, build=None, mode=None) -> DeckPlan:
+    """The deck plan of ``character`` (a game ID or display name) on a game build (the one in use when None) and
+    in ``mode`` (standard when None); Ironclad's for a character without one."""
+    table = plans(build, mode)
     return table.get(character_key(character) or "IRONCLAD", table["IRONCLAD"])
 
 
@@ -657,7 +704,16 @@ def _track_frost(plan, deck_size, marks, names, act=None):
 
 def _track_flow(plan, deck_size, marks, names, act=None):
     """Cards that draw or give energy, for a character whose best decks take one at any count. The status is
-    always "wanted": such a card fills something whatever the deck holds, and is never what the phase takes first."""
+    "wanted": such a card fills something whatever the deck holds, and is never what the phase takes first. A plan
+    with ``flow_max`` wants them only below that many: from there the status is "covered" and one more fills nothing."""
+    most = plan.targets.get("flow_max")
+    if most is not None:
+        return {"count": marks["flow"], "target": most, "cards": names["flow"],
+                "status": "wanted" if marks["flow"] < most else "covered",
+                "rule": "cards that draw or give energy, the starter's included: they find and pay for the cards "
+                        f"that end the fight. One is worth taking while fewer than {most} are held, after the "
+                        "missing or short roles; from there another fills nothing by itself and is weighed like "
+                        "any other card"}
     return {"count": marks["flow"], "cards": names["flow"], "status": "wanted",
             "rule": "cards that draw or give energy, the starter's included: the top of the best players' lists "
                     "for this character. One is worth taking at any count; it does not come before a missing or "
@@ -682,6 +738,9 @@ def _limits(plan: DeckPlan, act=None) -> dict:
             **({"star_deficit": plan.targets.get("star_deficit", 3)} if "stars" in plan.tracks else {}),
             **({"caps": {role: _cap(value, act) for role, value in plan.caps.items()}} if plan.caps else {}),
             **({"never_over": list(plan.never_over)} if plan.never_over else {}),
+            **({"front_floor": {role: _cap(value, act) for role, value in plan.front_floor.items()}}
+               if plan.front_floor else {}),
+            **({"plain_attack_from": _cap(plan.plain_from, act)} if plan.plain_from else {}),
             **({"scaling_min": dict(plan.scaling_min)} if plan.scaling_min else {})}
 
 
@@ -691,22 +750,35 @@ def _statuses(counts, limits, removed=None) -> dict:
     holding one. A role is missing only when no card of it was added at all."""
     out = {}
     caps, never, least = limits.get("caps") or {}, limits.get("never_over") or (), limits.get("scaling_min") or {}
+    floors = limits.get("front_floor") or {}
     net = {role: max(0, counts[role] - (removed or {}).get(role, 0)) for role in FRONT}
     for role, other in (FRONT, FRONT[::-1]):
         mine, theirs = net[role], net[other]
         ahead = mine >= limits["front_min"] and mine - theirs >= limits["front_lead"] and role not in never
         out[role] = ("over_supplied" if ahead or (role in caps and mine >= caps[role]) else
                      "missing" if counts[role] == 0 else
-                     "short" if theirs >= limits["front_min"] and theirs - mine >= limits["front_lead"] else "balanced")
+                     "short" if (theirs >= limits["front_min"] and theirs - mine >= limits["front_lead"])
+                     or counts[role] < floors.get(role, 0) else "balanced")
     for role in SCALING:
+        if least.get(role) == 0:    # a role the plan does not seek is never missing or short
+            out[role] = "not_sought" if counts[role] < limits["scaling_full"] else "full"
+            continue
         out[role] = ("missing" if counts[role] == 0 else "short" if counts[role] < least.get(role, 1) else
                      "covered" if counts[role] < limits["scaling_full"] else "full")
     return out
 
 
+def _by_act(value, what: str) -> str:
+    """A limit that is one number or one per act, in words."""
+    if isinstance(value, (list, tuple)):
+        return (f"{value[0]} {what} in act 1" + "".join(f", {n} in act {i}" for i, n in enumerate(value[1:-1], 2))
+                + f" and {value[-1]} after")
+    return f"{value} {what}"
+
+
 def _rules(plan: DeckPlan) -> dict:
     """``RULES`` as this plan applies them: its own limits on damage, Block and scaling are said where it has any."""
-    if not (plan.caps or plan.never_over or plan.scaling_min):
+    if not (plan.caps or plan.never_over or plan.scaling_min or plan.front_floor or plan.plain_from):
         return RULES
     front = RULES["front_line_status"]
     for role, cap in plan.caps.items():
@@ -718,9 +790,24 @@ def _rules(plan: DeckPlan) -> dict:
         front += f"; {role.replace('block', 'Block')} is also over-supplied from {cap}, whatever the other holds"
     for role in plan.never_over:
         front += f"; {role.replace('block', 'Block')} is never over-supplied"
+    for role, floor in plan.front_floor.items():
+        front += f"; {role.replace('block', 'Block')} is short below {_by_act(floor, 'added cards')}"
     scaling = RULES["scaling_status"] + "".join(
-        f"; {role.replace('_', ' ').replace('block', 'Block')} is short below {n} sources" for role, n in plan.scaling_min.items())
-    return {**RULES, "front_line_status": front, "scaling_status": scaling}
+        (f"; {role.replace('_', ' ').replace('block', 'Block')} is short below {n} sources" if n else
+         f"; {role.replace('_', ' ').replace('block', 'Block')} is not sought by this plan (not_sought): it is "
+         "never missing or short, and a card of it is taken only for what it does the turn it is played or for an "
+         "engine the deck already runs")
+        for role, n in plan.scaling_min.items() if n != 1)
+    plain = RULES["plain_damage"]
+    if plan.plain_from:
+        plain = ("an offered Attack whose only role is damage (no Block, no scaling, no Weak or Vulnerable applied) "
+                 "is front-loaded damage, which this plan keeps taking while damage is short. Once the deck holds "
+                 f"{_by_act(plan.plain_from, 'added damage cards')}, one more is listed as plain_damage under "
+                 "adds_to_over_supplied and its effect is worsens, unless the card also fills a track: the deck "
+                 "then holds its attacks and needs to draw them, not add to them. It carries plain_attack: the "
+                 "added damage cards held, and hits_all_already_held (the held attacks that hit ALL enemies) "
+                 "when it would only be one more of those")
+    return {**RULES, "front_line_status": front, "scaling_status": scaling, "plain_damage": plain}
 
 
 def phase(act, added, plan: DeckPlan | None = None) -> str:
@@ -745,14 +832,15 @@ def _priority(stage, status, plan, tracks) -> list:
     return wanted + lead + [r for r in short if r not in lead]
 
 
-def balance(deck, act=None, character=None, plan: DeckPlan | None = None, relics=None) -> dict | None:
+def balance(deck, act=None, character=None, plan: DeckPlan | None = None, relics=None, mode=None) -> dict | None:
     """Role counts, statuses and the phase's priorities for an observed permanent deck; None when the
     deck is unknown. ``act`` is the current act number when known, ``character`` selects the plan;
     ``plan`` replaces it (a variant under comparison). ``relics`` are the relics held: one that forbids
-    drawing during the turn takes the cards that only draw out of the track "flow"."""
+    drawing during the turn takes the cards that only draw out of the track "flow". ``mode`` is the run's mode
+    (``game.modes``): a Dread run is counted by the character's Dread plan where it has one."""
     if not isinstance(deck, list):
         return None
-    plan = plan or plan_for(character)
+    plan = plan or plan_for(character, mode=mode)
     blocked = draw_block(relics)
     counts = {role: 0 for role in (*ROLES, "other")}
     names = {role: [] for role in counts}
@@ -900,12 +988,15 @@ def _late_plain_attack(state, card, fills) -> dict | None:
     if any(name != "damage" for name in fills):     # it also fills a track: draw for the Ironclad, Weak while short
         return None
     held, act = state["added"]["damage"]["count"], state.get("act")
-    if not ((act or 1) >= PLAIN_ATTACK_ACT or held >= PLAIN_ATTACK_FROM):
+    own = state["limits"].get("plain_attack_from")      # the plan's own count for this act, when it has one
+    if not (held >= own if own is not None else (act or 1) >= PLAIN_ATTACK_ACT or held >= PLAIN_ATTACK_FROM):
         return None
     aoe = state.get("attacks_that_hit_all") or []
     return {"added_damage_cards_held": held, **({"hits_all_already_held": aoe} if aoe and hits_all(card) else {}),
-            "note": "An Attack taken for its damage alone: front-loaded damage, which the deck's first floors need and "
-                    "the fights ahead are not decided by. Counted as worsening"
+            "note": ("An Attack taken for its damage alone, offered when the deck already holds its attacks: one "
+                     "more is drawn in place of them. Counted as worsening" if own is not None else
+                     "An Attack taken for its damage alone: front-loaded damage, which the deck's first floors need and "
+                     "the fights ahead are not decided by. Counted as worsening")
                     + (": the deck already holds an attack that hits ALL enemies, so this is one more of a job "
                        "that is done" if aoe and hits_all(card) else "")}
 
@@ -925,7 +1016,7 @@ def _track_effect(state, marks, earns_slot) -> tuple:
         worse.append("osty")
     if "frost" in status and marks.get("frost"):
         (fills if status["frost"] in NEEDS else worse if status["frost"] in EXCESS else []).append("frost")
-    if "flow" in status and marks.get("flow"):
+    if status.get("flow") == "wanted" and marks.get("flow"):
         fills.append("flow")
     if "stars" in status:
         gain, cost = marks.get("star_gain", 0), marks.get("star_cost", 0)
@@ -971,7 +1062,8 @@ def offer_effects(state, offers) -> list:
         over = [r for r in roles if not (early and r in priority)
                 and (after_status[r] == "over_supplied" if r in FRONT else counts[r] >= limits["scaling_full"])]
         fills = [r for r in roles if (early and r in priority) or state["status"][r] in NEEDS]
-        grows = any(r in SCALING and counts[r] < limits["scaling_full"] for r in roles)
+        unsought = [r for r, n in (limits.get("scaling_min") or {}).items() if n == 0]
+        grows = any(r in SCALING and r not in unsought and counts[r] < limits["scaling_full"] for r in roles)
         blocked = (state.get("draw_blocked") or {}).get("by")
         track_fills, track_over = _track_effect(state, card_marks(card, bool(blocked)), bool(fills) or grows)
         fills, over = fills + track_fills, over + track_over
@@ -1047,5 +1139,8 @@ def summary_text(state) -> str:
                       for role, cap in (limits.get("caps") or {}).items())
             + "".join(f" {role.replace('block', 'Block').capitalize()} is never over-supplied."
                       for role in limits.get("never_over") or ())
-            + "".join(f" {role.replace('_', ' ').replace('block', 'Block').capitalize()} is short below {n} sources."
-                      for role, n in (limits.get("scaling_min") or {}).items()))
+            + "".join(f" {role.replace('block', 'Block').capitalize()} is short below {n} added cards."
+                      for role, n in (limits.get("front_floor") or {}).items())
+            + "".join(f" {role.replace('_', ' ').replace('block', 'Block').capitalize()} "
+                      + (f"is short below {n} sources." if n else "is not sought by this plan.")
+                      for role, n in (limits.get("scaling_min") or {}).items() if n != 1))

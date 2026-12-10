@@ -8,8 +8,9 @@ its own plan and tracks (``evidence.deck_balance``). ``strategy_for`` answers fo
 character none of this knows plays by Ironclad's version.
 
 A second set stands beside it for Dread mode (``strategic.dread``, ``game.modes``): each character's standard
-deck guidance followed by what Dread changes, the mode's general guidance, and a route stance of its own in
-place of the standard stance on elites by act. A run reads one set or the other, never both.
+deck guidance followed by what Dread changes (the Ironclad's is a deck plan of its own, built on fast damage, with
+its own order of purchases at a shop), the mode's general guidance, and a route stance of its own in place of the
+standard stance on elites by act. A run reads one set or the other, never both.
 """
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ class CharacterStrategy:
     own_balance: bool               # whether the deck balance is read with the character's plan and tracks
     mode: str = modes.STANDARD      # the run mode this version is for
     mode_guidance: str | None = None    # the planner's section on the mode itself (rules, general play, routes)
+    shop_note: str | None = None        # the shop screen's line on what gold goes to, in place of "relics come first"
 
 
 def _own(key, module, *, act_stance) -> CharacterStrategy:
@@ -54,7 +56,7 @@ def _dread(key, module) -> CharacterStrategy:
     # The Dread route stance replaces the standard stance on elites by act for every character.
     return CharacterStrategy(key, module.PROMPT_VERSION, module.DECK_GUIDANCE, module.ELITE_GUIDANCE,
                              act_stance=False, own_balance=True, mode=modes.DREAD,
-                             mode_guidance=dread_general.planner_text())
+                             mode_guidance=dread_general.planner_text(), shop_note=getattr(module, "SHOP_NOTE", None))
 
 
 def _dread_set() -> dict:
