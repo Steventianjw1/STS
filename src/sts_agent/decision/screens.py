@@ -44,7 +44,7 @@ CAPABILITIES: dict[str, dict] = {
               "notes": "Index = event option buttons (same list in state and action)."},
     "rest_site": {"status": SOURCE_INSPECTED, "actions": ["choose_rest_option", "proceed"],
                   "notes": "State lists room options; action indexes UI buttons. Same order ASSUMED, not proven."},
-    "shop": {"status": SOURCE_INSPECTED, "actions": ["shop_purchase", "proceed"],
+    "shop": {"status": SOURCE_INSPECTED, "actions": ["shop_purchase", "proceed", "use_potion", "discard_potion"],
              "notes": "State concatenates card/relic/potion/removal entries; action indexes inventory.AllEntries. "
                       "Same order ASSUMED; the coordinator stops if a different item changes after a purchase."},
     "card_select": {"status": SOURCE_INSPECTED, "actions": ["select_card", "confirm_selection", "cancel_selection"],
@@ -205,6 +205,41 @@ def _discard_potions(b: _Builder, obs: dict):
         b.add(f"discard_potion_{p['slot']}", "discard_potion",
               f"Discard potion '{p['name']}' from slot {p['slot']} (frees the slot; potion is lost)",
               {"slot": p["slot"], "potion": p["name"]}, {"action": "discard_potion", "slot": p["slot"]})
+
+
+# The Foul Potion (game text: "Deal 12 damage to ALL players and enemies. Can be thrown at the Merchant for 100
+# Gold instead."). Held at a Merchant's shop it is offered as that throw (the owner's rule, 2026-12-10: the run
+# before held two of them for the Merchant through an act and no action existed to throw them). The mod's
+# ``use_potion`` is what throws it: read from its source (``ExecuteUsePotion``), it refuses outside a fight only a
+# potion the game marks combat-only or one that fails the game's own usability check, and it takes the slot
+# alone for a potion that is not aimed at one enemy. Not yet seen live.
+FOUL_POTION = "FOUL_POTION"
+_THROW_GOLD = re.compile(r"thrown at the Merchant for (\d+) Gold", re.I)
+THROW_GOLD_DEFAULT = 100
+
+
+def is_foul_potion(p: dict) -> bool:
+    return (str(p.get("id") or "").upper().removeprefix("POTION.") == FOUL_POTION
+            or str(p.get("name") or "").strip().lower() == "foul potion")
+
+
+def throw_gold(p: dict) -> int:
+    """The gold the Merchant pays for a thrown Foul Potion: the number in the potion's own text."""
+    found = _THROW_GOLD.search(str(p.get("description") or ""))
+    return int(found.group(1)) if found else THROW_GOLD_DEFAULT
+
+
+def _merchant_throws(b: _Builder, obs: dict, slots=None):
+    """One candidate for each held Foul Potion at a Merchant's shop. ``slots``: the belt slots the game side says
+    can be thrown now (the simulator's client names them); None when it does not say (the mod)."""
+    for p in obs.get("potions") or []:
+        if p.get("slot") is None or not is_foul_potion(p) or (slots is not None and p["slot"] not in slots):
+            continue
+        gold = throw_gold(p)
+        b.add(f"throw_potion_{p['slot']}", "throw_potion",
+              f"Throw potion '{p['name']}' from slot {p['slot']} at the Merchant for {gold} gold (the potion is "
+              "spent; the shop is shown again with the new gold)",
+              {"slot": p["slot"], "potion": p["name"], "gold": gold}, {"action": "use_potion", "slot": p["slot"]})
 
 
 def automatic_action(view: ScreenView) -> dict | None:
@@ -425,12 +460,15 @@ def _room(kind, raw, obs, screen_facts, ready=True) -> tuple[ScreenView, _Builde
     return ScreenView(kind, raw.get("state_type"), ready, False, facts=f), _Builder()
 
 
-def _finish(v: ScreenView, b: _Builder, obs: dict, potions=True) -> ScreenView:
+def _finish(v: ScreenView, b: _Builder, obs: dict, potions=True, potion_use_note=True) -> ScreenView:
     if potions and v.ready:
         _discard_potions(b, obs)
         if obs.get("potions"):
-            v.limitations.append("Potion use outside combat is not offered: the API does not distinguish "
-                                 "combat-only from any-time potions.")
+            v.limitations.append(
+                "Potion use outside combat is not offered: the API does not distinguish combat-only from any-time "
+                "potions." if potion_use_note else
+                "No other potion use is offered outside combat: the API does not distinguish combat-only from "
+                "any-time potions.")
     v.candidates, v.bindings = b.candidates, b.bindings
     return v
 
@@ -719,12 +757,32 @@ def _shop(raw, obs, s=None, event=None):
     # Reading a regular shop opens its inventory and can disable the room's
     # proceed button. The mod's proceed action closes that inventory first.
     if not not_ready:
+        if not event:
+            throwable = s.get("throwable_potion_slots")
+            _merchant_throws(b, obs, throwable if isinstance(throwable, list) else None)
         b.add("proceed", "proceed", "Leave the event" if event else "Leave the shop", {}, {"action": "proceed"})
     v.shop_stock = [(it["index"], it["is_stocked"]) for it in items]
     v.limitations.append(CAPABILITIES["fake_merchant" if event else "shop"]["notes"])
     if potions_full:
         v.limitations.append("Potion slots are full. A potion purchase requires a free slot.")
-    return _finish(v, b, obs)
+    throws = [c for c in b.candidates if c["kind"] == "throw_potion"]
+    if throws:
+        total = sum(c["details"]["gold"] for c in throws)
+        gold = (obs.get("player") or {}).get("gold")
+        reach = [it for it in items if it["is_stocked"] is True and type(it.get("price")) is int
+                 and type(gold) is int and gold < it["price"] <= gold + total]
+        names = ", ".join(f"{it['card_name'] or it['relic_name'] or it['potion_name'] or 'card removal'} "
+                          f"({it['price']} gold)" for it in reach)
+        v.limitations.append(
+            "A HELD FOUL POTION CAN BE THROWN AT THE MERCHANT HERE: "
+            + "; ".join(f"{c['action_id']} gives {c['details']['gold']} gold" for c in throws)
+            + ". The gold counts like any other in this visit's one spending decision. Items priced above the "
+            "current gold are not offered until the gold is there: throw first, and the shop is shown again with "
+            "everything the new gold can buy."
+            + (f" Stocked here and within reach only after throwing: {names}." if names
+               else " Nothing stocked here is out of reach now and within reach after throwing.")
+            + " Kept, the potion stays for a later Merchant.")
+    return _finish(v, b, obs, potion_use_note=not throws)
 
 
 def _card_select(raw, obs):

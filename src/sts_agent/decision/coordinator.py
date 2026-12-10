@@ -728,7 +728,8 @@ class RunCoordinator:
             return claim(potions[0]), "A potion slot is free."
         cards = [x for x in items if x.get("type") == "card" and claim(x)]
         if len(cards) > self._skipped_card_rewards:
-            return claim(cards[self._skipped_card_rewards]), "Opening a card reward only shows its cards."
+            return (claim(cards[self._skipped_card_rewards]),
+                    "This only opens the card reward: no card is taken or skipped here, the pick is the next decision.")
         if (cards and len(cards) == len(items) and details.get("can_proceed") is True and "proceed" in by_id):
             return by_id["proceed"], "The card reward left here was already seen and skipped."
         return None
@@ -1739,7 +1740,7 @@ class RunCoordinator:
         shop_done = None
         if cand is None and v.kind == "shop" and (
                 self._shop_leave_after == v.encounter_key or self._shop_decided == v.encounter_key
-                and not any(c["kind"] == "shop_purchase" for c in v.candidates)):
+                and not any(c["kind"] in ("shop_purchase", "throw_potion") for c in v.candidates)):
             shop_done = cand = next((c for c in v.candidates if c["kind"] == "proceed"
                                      and (v.fingerprint, c["action_id"]) not in self.stats.blocked), None)
         # Reward collection is not a judgment. A card reward is, whatever the balance says of its cards.
@@ -1773,8 +1774,13 @@ class RunCoordinator:
                 self.rec.record("automatic_decision", seq=self.seq, decision_source=source,
                                 facts_source=self.facts_source, observation_fingerprint=v.fingerprint,
                                 candidate=cand, binding=binding, reason=ch.reason)
-            self.log(f"[{self.seq}] {v.kind}: {cand['description']} - {ch.reason} Skipping LLM.")
-            self.hooks.decision(self.seq, v.kind, cand["description"], ch.reason, "", source)
+            # What the log and the UI call the step. Opening a card reward is named as that: the mod's own text
+            # for it, "Add a card to your deck.", next to "no model call" read as a card passed over (owner,
+            # 2026-12-10), when the card is chosen by the model on the screen this step opens.
+            shown = ("Open the card reward" if cand["kind"] == "claim_reward"
+                     and (cand.get("details") or {}).get("type") == "card" else cand["description"])
+            self.log(f"[{self.seq}] {v.kind}: {shown} - {ch.reason} (automatic step, no model call)")
+            self.hooks.decision(self.seq, v.kind, shown, ch.reason, "", source)
             return self._execute_action(self.seq, cand, ch, binding, v)
         # The plan is refreshed before the decision by a planner call, or by the decision itself on a map
         # with a real choice: one model call there instead of two that read the same position.
@@ -1961,7 +1967,7 @@ class RunCoordinator:
             self.rec.event("rest_plan_step", {"seq": seq, "option_id": ch.rest_option,
                                               "action_id": step["action_id"],
                                               "binding": current.bindings[step["action_id"]]})
-        self.log(f"[{seq}] rest_site: {step['description']} - Already chosen on the map. Skipping LLM.")
+        self.log(f"[{seq}] rest_site: {step['description']} - Already chosen on the map. (automatic step, no model call)")
         return self._execute_action(seq, step, replace(ch, action_id=step["action_id"]),
                                     current.bindings[step["action_id"]], current)
 

@@ -16,6 +16,8 @@ Where the simulator and the game differ, the screen says what the simulator has:
 * After the run's last boss the simulator ends the run where the game shows a screen first. An empty rewards
   screen stands in for it, so the fight is seen won before the run is seen over.
 * Potions are not drunk outside fights and a full belt is not swapped (neither is offered to the agent live).
+  The one potion used outside a fight is a Foul Potion thrown at a Merchant for gold, where the simulator lists a
+  potion action for its slot in the shop.
 * What the game shows and the simulator does not model is absent: enemy move history beyond its own log, power
   types (buff or debuff), a relic's rarity, and the text of the act's Dominion in a Dread run.
 
@@ -39,6 +41,9 @@ MOD_VERSION = "0.0.0"        # what ``hello`` reports where the mod reports its 
 _NODES = {"ancient": "Ancient", "monster": "Monster", "elite": "Elite", "boss": "Boss", "shop": "Shop",
           "rest_site": "RestSite", "treasure": "Treasure", "unknown": "Unknown", "event": "Unknown"}
 _ROOMS = ("monster", "elite", "boss")
+# The simulator's names for using a held potion. In a fight it lists ``drink_potion``; the others are accepted
+# for a shop in case it names a throw at the Merchant apart.
+_POTION_USES = ("drink_potion", "use_potion", "throw_potion")
 # The deck picks the simulator asks for whatever phase it is in: action -> (screen type, prompt in the game's
 # card_selection table, the RunManager getter of the cards offered).
 _PICKS = {"remove_deck_card": ("select", "TO_REMOVE", "card_removal_options"),
@@ -86,6 +91,7 @@ class SimGameClient:
         self.last_fight: dict | None = None  # what the fight player reported of the fight it played last
         self.fights_played: list = []
         self._removal_open = False          # the shop's removal was bought and its card is being picked
+        self._throw_noted = False           # a held Foul Potion the simulator would not throw was logged
         self._won_shown = False             # the stand-in screen after the run's last boss was left
         self._bind: dict = {}               # (mod action, index...) -> what it does, for the screen now showing
         self._now: list = []                # the simulator's legal actions behind that screen
@@ -737,7 +743,40 @@ class SimGameClient:
         leave = next((a for a in self._now if a["action"] == "leave_shop"), None)
         if leave:
             self._bind[("proceed", None)] = leave
-        return {"items": items, "can_proceed": leave is not None}
+        block = {"items": items, "can_proceed": leave is not None}
+        if removal:     # a Merchant's shop, not the event played as one
+            block["throwable_potion_slots"] = self._merchant_throws(gold)
+        return block
+
+    def _merchant_throws(self, gold: int) -> list:
+        """The belt slots whose Foul Potion can be thrown at the Merchant now, each bound to the mod's
+        ``use_potion``. The game pays gold for it (the potion's text); the simulator is asked for that through the
+        potion action it lists for the slot outside a fight (``ooc_potion_actions``). A slot it lists none for is
+        left out, so the agent is not offered a throw the simulator cannot make, and that is logged once a run
+        with the simulator's actions at the shop."""
+        slots = []
+        for slot, name in enumerate(self.rm.potions()):
+            if self.catalog.potion_id(name) != "FOUL_POTION":
+                continue
+            step = next((a for a in self._now if a["action"] in _POTION_USES and a.get("potion_slot") == slot
+                         and a.get("target_index") is None), None)
+            if step is None:
+                if not self._throw_noted:
+                    self._throw_noted = True
+                    self.log("sim: a Foul Potion is held at a Merchant and the simulator lists no potion action for "
+                             f"it there, so the throw is not offered (its actions here: "
+                             f"{sorted({a['action'] for a in self._now})})")
+                continue
+
+            def throw(step=step, before=gold):
+                self._take(step)
+                after = int(_value(self.rm.gold) or 0)
+                self.log(f"sim: Foul Potion thrown at the Merchant, gold {before} -> {after}"
+                         + ("" if after > before else " (NO GOLD CAME OF IT: the simulator used the potion "
+                                                      "otherwise)"))
+            self._bind[("use_potion", slot, None)] = throw
+            slots.append(slot)
+        return slots
 
     def _shop(self) -> dict:
         return self._screen("shop", shop=self._shop_block())

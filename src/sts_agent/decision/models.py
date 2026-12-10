@@ -375,11 +375,13 @@ def _shop_plan(plan, frame, action_id):
     cost, potion_count = 0, 0
     for i, aid in enumerate(plan):
         candidate = frame.candidate(aid)
-        if candidate is None or candidate["kind"] not in ("shop_purchase", "proceed"):
+        if candidate is None or candidate["kind"] not in ("shop_purchase", "proceed", "throw_potion"):
             raise ChoiceError(f"shop_plan action {aid[:80]!r} is not an offered shop action")
         if candidate["kind"] == "proceed":
             if i != len(plan) - 1:
                 raise ChoiceError("leaving the shop must be the last shop_plan action")
+            continue
+        if candidate["kind"] == "throw_potion":
             continue
         details = candidate["details"]
         price = details.get("price")
@@ -399,6 +401,11 @@ def _shop_plan(plan, frame, action_id):
     def is_removal(aid) -> bool:
         return (frame.candidate(aid)["details"] or {}).get("category") == "card_removal"
 
+    # A plan that throws a potion at the Merchant is those throws and nothing more: the gold they bring changes
+    # what the shop can sell, so the shop is shown again with it and the purchases are planned then.
+    throws = [aid for aid in plan if frame.candidate(aid)["kind"] == "throw_potion"]
+    if throws:
+        return tuple(throws)
     leave = next((c["action_id"] for c in frame.candidates if c["kind"] == "proceed"), None)
     buys = [aid for aid in plan if frame.candidate(aid)["kind"] == "shop_purchase"]
     ordered = [aid for aid in buys if not is_removal(aid)] + [aid for aid in buys if is_removal(aid)]
