@@ -41,9 +41,11 @@ MOD_VERSION = "0.0.0"        # what ``hello`` reports where the mod reports its 
 _NODES = {"ancient": "Ancient", "monster": "Monster", "elite": "Elite", "boss": "Boss", "shop": "Shop",
           "rest_site": "RestSite", "treasure": "Treasure", "unknown": "Unknown", "event": "Unknown"}
 _ROOMS = ("monster", "elite", "boss")
-# The simulator's names for using a held potion. In a fight it lists ``drink_potion``; the others are accepted
-# for a shop in case it names a throw at the Merchant apart.
-_POTION_USES = ("drink_potion", "use_potion", "throw_potion")
+# The simulator's names for using a held potion. In a fight it lists ``drink_potion``. Outside one it lists
+# ``use_potion_ooc`` with the slot alone: probed 2026-12-10 on the built simulator, in a shop that action for a
+# Foul Potion paid 100 gold (168 -> 268), cost no HP, spent the potion and stayed in the shop. The other names
+# are accepted in case a build names the throw apart.
+_POTION_USES = ("use_potion_ooc", "drink_potion", "use_potion", "throw_potion")
 # The deck picks the simulator asks for whatever phase it is in: action -> (screen type, prompt in the game's
 # card_selection table, the RunManager getter of the cards offered).
 _PICKS = {"remove_deck_card": ("select", "TO_REMOVE", "card_removal_options"),
