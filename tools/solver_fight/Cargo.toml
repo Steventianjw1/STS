@@ -1,0 +1,23 @@
+# One fight played by CombatSolver's own Rust kernel, for simulated test runs (sts_agent/sim/fights.py).
+# CombatSolver is not in this repository: clone it into data/combatsolver (ignored by Git), then
+#   cargo build --release --manifest-path tools/solver_fight/Cargo.toml --target-dir data/solver_fight
+[package]
+name = "solver_fight"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smallvec = { version = "1.15", features = ["serde", "union"] }
+sts2-types = { path = "../../data/combatsolver/rust/sts2-types" }
+sts2-kernel = { path = "../../data/combatsolver/rust/sts2-kernel" }
+sts2-content = { path = "../../data/combatsolver/rust/sts2-content" }
+sts2-ffi = { path = "../../data/combatsolver/rust/sts2-ffi" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

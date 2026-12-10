@@ -98,7 +98,7 @@ def _build(args):
     for name in ("max_actions", "max_no_progress_s"):
         v = getattr(args, name, None)
         if v is not None:
-            target = "max_run_actions" if (name == "max_actions" and getattr(args, "cmd", None) in ("play-run", "start-run")) else name
+            target = "max_run_actions" if (name == "max_actions" and getattr(args, "cmd", None) in ("play-run", "start-run", "sim-run")) else name
             setattr(cfg.limits, target, v)
     if getattr(args, "no_raw", False):
         cfg.record_raw = False
@@ -535,13 +535,15 @@ def run_llm_session(cfg, client, model, command: str, *, facts_source: str = "ob
     if hooks is not None:
         policy.should_stop = hooks.stop_requested
     autobattle = None
+    simulated = getattr(client, "autobattle_bridge", None)  # a simulated run brings its own fight player
     # Live observed combat only: synthetic or scripted sessions never touch the Autobattle bridge.
-    if cfg.autobattle.enabled and facts_source != "synthetic" and not scripted:
-        autobattle = CombatSolverAutobattle(client)
+    if cfg.autobattle.enabled and facts_source != "synthetic" and (simulated or not scripted):
+        autobattle = simulated() if simulated else CombatSolverAutobattle(client)
         status = autobattle.control("status")  # Validate the bridge before any model or gameplay action.
         # How CombatSolver runs while the agent has the game; each fight's own policy follows when it starts.
         held = (autobattle.configure(combat_solver.session_policy(cfg)).get("solver_settings") or {})
-        log(f"combat: CombatSolver {status.get('solver_version') or ''} plays the fights in full-auto (at most "
+        log(f"combat: {getattr(autobattle, 'label', None) or 'CombatSolver ' + (status.get('solver_version') or '')} "
+            f"plays the fights in full-auto (at most "
             f"{held.get('max_combat_solve_seconds', cfg.autobattle.solve_seconds)}s a search); the model controls "
             "non-combat decisions"
             + ("" if status.get("live_mode") is True else
@@ -556,10 +558,14 @@ def run_llm_session(cfg, client, model, command: str, *, facts_source: str = "ob
                         trace_format=LLM_TRACE_FORMAT_VERSION,
                         provenance=LLM_PROVENANCE_SCRIPTED if scripted else {**LLM_PROVENANCE_LIVE,
                                                                              "facts_source": facts_source,
-                                                                             "live_validated": False},
+                                                                             "live_validated": False,
+                                                                             **({"simulated": True} if simulated
+                                                                                else {})},
                         extra_manifest={"model": ident, "decision_prompt_version": decision_prompt_version(),
                                         "run_id_source": run_id_source, "facts_source": facts_source,
-                                        "capabilities_mod_revision": MOD_REVISION})
+                                        "capabilities_mod_revision": MOD_REVISION,
+                                        # a run that never touched the game says so, and what stood in for it
+                                        **({"simulation": client.describe()} if simulated else {})})
     log(f"session {rec.session_id} -> {rec.dir}  (policy llm, model {ident.get('model')}"
         f"{', SCRIPTED' if scripted else ''})")
     progress.record = rec.event
@@ -645,6 +651,40 @@ def cmd_start_run(args) -> int:
         print(f"Cannot start run: {exc}", file=sys.stderr)
         return 2
     return run_llm_session(cfg, client, model, "play-run")
+
+
+def cmd_sim_run(args) -> int:
+    """A whole run in Spire Mentor's simulator: the session ``play-run`` runs, with no game, mod or pinned build."""
+    from .sim import engine as sim_engine, fights as sim_fights
+    from .sim.client import SimGameClient
+    try:
+        cfg, _, _ = _build(args)
+        cfg.limits.poll_interval_s = 0.0    # the simulator has answered before it returns
+        cfg.autobattle.enabled = True       # the fights go to the run's fight player, as they go to CombatSolver live
+        cfg.trace_dir = str(Path(cfg.trace_dir) / "sim")   # never beside the traces of live runs
+        if args.offline:
+            from .sim.offline import RuleModel
+            model, cfg.llm.strategic_planner = RuleModel(seed=args.seed or 0), False
+        else:
+            model = _build_model(cfg)
+        search = sim_fights.SearchFights()
+        player = search if args.fights == "search" else sim_fights.KernelFights(
+            seconds=args.fight_seconds, fallback=search)
+        client = SimGameClient(character=args.character or "IRONCLAD", ascension=args.ascension or 0, seed=args.seed,
+                               mode=modes.DREAD if args.dread else modes.STANDARD, fights=player, log=print)
+    except (SetupError, sim_engine.EngineError, ValueError) as exc:
+        print(f"Cannot start a simulated run: {exc}", file=sys.stderr)
+        return 2
+    about = client.describe()
+    print(f"sim: SIMULATED run, not the game: {about['character']} A{about['ascension']} {about['mode']}, seed "
+          f"{about['seed']}, rules {about.get('rules') or client.version}; fights: {about['fight_player']['label']}")
+    code = run_llm_session(cfg, client, model, "play-run")
+    played = client.fights_played
+    other = [f for f in played if f.get("kernel_refused")]
+    print(f"sim: {len(played)} fights, {sum(1 for f in played if f.get('won'))} won"
+          + (f"; {len(other)} not played by CombatSolver's kernel: "
+             + "; ".join(sorted({f['kernel_refused'] for f in other})) if other else ""))
+    return code
 
 
 # -- interface -------------------------------------------------------------------
@@ -786,6 +826,28 @@ def main(argv=None) -> int:
     s.add_argument("--max-actions", type=int)
     s.add_argument("--max-no-progress-s", type=float)
     s.set_defaults(fn=cmd_start_run)
+
+    m = sub.add_parser("sim-run", help="play a whole run in Spire Mentor's simulator instead of the game (no game, "
+                                       "mod or Steam; see sts_agent/sim/engine.py for what to build first)")
+    for flag in ("config", "model"):
+        m.add_argument("--" + flag, default=argparse.SUPPRESS)
+    m.add_argument("--provider", choices=["deepseek", "claude", "anthropic"], default=argparse.SUPPRESS)
+    m.add_argument("--character", type=character_id, help="character name or number (default: Ironclad)")
+    m.add_argument("--ascension", type=ascension_level, help="0-10 (default: 0)")
+    m.add_argument("--dread", action="store_true", help="a Dread run (ascension 10)")
+    m.add_argument("--seed", type=int, help="the simulated run's seed (default: a new one)")
+    m.add_argument("--fights", choices=["kernel", "search"], default="kernel",
+                   help="who plays the fights: CombatSolver's Rust kernel in its own simulator (default; needs "
+                        "tools/solver_fight built), or Spire Mentor's search on the simulated fight itself")
+    m.add_argument("--fight-seconds", type=float,
+                   help="cap on one kernel search, under the agent's own limit for the build")
+    m.add_argument("--offline", action="store_true",
+                   help="no model and no API key: a fixed rule policy makes the non-combat choices (plumbing checks)")
+    m.add_argument("--trace-dir")
+    m.add_argument("--no-raw", action="store_true")
+    m.add_argument("--max-actions", type=int)
+    m.add_argument("--max-no-progress-s", type=float)
+    m.set_defaults(fn=cmd_sim_run)
 
     g = sub.add_parser("own-game", help="start your own installed game beside the agent's; Steam refuses to while the "
                                         "agent's copy is open")
