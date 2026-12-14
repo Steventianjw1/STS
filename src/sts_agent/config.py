@@ -103,6 +103,8 @@ class AutobattleConfig:
                                            # solver keeps it for the bosses unless the fight is lost; 0 = its own prices
     last_pair_potion_hp: int = 8           # what a potion costs at the first of the last act's two bosses: one fight
                                            # is left, so it is worth less kept than in any other fight; 0 = its own prices
+    hallway_potion_hp: int = 8             # what a potion costs in every other hallway or elite fight, halved when the
+                                           # fight is entered at half HP or less; 0 = its own prices (9 to 18 HP)
 
 
 @dataclass

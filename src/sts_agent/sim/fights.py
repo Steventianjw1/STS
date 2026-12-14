@@ -28,6 +28,19 @@ it against a checkout of CombatSolver (both under ``data``, which Git ignores), 
     git clone --depth 1 https://github.com/Torch1230/CombatSolver.git data/combatsolver
     cargo build --release --manifest-path tools/solver_fight/Cargo.toml --target-dir data/solver_fight
 
+A fight that opens on picking one card (Knowledge Demon's Dominion: Sloth or Amnesia) is searched once per card
+by ``tools/solver_fight``, and the pick whose plan ends best is played and reported as ``opening_choice``. In the
+game that pick is the agent's own, made on a card screen before CombatSolver plays; here the model is not asked.
+
+A fight whose plan the kernel cannot write out (``CapabilityMiss``: its search took a line it has no projection
+for) is dealt again, up to ``REDEALS`` deals, and the deal that was played is reported as ``dealt``.
+
+A hallway or elite fight that opens with priced potions on the belt (``game.combat_solver``: the agent's price
+for a potion there) is searched once for each way of using them (``combat_solver.potion_variations``: as priced,
+with no potion, with each potion alone, with all of them free), from the same deal, and the plan that keeps
+most HP after the price of what it drinks is the one played (``combat_solver.choose_variation``). The report
+names it and every ending compared as ``potion_choice``. A boss fight is searched once, as before.
+
 A fight the kernel cannot build or finish (a card, monster or relic it does not model, a plan that ends before
 the fight does) is played by ``SearchFights`` and reported as such.
 
@@ -42,6 +55,7 @@ import os
 import subprocess
 from pathlib import Path
 
+from ..game import combat_solver
 from . import engine
 from .catalog import snake
 
@@ -57,6 +71,7 @@ KERNEL_POLICY = {
     "useNoveltyPortfolio": False, "useEarlyTurnExploration": False, "beamWidth": 96, "maxExpandedNodes": 150_000,
     "maxCardBranchesPerNode": 64, "maxPileChoiceBranchesPerAction": 18, "maxHandChoiceBranchesPerAction": 24,
 }
+REDEALS = 4     # how many deals of one fight the kernel is asked for before the fight goes to the fallback
 _AGENT_KEYS = ("potionDirectives", "predictPotionReward", "relicStrategyEnabled", "actTransitionBossHpStrategy",
                "finalBossHpStrategy")
 
@@ -147,6 +162,17 @@ class KernelFights:
         try:
             fight, belt = self._fight(client, policy or {})
             out = json.loads(self._run([], json.dumps(fight), fight["budgetMs"] / 1000 + 60))
+            # A plan the kernel cannot write out (its search took a line it has no projection for, such as a
+            # created card that plays another with a choice) says nothing about the matchup: the fight is dealt
+            # again, as the draws are not the simulated run's in any case.
+            deal = 1
+            while self._capability_miss(out) and deal < REDEALS:
+                deal += 1
+                out = json.loads(self._run([], json.dumps({**fight, "seed": f"{fight['seed']}:deal{deal}"}),
+                                           fight["budgetMs"] / 1000 + 60))
+            if deal > 1:
+                fight = {**fight, "seed": f"{fight['seed']}:deal{deal}"}
+            out, potion_choice = self._with_potions_compared(fight, out)
         except FightError as exc:
             return self._other(client, policy, str(exc))
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
@@ -186,7 +212,54 @@ class KernelFights:
                 "actions": len(result.get("actions") or []), "hp_lost_in_fight": end.get("cumulativePlayerHpLost"),
                 "potions_used": [use.get("id") for use in result.get("potionUses") or []],
                 "confidence": end.get("confidence"), "search_ms": round(result.get("searchElapsedMilliseconds") or 0),
-                "nodes": result.get("expandedNodes"), "opening_hand": out.get("openingHand")}
+                "nodes": result.get("expandedNodes"), "opening_hand": out.get("openingHand"),
+                **({"dealt": deal} if deal > 1 else {}),
+                **({"opening_choice": out["openingChoice"]} if out.get("openingChoice") else {}),
+                **({"potion_choice": potion_choice} if potion_choice else {})}
+
+    def _with_potions_compared(self, fight: dict, priced: dict):
+        """The plan to play of a hallway or elite fight with priced potions on the belt, and what was compared
+        (None when nothing was): ``priced`` is the kernel's answer at the fight's own prices, and the fight is
+        searched again from the same deal for each other way of using the potions. A search that fails or does
+        not reach the fight's end is left out, and so is the whole comparison when ``priced`` is such a search."""
+        prices = fight["policy"].get("potionHpThresholdOverrides") or {}
+        ways = combat_solver.potion_variations(fight["potions"], prices) if fight["room"] != "Boss" else []
+        if not ways or self._ending(priced) is None:
+            return priced, None
+        answers = {ways[0][0]: priced}
+        for name, change in ways[1:]:
+            try:
+                answer = json.loads(self._run([], json.dumps({**fight, "policy": {**fight["policy"], **change}}),
+                                              fight["budgetMs"] / 1000 + 60))
+            except (OSError, ValueError, subprocess.SubprocessError):
+                continue
+            if self._ending(answer) is not None:
+                answers[name] = answer
+        endings = {name: self._ending(answer) for name, answer in answers.items()}
+        chosen = combat_solver.choose_variation(endings, prices)
+        return answers[chosen], {"chosen": chosen, "prices": prices, "compared": endings}
+
+    @staticmethod
+    def _ending(out: dict) -> dict | None:
+        """How a searched fight ends, for comparing ways of using the potions: whether it is won, the HP it ends
+        with (a relic's heal after the fight included) and the potions drunk; None for no complete plan."""
+        answer = out.get("answer") or {}
+        result = answer.get("result") or {}
+        end = result.get("terminal") or {}
+        if out.get("status") != "solved" or answer.get("outcome") != "Succeeded" or not end:
+            return None
+        dead = bool(end.get("playerDead"))
+        if not dead and end.get("combatEndedTurn") is None and not end.get("allEnemiesDead"):
+            return None
+        return {"won": not dead,
+                "hp": 0 if dead else int(end.get("playerHp") or 0) + int(end.get("postCombatRelicHeal") or 0),
+                "potions": [use.get("id") for use in result.get("potionUses") or []]}
+
+    @staticmethod
+    def _capability_miss(out: dict) -> bool:
+        answer = out.get("answer") or {}
+        return out.get("status") == "solved" and answer.get("outcome") != "Succeeded" \
+            and "CapabilityMiss" in f"{answer.get('outcome')} {answer.get('failureCode')}"
 
     def _other(self, client, policy, why: str) -> dict:
         report = self.fallback.play(client, policy)

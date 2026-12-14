@@ -164,6 +164,7 @@ _DECK_CHOICE_KINDS = ("card_reward", "shop", "event", "card_select")
 class RunCoordinator:
     def __init__(self, client, policy: LLMDecisionPolicy, *, planner=None, recorder=None, expert_stats=None, autobattle=None,
                  act_boss_potion_hp: int = 0, hold_potion_hp: int = 0, last_pair_potion_hp: int = 0,
+                 hallway_potion_hp: int = 0,
                  limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
                  facts_source: str = "observed", objective: str, what_if_tools: bool = True,
                  reward_routine: bool = True, plan_with_decision: bool = False,
@@ -182,6 +183,7 @@ class RunCoordinator:
         self.act_boss_potion_hp = act_boss_potion_hp   # CombatSolver's potion price at an act 1/2 boss; 0 = its own
         self.hold_potion_hp = hold_potion_hp           # and in the last act's fights just before its boss; 0 = its own
         self.last_pair_potion_hp = last_pair_potion_hp  # and at the first of the last act's two bosses; 0 = its own
+        self.hallway_potion_hp = hallway_potion_hp     # and in every other hallway or elite fight; 0 = its own
         # Fingerprint of a card grid on which this agent's own toggle just made Confirm available.
         self._selection_complete: str | None = None
         # The card named with the decision to smith, until the fire's upgrade grid opens: card and room.
@@ -345,8 +347,11 @@ class RunCoordinator:
         combat = self.combat
         kind, act, rows = combat.encounter_type if combat else None, combat.act if combat else None, self._rows_to_boss(view)
         prices = {"act_boss_hp": self.act_boss_potion_hp, "hold_hp": self.hold_potion_hp, "rows_to_boss": rows,
-                  "pair_hp": self.last_pair_potion_hp, "bosses_after": self._bosses_after(view)}
-        policy = combat_solver.fight_policy(kind, act, (view.facts or {}).get("potions"), **prices)
+                  "pair_hp": self.last_pair_potion_hp, "bosses_after": self._bosses_after(view),
+                  "hallway_hp": self.hallway_potion_hp}
+        player = (view.facts or {}).get("player") or {}
+        policy = combat_solver.fight_policy(kind, act, (view.facts or {}).get("potions"), **prices,
+                                            hp=player.get("hp"), max_hp=player.get("max_hp"))
         priced = combat_solver.policy_kind(kind, act, **prices)
         try:
             self.autobattle.configure(policy)
@@ -358,6 +363,7 @@ class RunCoordinator:
                                                  "encounter_type": kind, "act": act, "rows_to_boss": rows,
                                                  "bosses_after": prices["bosses_after"], "priced_as": priced,
                                                  "potions_held_for_boss": priced == "held", "policy": policy,
+                                                 "hp": player.get("hp"), "max_hp": player.get("max_hp"),
                                                  "next_fight_drop_chance_pct":
                                                      drop_state(self.route_outcomes)["next_fight_drop_chance_pct"]})
 
@@ -484,7 +490,8 @@ class RunCoordinator:
             self._raise_if_stop(view)
         if view.in_combat:
             self._track_encounter(view)
-        if self.act_boss_potion_hp > 0 or self.hold_potion_hp > 0 or self.last_pair_potion_hp > 0:
+        if (self.act_boss_potion_hp > 0 or self.hold_potion_hp > 0 or self.last_pair_potion_hp > 0
+                or self.hallway_potion_hp > 0):
             # otherwise the session's policy holds for every fight
             self._send_fight_policy(view)
         # A solver that cannot take the fight yet says so (``can_play`` false: the play phase has not opened) and is
@@ -746,7 +753,9 @@ class RunCoordinator:
         The owner's rules of 2026-12-07 and 2026-12-09 add two kinds of line. A copy beyond the second of a card
         (``copies``) is advised against strongly whatever its grade, S included, except for the few cards with no
         downside: the S-or-A exception let third and fourth copies through in the streak of 2026-12-06, and the
-        top-of-S exception that followed let an Ironclad take four Pommel Strikes. And a card that fills nothing needs a purpose: it
+        top-of-S exception that followed let an Ironclad take four Pommel Strikes. The owner's rule of 2026-12-14
+        tightens it for the Ironclad, whose plans hold a card once (``DeckPlan.copy_limit``): its second copy gets
+        a line of its own. And a card that fills nothing needs a purpose: it
         is listed for a named job, and against from the act in which such a card is skipped unless it is graded
         S or A (until then that rule was prose, which the model did not follow).
 
@@ -773,11 +782,24 @@ class RunCoordinator:
                          + ". Such a card is held once: a second copy doubles what every turn of every fight "
                            "costs, and the one held already does the job. Leave them, whatever the grade and "
                            "however well two of them would stack.")
-        if len(copies) > len(costly):
+        second = {aid: o for aid, o in copies.items()
+                  if aid not in costly and o["further_copy"]["copies_held"] < deck_balance.COPY_LIMIT}
+        if second:
+            lines.append("STRONGLY ADVISED AGAINST, a second copy of a card this deck already holds "
+                         "(current_facts.deck_balance_offers adds_to_over_supplied copies): "
+                         + "; ".join(o["name"] for o in second.values())
+                         + ". This character's deck holds a card once: a second copy is almost never worth a "
+                           "pick, whatever its grade, an S card included. The copy held already does the card's "
+                           "job, and the pick is better spent on a card the deck does not hold or left. Leave "
+                           "them. One is taken only when you can name the fight on the route ahead that this "
+                           "deck loses without a second copy and say why the copy held does not win it; its "
+                           "grade, an effect that stacks, finding it sooner, a role the counts mark short (fill "
+                           "it with a different card) and gold no later shop can use are not such reasons.")
+        if len(copies) > len(costly) + len(second):
             lines.append("STRONGLY ADVISED AGAINST, a copy beyond the second of a card the deck already holds twice "
                          "(current_facts.deck_balance_offers adds_to_over_supplied copies): "
                          + "; ".join(f"{o['name']} (would be copy {o['further_copy']['copies_held'] + 1})"
-                                     for aid, o in copies.items() if aid not in costly)
+                                     for aid, o in copies.items() if aid not in costly and aid not in second)
                          + ". Two copies do a card's job, whatever its grade, an S card included: a third is drawn "
                            "in place of a card this deck lacks and makes the deck worse. Leave them. One is taken "
                            "only when you can name the fight on the route ahead that this deck loses without "

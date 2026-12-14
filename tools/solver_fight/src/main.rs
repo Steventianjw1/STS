@@ -4,7 +4,9 @@
 //! against which monsters), builds that fight in the kernel's own simulator, and asks the kernel's host entry
 //! (`solve_in_combat_host_v1`, the one the CombatSolver mod calls) for its plan. The answer on standard
 //! output is that entry's own response, which carries the plan and the state it ends in, with the opening
-//! hand added. Nothing here decides anything about the fight. `--version` prints the rules the kernel models.
+//! hand added. Nothing here decides anything about the fight, with one exception: a fight that opens on picking
+//! one card of a few (Knowledge Demon's Dominion) is searched once per card and the pick that ends best is the
+//! one answered, named in `openingChoice`. `--version` prints the rules the kernel models.
 use std::borrow::Cow;
 use std::io::Read;
 use std::sync::Arc;
@@ -358,11 +360,62 @@ fn play(fight: &Fight) -> Value {
         Err(Missing(kind, id)) => return json!({"status": "unsupported", "kind": kind, "id": id}),
     };
     match CombatEngine::start_combat(&mut state, &content) {
-        Ok(StepOutcome::Completed) => {}
-        Ok(_) => return json!({"status": "unsupported", "kind": "Start", "id": "the fight opens on a choice"}),
-        Err(error) => return json!({"status": "unsupported", "kind": "Start", "id": error.to_string()}),
+        Ok(StepOutcome::Completed) => solve(fight, &state),
+        // A fight that opens on picking one card of a few (Knowledge Demon's Dominion: Sloth or Amnesia) is
+        // searched once per card, and the pick whose plan ends best is the one played.
+        Ok(StepOutcome::NeedsChoice(request))
+            if request.min_count == 1 && request.max_count == 1 && !request.can_skip && request.candidates.len() <= 4 =>
+        {
+            let mut best: Option<(i64, Value)> = None;
+            let mut tried = Vec::new();
+            for (index, &handle) in request.candidates.iter().enumerate() {
+                let name = state.card(handle).map(|card| card.id.model_id_str().to_owned()).unwrap_or_default();
+                let mut branch = state.clone();
+                let mut out = match CombatEngine::resume_choice(&mut branch, &content, &[index]) {
+                    Ok(StepOutcome::Completed) => solve(fight, &branch),
+                    Ok(_) => json!({"status": "unsupported", "kind": "Start", "id": "the fight opens on more than one choice"}),
+                    Err(error) => json!({"status": "unsupported", "kind": "Start", "id": error.to_string()}),
+                };
+                let score = ending(&out);
+                tried.push(json!({"choice": name, "score": score}));
+                out["openingChoice"] = json!(name);
+                if best.as_ref().is_none_or(|(held, _)| score > *held) {
+                    best = Some((score, out));
+                }
+            }
+            match best {
+                Some((_, mut out)) => {
+                    out["openingChoices"] = json!(tried);
+                    out
+                }
+                None => json!({"status": "unsupported", "kind": "Start", "id": "the fight opens on a choice of nothing"}),
+            }
+        }
+        Ok(_) => json!({"status": "unsupported", "kind": "Start", "id": "the fight opens on a choice"}),
+        Err(error) => json!({"status": "unsupported", "kind": "Start", "id": error.to_string()}),
     }
-    let live = match export_live_state(&state) {
+}
+
+/// How a searched fight ends, for comparing the picks of an opening choice: the health it is won with
+/// (after a relic's heal), -1 for a fight lost, -2 for a plan that does not reach the fight's end or no plan.
+fn ending(out: &Value) -> i64 {
+    let answer = &out["answer"];
+    let end = &answer["result"]["terminal"];
+    if out["status"] != "solved" || answer["outcome"] != "Succeeded" || !end.is_object() {
+        return -2;
+    }
+    if end["playerDead"].as_bool().unwrap_or(false) {
+        return -1;
+    }
+    if end["combatEndedTurn"].is_null() && !end["allEnemiesDead"].as_bool().unwrap_or(false) {
+        return -2;
+    }
+    end["playerHp"].as_i64().unwrap_or(0) + end["postCombatRelicHeal"].as_i64().unwrap_or(0)
+}
+
+/// The kernel's plan for a fight whose first turn is open.
+fn solve(fight: &Fight, state: &BattleState) -> Value {
+    let live = match export_live_state(state) {
         Ok(live) => live,
         Err(error) => return json!({"status": "unsupported", "kind": "State", "id": error.to_string()}),
     };
