@@ -28,6 +28,13 @@ it against a checkout of CombatSolver (both under ``data``, which Git ignores), 
     git clone --depth 1 https://github.com/Torch1230/CombatSolver.git data/combatsolver
     cargo build --release --manifest-path tools/solver_fight/Cargo.toml --target-dir data/solver_fight
 
+A fight that opens on picking one card (Knowledge Demon's Dominion: Sloth or Amnesia) is searched once per card
+by ``tools/solver_fight``, and the pick whose plan ends best is played and reported as ``opening_choice``. In the
+game that pick is the agent's own, made on a card screen before CombatSolver plays; here the model is not asked.
+
+A fight whose plan the kernel cannot write out (``CapabilityMiss``: its search took a line it has no projection
+for) is dealt again, up to ``REDEALS`` deals, and the deal that was played is reported as ``dealt``.
+
 A fight the kernel cannot build or finish (a card, monster or relic it does not model, a plan that ends before
 the fight does) is played by ``SearchFights`` and reported as such.
 
@@ -57,6 +64,7 @@ KERNEL_POLICY = {
     "useNoveltyPortfolio": False, "useEarlyTurnExploration": False, "beamWidth": 96, "maxExpandedNodes": 150_000,
     "maxCardBranchesPerNode": 64, "maxPileChoiceBranchesPerAction": 18, "maxHandChoiceBranchesPerAction": 24,
 }
+REDEALS = 4     # how many deals of one fight the kernel is asked for before the fight goes to the fallback
 _AGENT_KEYS = ("potionDirectives", "predictPotionReward", "relicStrategyEnabled", "actTransitionBossHpStrategy",
                "finalBossHpStrategy")
 
@@ -147,6 +155,14 @@ class KernelFights:
         try:
             fight, belt = self._fight(client, policy or {})
             out = json.loads(self._run([], json.dumps(fight), fight["budgetMs"] / 1000 + 60))
+            # A plan the kernel cannot write out (its search took a line it has no projection for, such as a
+            # created card that plays another with a choice) says nothing about the matchup: the fight is dealt
+            # again, as the draws are not the simulated run's in any case.
+            deal = 1
+            while self._capability_miss(out) and deal < REDEALS:
+                deal += 1
+                out = json.loads(self._run([], json.dumps({**fight, "seed": f"{fight['seed']}:deal{deal}"}),
+                                           fight["budgetMs"] / 1000 + 60))
         except FightError as exc:
             return self._other(client, policy, str(exc))
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
@@ -186,7 +202,15 @@ class KernelFights:
                 "actions": len(result.get("actions") or []), "hp_lost_in_fight": end.get("cumulativePlayerHpLost"),
                 "potions_used": [use.get("id") for use in result.get("potionUses") or []],
                 "confidence": end.get("confidence"), "search_ms": round(result.get("searchElapsedMilliseconds") or 0),
-                "nodes": result.get("expandedNodes"), "opening_hand": out.get("openingHand")}
+                "nodes": result.get("expandedNodes"), "opening_hand": out.get("openingHand"),
+                **({"dealt": deal} if deal > 1 else {}),
+                **({"opening_choice": out["openingChoice"]} if out.get("openingChoice") else {})}
+
+    @staticmethod
+    def _capability_miss(out: dict) -> bool:
+        answer = out.get("answer") or {}
+        return out.get("status") == "solved" and answer.get("outcome") != "Succeeded" \
+            and "CapabilityMiss" in f"{answer.get('outcome')} {answer.get('failureCode')}"
 
     def _other(self, client, policy, why: str) -> dict:
         report = self.fallback.play(client, policy)
