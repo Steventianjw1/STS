@@ -154,6 +154,10 @@ hold_potion_hp = 40               # in the last act's hallway and elite fights w
 last_pair_potion_hp = 8           # at the first of the last act's two bosses a potion is drunk once it saves this
                                   # much HP: only one fight is left for it, and HP saved here reaches that fight.
                                   # Below the solver's own 9 to 18 HP; 0 keeps those. Reasoned from two runs.
+hallway_potion_hp = 8             # in every other hallway or elite fight a potion is drunk once it saves this much
+                                  # HP (half of it when the fight is entered at half HP or less, and the same
+                                  # halving applies to hold_potion_hp), or when the fight is lost without it.
+                                  # Bosses keep their own prices above. 0 keeps the solver's 9 to 18 HP.
 
 # Interface (`./start` or `sts-agent ui`). One window holds the game and the panels around it: control bar
 # above, combat log below, map plan / status / thinking on the right. It uses a small window program kept at

@@ -70,6 +70,7 @@ class DeckPlan:
     deck_targets: dict = field(default_factory=dict)    # act -> the deck size held to in that act (replaces ``deck_target``)
     removals_from_act: int | None = None    # from this act the shop's card removal is bought before a card (``pilot.runs``)
     skip_neutral_from_act: int | None = None    # from this act a card that fills nothing is skipped unless it is strong
+    copy_limit: int | None = None   # copies of one card from which another is advised against; None: ``COPY_LIMIT``
     tracks: tuple = ()              # the character's own tracks, most urgent first (``_TRACKS``)
     targets: dict = field(default_factory=dict)     # numbers the tracks read (see each track)
     note: str = ""                  # the plan in one sentence, shown with the evidence
@@ -210,6 +211,12 @@ class DeckPlan:
 # like any other offer and no longer marked, and a copy beyond the second (``COPY_LIMIT``) is listed as copies
 # and reads as worsens whatever its grade, whatever it fills and in every act, except for the cards in
 # ``NO_DOWNSIDE`` (the three the owner named; extend it only on the owner's word). The top-of-S test is gone.
+# Owner's rule of 2026-12-14, after the Ironclad Dread runs of that day (the last one, simulated, held 41 cards
+# with seven cards twice): "tighten the duplicate rule for ironclad again, a card like shrug it off is almost
+# never worth picking a 2nd copy of". A plan can now set its own limit (``DeckPlan.copy_limit``), and both
+# Ironclad plans set one: the second copy of a card is already listed as copies and reads as worsens, whatever
+# its grade and whatever it fills. The ``NO_DOWNSIDE`` cards stay out of it, and the other characters keep
+# ``COPY_LIMIT``. The owner named Shrug It Off and no number of fights: a rule, not a measurement.
 COPY_LIMIT = 2
 NO_DOWNSIDE_NAMES = ("Offering", "Adrenaline", "Big Bang")
 NO_DOWNSIDE = frozenset(re.sub(r"[^A-Z0-9]", "", n.upper()) for n in NO_DOWNSIDE_NAMES)
@@ -245,10 +252,12 @@ PLANS_V0111 = {
         build_first=("damage_scaling", "block_scaling"),
         caps={"damage": (5, 7, 8)}, scaling_min={"damage_scaling": 3, "block_scaling": 4}, scaling_full=4,
         tracks=("flow", "deck_size"), deck_targets={3: 36}, removals_from_act=2, skip_neutral_from_act=2,
+        copy_limit=1,
         note="damage first on the first floors (attacks that end the early fights), then damage that scales: the "
              "Ironclad wins most runs by growing its damage, and three sources are wanted; then Block in forms other "
              "than Weak (Block cards beyond the starter's Defends, Block that grows, Block Powers); draw and energy "
-             "taken at any count, Exhaust utility added in every act; plain attacks stop once the deck holds what "
+             "taken at any count, each from a card the deck does not hold yet (a second copy of a card is almost "
+             "never taken), Exhaust utility added in every act; plain attacks stop once the deck holds what "
              "the best decks hold. Weak is not sought: the Ironclad has almost no source of it"),
     "SILENT": DeckPlan(
         early_roles=("damage", "damage_scaling", "block"), thin_from_act=None, front_min=99,
@@ -317,11 +326,13 @@ DREAD_PLANS_V0113 = {
         caps={"damage": (7, 8, 9)}, front_floor={"damage": (4, 5, 6), "block": (2, 3, 4)}, plain_from=(6, 7, 8),
         scaling_min={"damage_scaling": 1, "block_scaling": 0}, scaling_full=3,
         tracks=("flow", "deck_size"), deck_targets={3: 36}, removals_from_act=2, skip_neutral_from_act=2,
+        copy_limit=1,
         note="Dread: a deck that kills fast, draws well and blocks. Damage first and until the deck's attacks end "
              "fights in few turns (big hits, an attack that hits ALL enemies, Block that becomes damage), with one "
              "damage plan kept from pick to pick; Block from Block cards, and Block Powers that pay late are not "
              "sought; one fast source of growing damage is enough and three are the most; draw and energy taken "
-             "at any count, because a deck whose draw engine works does not need to be lean; removing Strikes is "
+             "at any count, because a deck whose draw engine works does not need to be lean, each from a card the "
+             "deck does not hold yet (a second copy of a card is almost never taken); removing Strikes is "
              "not a priority; Weak is not sought"),
 }
 DREAD_PLANS_BY_BUILD = {"v0.113.1": DREAD_PLANS_V0113}
@@ -731,6 +742,7 @@ def _limits(plan: DeckPlan, act=None) -> dict:
             **({"front_floor": {role: _cap(value, act) for role, value in plan.front_floor.items()}}
                if plan.front_floor else {}),
             **({"plain_attack_from": _cap(plan.plain_from, act)} if plan.plain_from else {}),
+            **({"copy_limit": plan.copy_limit} if plan.copy_limit else {}),
             **({"scaling_min": dict(plan.scaling_min)} if plan.scaling_min else {})}
 
 
@@ -768,7 +780,8 @@ def _by_act(value, what: str) -> str:
 
 def _rules(plan: DeckPlan) -> dict:
     """``RULES`` as this plan applies them: its own limits on damage, Block and scaling are said where it has any."""
-    if not (plan.caps or plan.never_over or plan.scaling_min or plan.front_floor or plan.plain_from):
+    if not (plan.caps or plan.never_over or plan.scaling_min or plan.front_floor or plan.plain_from
+            or plan.copy_limit):
         return RULES
     front = RULES["front_line_status"]
     for role, cap in plan.caps.items():
@@ -797,7 +810,14 @@ def _rules(plan: DeckPlan) -> dict:
                  "then holds its attacks and needs to draw them, not add to them. It carries plain_attack: the "
                  "added damage cards held, and hits_all_already_held (the held attacks that hit ALL enemies) "
                  "when it would only be one more of those")
-    return {**RULES, "front_line_status": front, "scaling_status": scaling, "plain_damage": plain}
+    copies = RULES["copies"]
+    if plan.copy_limit and plan.copy_limit < COPY_LIMIT:
+        copies += (". This plan is stricter (limits.copy_limit): a card is held once, so the second copy of any "
+                   "card is already listed as copies and its effect is worsens, whatever its grade, whatever it "
+                   "fills and in every act; what the deck still needs comes from a card it does not hold. Only a "
+                   "no_downside card is left out")
+    return {**RULES, "front_line_status": front, "scaling_status": scaling, "plain_damage": plain,
+            "copies": copies}
 
 
 def phase(act, added, plan: DeckPlan | None = None) -> str:
@@ -947,12 +967,18 @@ def _further_copy(state, card, fills) -> dict | None:
         return None
     free = no_downside(state.get("character"), card)
     costly = per_turn_cost(card)
-    over = costly or (held >= COPY_LIMIT and not free)
+    limit = (state.get("limits") or {}).get("copy_limit") or COPY_LIMIT     # the plan's own, when it has one
+    over = costly or (held >= limit and not free)
     odds = _copy_odds(state.get("deck_size"), held)
     if costly:
         why = (f"; this would be copy {held + 1} of a card that charges a cost at the start of every turn: such a "
                "card is held once. A second copy doubles what every turn of every fight costs: strongly advised "
                "against and counted as worsening, whatever its grade and whatever else it fills")
+    elif over and held < COPY_LIMIT:
+        why = ("; this would be the second copy, and this character's plan holds a card once: a second copy is "
+               "almost never worth a pick, so it is strongly advised against and counted as worsening, whatever "
+               "the card's grade and whatever else it fills. What the deck still needs comes from a card it "
+               "does not hold")
     elif over:
         why = (f"; this would be copy {held + 1}: a copy beyond the second is strongly advised against and "
                "counted as worsening, whatever the card's grade and whatever else it fills")
@@ -1031,8 +1057,8 @@ def offer_effects(state, offers) -> list:
     are judged with the roles: a card can fill one (Weak while it is short) or worsen one (a Star
     cost the deck's Stars do not pay for, a card that kills Osty, any card that neither fills a need
     nor adds scaling once the deck is at its target size). A card the deck already holds (``owned_copies`` in
-    its details, as card rewards and shops give it) carries ``further_copy``, and a copy beyond the second worsens
-    whatever else it fills unless the card is one of the few with no downside (``_further_copy``). An Attack that only deals
+    its details, as card rewards and shops give it) carries ``further_copy``, and a copy beyond the second (beyond
+    the first where the plan sets ``copy_limit`` 1, as the Ironclad's do) worsens whatever else it fills unless the card is one of the few with no downside (``_further_copy``). An Attack that only deals
     damage, offered past the deck's first attacks, carries ``plain_attack`` and worsens (``_late_plain_attack``).
     An offer that neither fills
     nor worsens anything (effect neutral) carries ``needs_purpose``.

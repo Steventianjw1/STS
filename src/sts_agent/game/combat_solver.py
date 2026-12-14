@@ -54,6 +54,24 @@ prices stand. What the agent sets:
   prices and won with 3 HP left. So ``[autobattle] last_pair_potion_hp`` prices every potion CombatSolver has
   no rule of its own for at that boss, below its own 9 to 18 HP: HP saved there reaches the last fight one for
   one. Reasoned from those two runs, not measured.
+* Hallway and elite fights: CombatSolver's 9 to 18 HP kept potions through fights that cost more than that.
+  In the five simulated Dread runs of 2026-12-14 (one per character, deepseek-flash) every run ended with two
+  potions on the belt, and their fights searched again with each potion forced showed what was left: the
+  Ironclad's Swift Potion (dear to CombatSolver) was worth 13 HP against Hunter Killer and 12 against Turret
+  Operator, its Block Potion 12 against Inklets, the Silent's Orobic Acid 17 against Ruby Raiders. The owner's
+  rule that day: loosen the potions in hallway fights, since Dread makes them hard; when a potion saves a lot of
+  HP it is opened to the fight; the fight is searched with each potion and the results compared before it
+  starts; potions are still saved for bosses. So ``[autobattle] hallway_potion_hp`` prices every potion
+  CombatSolver has no rule of its own for in a hallway or elite fight (the ones held for the last act's boss
+  keep ``hold_potion_hp``), and a fight entered at ``LOW_HP_SHARE`` of Max HP or less halves that price and the
+  held one: that is where a hallway needs its potion. Boss fights are priced as before. Where the solver can
+  be asked more than once before a fight is played (the simulator's kernel, ``sim.fights``), the comparison is
+  made outright: ``potion_variations`` names the searches (the fight at these prices, with no potion, with
+  each potion alone, with all of them free) and ``choose_variation`` takes the one that keeps most HP after
+  the price of each potion it drinks, a fight won before one lost, and never drinks less than the solver's
+  own plan at those prices does unless that costs no HP. In the game the solver is asked once, at
+  these prices; asking it for each variation there needs a command the agent's mod extension does not have.
+  The 8 HP is the owner's "a lot of HP" set just under CombatSolver's cheapest price, not a measurement.
 
 The Rust kernel (releases from 1.0.4, so not on v0.113.1) is off unless ``[autobattle] rust_kernel`` turns it
 on, as in CombatSolver's own unattended mode. It is what was measured, and in the mod its plans are replayed on the C# kernel before they are played,
@@ -82,8 +100,10 @@ OWN_RULE_POTIONS = frozenset({"AMBERGRIS", "BLOOD_POTION", "FRUIT_JUICE", "REGEN
                               "FAIRY_IN_A_BOTTLE"})
 ACT_BOSSES_HEALED = (1, 2)      # the acts whose boss the game heals after
 HOLD_ROWS = 3                   # potions are held in the last act's fights this many map rows or fewer before its boss
+LOW_HP_SHARE = 0.5              # a hallway or elite fight entered at this share of Max HP or less halves a potion's price
 POLICY_KINDS = {"act_boss": "potions priced for an act boss", "held": "potions held for the last act's boss",
-                "last_pair": "potions priced for the first of the two last bosses"}
+                "last_pair": "potions priced for the first of the two last bosses",
+                "hallway": "potions opened for a hallway or elite fight"}
 
 
 def session_policy(cfg) -> dict:
@@ -141,7 +161,7 @@ def first_of_two_bosses(encounter_type, act, bosses_after) -> bool:
 
 
 def policy_kind(encounter_type, act, *, act_boss_hp: int = 0, hold_hp: int = 0, rows_to_boss=None,
-                pair_hp: int = 0, bosses_after=None) -> str | None:
+                pair_hp: int = 0, bosses_after=None, hallway_hp: int = 0) -> str | None:
     """Which of the agent's own potion prices this fight gets (a key of ``POLICY_KINDS``); None: CombatSolver's."""
     if act_boss_hp > 0 and is_act_boss(encounter_type, act):
         return "act_boss"
@@ -149,11 +169,18 @@ def policy_kind(encounter_type, act, *, act_boss_hp: int = 0, hold_hp: int = 0, 
         return "held"
     if pair_hp > 0 and first_of_two_bosses(encounter_type, act, bosses_after):
         return "last_pair"
+    if hallway_hp > 0 and str(encounter_type or "").lower() in ("monster", "elite"):
+        return "hallway"
     return None
 
 
+def low_on_hp(hp, max_hp) -> bool:
+    """Whether a fight is entered at ``LOW_HP_SHARE`` of Max HP or less; unknown HP is no."""
+    return type(hp) is int and type(max_hp) is int and max_hp > 0 and hp <= LOW_HP_SHARE * max_hp
+
+
 def fight_policy(encounter_type, act, potions, act_boss_hp: int = 0, *, hold_hp: int = 0, rows_to_boss=None,
-                 pair_hp: int = 0, bosses_after=None) -> dict:
+                 pair_hp: int = 0, bosses_after=None, hallway_hp: int = 0, hp=None, max_hp=None) -> dict:
     """What CombatSolver is told for one fight: the potion prices that differ from its own.
 
     ``encounter_type`` is the room as the mod reports it ("monster", "elite", "boss"), ``act`` the act number
@@ -162,20 +189,79 @@ def fight_policy(encounter_type, act, potions, act_boss_hp: int = 0, *, hold_hp:
     0 leaves CombatSolver's prices. ``hold_hp`` is the price of a potion in a fight just before the last act's
     boss (``holds_potions``, by ``rows_to_boss``, the map rows from this room to that boss); 0 holds nothing.
     ``pair_hp`` is the price at the first of the last act's two bosses (``first_of_two_bosses``, by
-    ``bosses_after``); 0 leaves CombatSolver's prices there.
+    ``bosses_after``); 0 leaves CombatSolver's prices there. ``hallway_hp`` is the price in every other hallway
+    or elite fight; 0 leaves CombatSolver's prices there. ``hp`` and ``max_hp`` are the player's as the fight
+    opens: at ``LOW_HP_SHARE`` of Max HP or less the hallway price and the held one are halved.
     Always sets the overrides, so the prices of the fight before never carry into this one.
     """
     prices = {}
     ids = [pid for pid in (str((potion or {}).get("id") or "").upper() for potion in potions or []) if pid]
     kind = policy_kind(encounter_type, act, act_boss_hp=act_boss_hp, hold_hp=hold_hp, rows_to_boss=rows_to_boss,
-                       pair_hp=pair_hp, bosses_after=bosses_after)
+                       pair_hp=pair_hp, bosses_after=bosses_after, hallway_hp=hallway_hp)
     if kind == "act_boss":
         prices = {pid: min(100, int(act_boss_hp)) for pid in ids
                   if pid not in DEAR_POTIONS and pid not in OWN_RULE_POTIONS}
-    elif kind in ("held", "last_pair"):
-        hp = hold_hp if kind == "held" else pair_hp
-        prices = {pid: min(100, int(hp)) for pid in ids if pid not in OWN_RULE_POTIONS}
+    elif kind == "last_pair":
+        prices = {pid: min(100, int(pair_hp)) for pid in ids if pid not in OWN_RULE_POTIONS}
+    elif kind in ("held", "hallway"):
+        price = int(hold_hp if kind == "held" else hallway_hp)
+        price = max(1, price // 2) if low_on_hp(hp, max_hp) else price
+        prices = {pid: min(100, price) for pid in ids if pid not in OWN_RULE_POTIONS}
     return {"potionHpThresholdOverrides": prices or None}
+
+
+def potion_variations(belt, prices) -> list[tuple[str, dict]]:
+    """The searches that are compared before a hallway or elite fight is played, for a solver that can be
+    asked more than once: (name, the settings that differ from the fight's own policy).
+
+    ``belt`` is the potion in each slot (None for an empty one) and ``prices`` the fight's prices by those same
+    names; a potion without a price there is CombatSolver's own to decide in every search. The first is the
+    fight as priced; then with no potion allowed, with each potion alone (forced, the others not allowed), and,
+    when two or more are priced, with all of them free. [] when the belt holds nothing that is priced.
+    """
+    slots = [(slot, name) for slot, name in enumerate(belt or []) if name and name in (prices or {})]
+    if not slots:
+        return []
+    names = [name for _, name in slots]
+
+    def only(forced) -> list[dict]:
+        return [{"slot": slot, "potionId": name, "directive": "Force" if slot == forced else "Disabled"}
+                for slot, name in slots]
+
+    out = [("priced", {}), ("none", {"potionDirectives": only(None)})]
+    out += [(f"only {name}" + (f" in slot {slot}" if names.count(name) > 1 else ""),
+             {"potionDirectives": only(slot)}) for slot, name in slots]
+    if len(slots) > 1:
+        out.append(("free", {"potionHpThresholdOverrides": {**prices, **{name: 0 for name in names}}}))
+    return out
+
+
+def choose_variation(endings: dict, prices) -> str | None:
+    """Which of the compared searches is played. ``endings`` is by name {"won", "hp", "potions"}: whether the
+    plan wins the fight, the HP it ends with, and the potions it drinks by the names ``prices`` uses (one
+    without a price there costs nothing). Its first entry is the fight as priced, which is CombatSolver's own
+    judgment at those prices (it also knows what the comparison does not: a full belt and a potion this fight
+    will drop). Another search replaces it only by drinking at least as many potions, or by ending with at
+    least as much HP on fewer. Of those the one played wins the fight before one that loses it, then keeps
+    most HP after the price of every potion it drinks; a potion that saves exactly its price is drunk.
+    None when there is nothing to choose from."""
+    if not endings:
+        return None
+    first = next(iter(endings))
+    base = endings[first]
+
+    def open_to(name) -> bool:
+        end = endings[name]
+        return (name == first or len(end.get("potions") or []) >= len(base.get("potions") or [])
+                or (bool(end.get("won")) >= bool(base.get("won")) and int(end.get("hp") or 0) >= int(base.get("hp") or 0)))
+
+    def worth(name) -> tuple:
+        end = endings[name]
+        won, hp = bool(end.get("won")), int(end.get("hp") or 0)
+        paid = sum(int((prices or {}).get(potion, 0)) for potion in end.get("potions") or [])
+        return (won, hp - paid, hp) if won else (False, 0, 0)
+
+    return max((name for name in endings if open_to(name)), key=worth)
 
 
 # A relic can ask for cards as a fight opens, before the first play phase (Gambling Chip, v0.113: "At the start of
