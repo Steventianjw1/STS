@@ -18,9 +18,10 @@ use smallvec::SmallVec;
 use sts2_combat_rs::host_wire::solve_in_combat_host_v1_json;
 use sts2_content::Sts2Content;
 use sts2_kernel::commands::card::upgrade_unchecked_not_ending;
+use sts2_kernel::continuation::ChoiceRequest;
 use sts2_kernel::{
     ArrowSlotInst, BattleState, CardExtension, CardHandle, CardInst, CardTempFlags, CombatEngine,
-    ContentDispatcher, CreatureHandle, CreatureInst, EnchantmentInst, MonsterInst, OptCardHandle, OptI16,
+    ContentDispatcher, CreatureHandle, CreatureInst, EnchantmentInst, KernelError, MonsterInst, OptCardHandle, OptI16,
     PlayerCounters, PlayerInst, RelicInst, RootStaticContext, SemanticHistory, StepOutcome, export_live_state,
 };
 use sts2_types::{
@@ -359,40 +360,83 @@ fn play(fight: &Fight) -> Value {
         Ok(state) => state,
         Err(Missing(kind, id)) => return json!({"status": "unsupported", "kind": kind, "id": id}),
     };
-    match CombatEngine::start_combat(&mut state, &content) {
-        Ok(StepOutcome::Completed) => solve(fight, &state),
-        // A fight that opens on picking one card of a few (Knowledge Demon's Dominion: Sloth or Amnesia) is
-        // searched once per card, and the pick whose plan ends best is the one played.
-        Ok(StepOutcome::NeedsChoice(request))
-            if request.min_count == 1 && request.max_count == 1 && !request.can_skip && request.candidates.len() <= 4 =>
-        {
-            let mut best: Option<(i64, Value)> = None;
-            let mut tried = Vec::new();
-            for (index, &handle) in request.candidates.iter().enumerate() {
-                let name = state.card(handle).map(|card| card.id.model_id_str().to_owned()).unwrap_or_default();
-                let mut branch = state.clone();
-                let mut out = match CombatEngine::resume_choice(&mut branch, &content, &[index]) {
-                    Ok(StepOutcome::Completed) => solve(fight, &branch),
-                    Ok(_) => json!({"status": "unsupported", "kind": "Start", "id": "the fight opens on more than one choice"}),
-                    Err(error) => json!({"status": "unsupported", "kind": "Start", "id": error.to_string()}),
-                };
-                let score = ending(&out);
-                tried.push(json!({"choice": name, "score": score}));
-                out["openingChoice"] = json!(name);
-                if best.as_ref().is_none_or(|(held, _)| score > *held) {
-                    best = Some((score, out));
-                }
+    let step = CombatEngine::start_combat(&mut state, &content);
+    open(fight, &content, state, step, 0, &mut Vec::new())
+}
+
+/// The picks tried for a choice the fight opens on: every card of a pick of exactly one (Knowledge Demon's
+/// Dominion: Sloth or Amnesia), and for a pick of any number (Gambling Chip: discard any number of cards, then
+/// draw that many) none and each card alone. A choice with neither shape is not tried.
+fn picks(request: &ChoiceRequest) -> Option<Vec<Vec<usize>>> {
+    let n = request.candidates.len();
+    if request.min_count == 1 && request.max_count == 1 && !request.can_skip && (1..=4).contains(&n) {
+        return Some((0..n).map(|index| vec![index]).collect());
+    }
+    if request.min_count == 0 && request.max_count >= 1 && n <= 12 {
+        return Some(std::iter::once(Vec::new()).chain((0..n).map(|index| vec![index])).collect());
+    }
+    None
+}
+
+/// A fight that opens on a choice is searched once per pick (``picks``), and the pick whose plan ends best is
+/// the one played. A pick that opens another choice (Knowledge Demon's Dominion, then Gambling Chip) is opened
+/// the same way, one level deeper. ``path`` names the picks made so far.
+fn open(
+    fight: &Fight,
+    content: &Sts2Content,
+    state: BattleState,
+    step: Result<StepOutcome, KernelError>,
+    depth: usize,
+    path: &mut Vec<Value>,
+) -> Value {
+    let request = match step {
+        Ok(StepOutcome::Completed) => {
+            let mut out = solve(fight, &state);
+            if !path.is_empty() {
+                // The pick of the first choice keeps its own name (as before); every pick is listed in order.
+                out["openingChoice"] = path[0]["pick"].clone();
+                out["openingPicks"] = json!(path);
             }
-            match best {
-                Some((_, mut out)) => {
-                    out["openingChoices"] = json!(tried);
-                    out
-                }
-                None => json!({"status": "unsupported", "kind": "Start", "id": "the fight opens on a choice of nothing"}),
-            }
+            return out;
         }
-        Ok(_) => json!({"status": "unsupported", "kind": "Start", "id": "the fight opens on a choice"}),
-        Err(error) => json!({"status": "unsupported", "kind": "Start", "id": error.to_string()}),
+        Ok(StepOutcome::NeedsChoice(request)) => request,
+        Ok(_) => return json!({"status": "unsupported", "kind": "Start", "id": "the fight opens on a choice"}),
+        Err(error) => return json!({"status": "unsupported", "kind": "Start", "id": error.to_string()}),
+    };
+    let Some(options) = picks(&request).filter(|_| depth < 2) else {
+        return json!({"status": "unsupported", "kind": "Start",
+                      "id": format!("the fight opens on a choice ({}, {} to {} of {})", request.source_id,
+                                    request.min_count, request.max_count, request.candidates.len())});
+    };
+    let name = |handle| state.card(handle).map(|card| card.id.model_id_str().to_owned()).unwrap_or_default();
+    let mut best: Option<(i64, Value)> = None;
+    let mut tried = Vec::new();
+    for indices in options {
+        let cards: Vec<String> = indices.iter().map(|&index| name(request.candidates[index])).collect();
+        let pick = if request.max_count == 1 && request.min_count == 1 {
+            json!(cards.first().cloned().unwrap_or_default())
+        } else {
+            json!(cards)
+        };
+        let mut branch = state.clone();
+        let next = CombatEngine::resume_choice(&mut branch, content, &indices);
+        path.push(json!({"source": request.source_id.to_string(), "pick": pick.clone()}));
+        let out = open(fight, content, branch, next, depth + 1, path);
+        path.pop();
+        let score = ending(&out);
+        tried.push(json!({"source": request.source_id.to_string(), "choice": pick, "score": score}));
+        if best.as_ref().is_none_or(|(held, _)| score > *held) {
+            best = Some((score, out));
+        }
+    }
+    match best {
+        Some((_, mut out)) => {
+            if depth == 0 {
+                out["openingChoices"] = json!(tried);
+            }
+            out
+        }
+        None => json!({"status": "unsupported", "kind": "Start", "id": "the fight opens on a choice of nothing"}),
     }
 }
 
