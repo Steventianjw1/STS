@@ -41,7 +41,8 @@ A hallway or elite fight that opens with priced potions on the belt (``game.comb
 for a potion there) is searched once for each way of using them (``combat_solver.potion_variations``: as priced,
 with no potion, with each potion alone, with all of them free), from the same deal, and the plan that keeps
 most HP after the price of what it drinks is the one played (``combat_solver.choose_variation``). The report
-names it and every ending compared as ``potion_choice``. A boss fight is searched once, as before.
+names it and every ending compared as ``potion_choice``. A boss fight is searched once, as before, and so is
+Battleworn Dummy's fight, where the agent locks the potions or prices them out (``combat_solver.dummy_reward``).
 
 A fight the kernel cannot build or finish (a card, monster or relic it does not model, a plan that ends before
 the fight does) is played by ``SearchFights`` and reported as such.
@@ -238,7 +239,8 @@ class KernelFights:
         searched again from the same deal for each other way of using the potions. A search that fails or does
         not reach the fight's end is left out, and so is the whole comparison when ``priced`` is such a search."""
         prices = fight["policy"].get("potionHpThresholdOverrides") or {}
-        ways = combat_solver.potion_variations(fight["potions"], prices) if fight["room"] != "Boss" else []
+        dummy = "BATTLEWORN_DUMMY" in str(fight.get("encounter") or "").upper()  # its potions are set aside
+        ways = combat_solver.potion_variations(fight["potions"], prices) if fight["room"] != "Boss" and not dummy else []
         if not ways or self._ending(priced) is None:
             return priced, None
         answers = {ways[0][0]: priced}
@@ -315,6 +317,8 @@ class KernelFights:
         host = {**KERNEL_POLICY, **{k: policy[k] for k in _AGENT_KEYS if policy.get(k) is not None},
                 "potionHpThresholdOverrides": {snake(k): int(v) for k, v
                                                in (policy.get("potionHpThresholdOverrides") or {}).items()},
+                "potionDirectives": [{**d, "potionId": snake(str(d.get("potionId") or ""))}
+                                     for d in policy.get("potionDirectives") or []],
                 "softTimeBudgetMilliseconds": budget}
         return {
             "seed": f"{client.seed}:{client._floor()}", "character": snake(_value(rm.character)),
