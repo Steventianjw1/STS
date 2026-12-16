@@ -350,9 +350,10 @@ class RunCoordinator:
                   "pair_hp": self.last_pair_potion_hp, "bosses_after": self._bosses_after(view),
                   "hallway_hp": self.hallway_potion_hp}
         player = (view.facts or {}).get("player") or {}
+        dummy = combat_solver.dummy_reward((view.facts or {}).get("enemies"))
         policy = combat_solver.fight_policy(kind, act, (view.facts or {}).get("potions"), **prices,
-                                            hp=player.get("hp"), max_hp=player.get("max_hp"))
-        priced = combat_solver.policy_kind(kind, act, **prices)
+                                            hp=player.get("hp"), max_hp=player.get("max_hp"), dummy=dummy)
+        priced = combat_solver.policy_kind(kind, act, **prices, dummy=dummy)
         try:
             self.autobattle.configure(policy)
         except GameClientError as exc:

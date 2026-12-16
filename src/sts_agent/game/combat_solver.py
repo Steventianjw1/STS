@@ -72,6 +72,17 @@ prices stand. What the agent sets:
   own plan at those prices does unless that costs no HP. In the game the solver is asked once, at
   these prices; asking it for each variation there needs a command the agent's mod extension does not have.
   The 8 HP is the owner's "a lot of HP" set just under CombatSolver's cheapest price, not a measurement.
+* Battleworn Dummy, the event's fight: the dummy never attacks and flees after three turns, and the event's
+  reward (a potion at 75 HP, two card upgrades at 150, a relic at 300) comes only if it dies first.
+  CombatSolver counts the dummy fleeing as a loss of the fight, below any price, so it drinks whatever kills
+  the dummy in time. In the Necrobinder Dread run of 2026-12-16 it drank Powdered Demise and Potion of Doom for
+  the 75 HP dummy's one potion, and met the Mecha Knight elite seven floors later with no potions and died; the
+  run of 2026-12-14 drank Potion of Doom and Regen Potion for the 150 HP dummy's upgrades. The owner's rule that
+  day: almost never use a potion in the dummy fight, unless it is very impactful (it gets the upgrades or the
+  relic). So at the potion setting every potion is locked (``potionDirectives`` Disabled), and at the other two
+  a potion CombatSolver has no rule of its own for is priced at ``DUMMY_POTION_HP``, the most it takes, which no
+  HP saved there can reach: it is drunk only when the dummy would flee without it. A potion with a rule of its
+  own (a heal, a potion that makes potions) cannot kill the dummy and is locked there too.
 
 The Rust kernel (releases from 1.0.4, so not on v0.113.1) is off unless ``[autobattle] rust_kernel`` turns it
 on, as in CombatSolver's own unattended mode. It is what was measured, and in the mod its plans are replayed on the C# kernel before they are played,
@@ -103,7 +114,12 @@ HOLD_ROWS = 3                   # potions are held in the last act's fights this
 LOW_HP_SHARE = 0.5              # a hallway or elite fight entered at this share of Max HP or less halves a potion's price
 POLICY_KINDS = {"act_boss": "potions priced for an act boss", "held": "potions held for the last act's boss",
                 "last_pair": "potions priced for the first of the two last bosses",
-                "hallway": "potions opened for a hallway or elite fight"}
+                "hallway": "potions opened for a hallway or elite fight",
+                "dummy_locked": "potions locked for Battleworn Dummy's potion reward",
+                "dummy": "potions kept in Battleworn Dummy's fight unless the upgrades or the relic need them"}
+# Battleworn Dummy's settings by its monster: the reward it gives when it dies within its three turns.
+DUMMY_REWARDS = {"BATTLE_FRIEND_V1": "potion", "BATTLE_FRIEND_V2": "upgrade", "BATTLE_FRIEND_V3": "relic"}
+DUMMY_POTION_HP = 100           # the highest price CombatSolver accepts
 
 
 def session_policy(cfg) -> dict:
@@ -160,9 +176,25 @@ def first_of_two_bosses(encounter_type, act, bosses_after) -> bool:
             and type(bosses_after) is int and bosses_after > 0)
 
 
+def dummy_reward(enemies) -> str | None:
+    """The reward of the Battleworn Dummy fight these enemies make ("potion", "upgrade", "relic": one of
+    ``DUMMY_REWARDS``'s values), or None for any other fight. ``enemies`` as observed (dicts with
+    ``monster_id``, or an ``entity_id`` that starts with it)."""
+    for enemy in enemies or []:
+        for key in ("monster_id", "entity_id"):
+            name = str((enemy or {}).get(key) or "").upper()
+            reward = next((r for m, r in DUMMY_REWARDS.items() if name == m or name.startswith(m + "_")), None)
+            if reward:
+                return reward
+    return None
+
+
 def policy_kind(encounter_type, act, *, act_boss_hp: int = 0, hold_hp: int = 0, rows_to_boss=None,
-                pair_hp: int = 0, bosses_after=None, hallway_hp: int = 0) -> str | None:
-    """Which of the agent's own potion prices this fight gets (a key of ``POLICY_KINDS``); None: CombatSolver's."""
+                pair_hp: int = 0, bosses_after=None, hallway_hp: int = 0, dummy: str | None = None) -> str | None:
+    """Which of the agent's own potion prices this fight gets (a key of ``POLICY_KINDS``); None: CombatSolver's.
+    ``dummy`` is the reward of a Battleworn Dummy fight (``dummy_reward``)."""
+    if dummy:
+        return "dummy_locked" if dummy == "potion" else "dummy"
     if act_boss_hp > 0 and is_act_boss(encounter_type, act):
         return "act_boss"
     if hold_hp > 0 and holds_potions(encounter_type, act, rows_to_boss):
@@ -180,7 +212,8 @@ def low_on_hp(hp, max_hp) -> bool:
 
 
 def fight_policy(encounter_type, act, potions, act_boss_hp: int = 0, *, hold_hp: int = 0, rows_to_boss=None,
-                 pair_hp: int = 0, bosses_after=None, hallway_hp: int = 0, hp=None, max_hp=None) -> dict:
+                 pair_hp: int = 0, bosses_after=None, hallway_hp: int = 0, hp=None, max_hp=None,
+                 dummy: str | None = None) -> dict:
     """What CombatSolver is told for one fight: the potion prices that differ from its own.
 
     ``encounter_type`` is the room as the mod reports it ("monster", "elite", "boss"), ``act`` the act number
@@ -191,13 +224,14 @@ def fight_policy(encounter_type, act, potions, act_boss_hp: int = 0, *, hold_hp:
     ``pair_hp`` is the price at the first of the last act's two bosses (``first_of_two_bosses``, by
     ``bosses_after``); 0 leaves CombatSolver's prices there. ``hallway_hp`` is the price in every other hallway
     or elite fight; 0 leaves CombatSolver's prices there. ``hp`` and ``max_hp`` are the player's as the fight
-    opens: at ``LOW_HP_SHARE`` of Max HP or less the hallway price and the held one are halved.
-    Always sets the overrides, so the prices of the fight before never carry into this one.
+    opens: at ``LOW_HP_SHARE`` of Max HP or less the hallway price and the held one are halved. ``dummy`` is
+    the reward of a Battleworn Dummy fight (``dummy_reward``): its potions are locked or priced out.
+    Always sets the overrides and the directives, so those of the fight before never carry into this one.
     """
-    prices = {}
+    prices, locked = {}, []
     ids = [pid for pid in (str((potion or {}).get("id") or "").upper() for potion in potions or []) if pid]
     kind = policy_kind(encounter_type, act, act_boss_hp=act_boss_hp, hold_hp=hold_hp, rows_to_boss=rows_to_boss,
-                       pair_hp=pair_hp, bosses_after=bosses_after, hallway_hp=hallway_hp)
+                       pair_hp=pair_hp, bosses_after=bosses_after, hallway_hp=hallway_hp, dummy=dummy)
     if kind == "act_boss":
         prices = {pid: min(100, int(act_boss_hp)) for pid in ids
                   if pid not in DEAR_POTIONS and pid not in OWN_RULE_POTIONS}
@@ -207,7 +241,16 @@ def fight_policy(encounter_type, act, potions, act_boss_hp: int = 0, *, hold_hp:
         price = int(hold_hp if kind == "held" else hallway_hp)
         price = max(1, price // 2) if low_on_hp(hp, max_hp) else price
         prices = {pid: min(100, price) for pid in ids if pid not in OWN_RULE_POTIONS}
-    return {"potionHpThresholdOverrides": prices or None}
+    elif kind in ("dummy_locked", "dummy"):
+        for potion in potions or []:
+            pid, slot = str((potion or {}).get("id") or "").upper(), (potion or {}).get("slot")
+            if not pid:
+                continue
+            if kind == "dummy" and pid not in OWN_RULE_POTIONS:
+                prices[pid] = DUMMY_POTION_HP
+            elif type(slot) is int:
+                locked.append({"slot": slot, "potionId": pid, "directive": "Disabled"})
+    return {"potionHpThresholdOverrides": prices or None, "potionDirectives": locked}
 
 
 def potion_variations(belt, prices) -> list[tuple[str, dict]]:
@@ -328,11 +371,12 @@ def turn_start_exhaust(selection) -> int | None:
 
 def describe(policy: dict, kind: str | None = None) -> str:
     """A fight's policy in a line, for the log. ``kind``: which of the agent's prices it carries (``policy_kind``)."""
-    prices = policy.get("potionHpThresholdOverrides")
-    if not prices:
+    prices = policy.get("potionHpThresholdOverrides") or {}
+    locked = [d.get("potionId") for d in policy.get("potionDirectives") or [] if d.get("directive") == "Disabled"]
+    if not prices and not locked:
         return "potions at CombatSolver's own prices"
     return (POLICY_KINDS.get(kind, POLICY_KINDS["act_boss"]) + ": "
-            + ", ".join(f"{pid} {hp} HP" for pid, hp in sorted(prices.items())))
+            + ", ".join([f"{pid} {hp} HP" for pid, hp in sorted(prices.items())] + [f"{pid} locked" for pid in locked]))
 
 
 def mod_dir(cfg) -> Path:
