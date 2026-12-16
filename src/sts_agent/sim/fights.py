@@ -31,6 +31,8 @@ it against a checkout of CombatSolver (both under ``data``, which Git ignores), 
 A fight that opens on picking one card (Knowledge Demon's Dominion: Sloth or Amnesia) is searched once per card
 by ``tools/solver_fight``, and the pick whose plan ends best is played and reported as ``opening_choice``. In the
 game that pick is the agent's own, made on a card screen before CombatSolver plays; here the model is not asked.
+A fight that opens on discarding any number of cards (Gambling Chip) is searched once with no discard and once
+per card in hand discarded alone, the same way; a pick that opens a second choice is opened one level deeper.
 
 A fight whose plan the kernel cannot write out (``CapabilityMiss``: its search took a line it has no projection
 for) is dealt again, up to ``REDEALS`` deals, and the deal that was played is reported as ``dealt``.
@@ -192,9 +194,22 @@ class KernelFights:
                                                f"({end.get('searchBoundary')}, turn {end.get('turn')})")
         rm, used = client.rm, [use for use in result.get("potionUses") or [] if isinstance(use.get("slot"), int)]
         if dead:
-            rm.set_player(hp=0)
-            rm.debug_clear_pending_choices()
-            rm.take_action({"action": "end_turn"})
+            # The kernel's plan already spent any revive (Lizard Tail), so the simulated run's own revive is spent
+            # by a second death. Probed 2026-12-16 on the built simulator: with an unused Lizard Tail the first
+            # HP 0 and end of turn left the run open, the second ended it. A choice the fight opens on (Gambling
+            # Chip's discard) is not cleared by ``debug_clear_pending_choices`` and holds the end of turn back:
+            # it is answered first, with nothing picked where that is offered.
+            for _ in range(3):
+                rm.set_player(hp=0)
+                rm.debug_clear_pending_choices()
+                for _ in range(10):
+                    choices = [a for a in rm.available_actions() if a.get("action") == "combat_resolve_choice"]
+                    if not choices:
+                        break
+                    rm.take_action(next((a for a in choices if a.get("option") is None), choices[0]))
+                rm.take_action({"action": "end_turn"})
+                if rm.is_over():
+                    break
             if not rm.is_over():
                 raise FightError("the fight CombatSolver's kernel lost did not end the simulated run")
         else:
