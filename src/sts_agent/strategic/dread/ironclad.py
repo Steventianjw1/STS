@@ -19,6 +19,12 @@ The owner's rule of 2026-12-14, after that day's Dread runs: a second copy of a 
 example) is almost never worth a pick for the Ironclad. The text now says each card is held once, and
 ``evidence.deck_balance`` marks the second copy (``DeckPlan.copy_limit``).
 
+The owner's guide of 2026-12-16 (ten winning Dread runs, ``strategic.dread.general``) makes resting the default
+at a rest site for every character. This text used to say the opposite ("upgrades make the deck faster, resting
+does not") and, because it wins over the general text, would have kept the Ironclad on the old rule: its rest
+paragraph now follows the general one and says only what the Ironclad's healing changes. In the simulated run of
+2026-12-14 the old rule had it upgrade at 67 of 83 HP in act 3 and arrive at the next rest site with 12.
+
 Sources, none named in the text (owner's rule of 2026-12-09): the players' narrated Dread run with the Ironclad on
 v0.114 (a win on Block that becomes damage, five elites in act 1 and none in act 3, Bludgeon and Mangle taken
 when immediate damage limited the deck, Stone Armor, Demon Form and Rampage refused as too slow or unwanted,
@@ -30,7 +36,7 @@ base: the numbers here are reasoned, not measured. ``evidence.deck_balance`` cou
 same plan (``DREAD_PLANS_V0113``).
 """
 
-PROMPT_VERSION = "ironclad-dread-planner-prompt-v0113-7"
+PROMPT_VERSION = "ironclad-dread-planner-prompt-v0113-8"
 
 DECK_GUIDANCE = """\
 THE IRONCLAD IN DREAD: A DECK THAT KILLS FAST, DRAWS WELL AND BLOCKS. This is the Ironclad's whole deck plan in a Dread run, written from experienced players' own Dread runs with it. Where the best players' guide above (graded at ascension 10, where engines lead), a card's grade or any other text in these instructions differs from this section, this section wins. The reason is the mode: every Dominion fight charges for each turn it lasts (HP every turn, debuffs, enemy Strength, Plating, dead cards drawn), so the turn the deck kills on decides what a fight costs, and the starting relic's healing repays only short fights. A deck of engine parts that needs three turns to set up loses HP in every hallway and reaches the bosses with nothing left. That is how this agent's Dread Ironclad died.
@@ -53,7 +59,7 @@ A WORKING DRAW ENGINE IS WHAT LETS THE DECK GROW. Draw, with the energy to play 
 
 EACH CARD ONCE. A second copy of a card the deck already holds is almost never worth a pick, a good one included: a second Shrug It Off, a second Pommel Strike, a second heavy attack. The copy held does the card's job, and the reward is better spent on a different card that adds damage, Block or draw, or skipped. deck_balance marks a second copy as worsening (copies) and the limitations list it under STRONGLY ADVISED AGAINST: leave it, at a reward and at a shop. The only cards left out are the few with no downside to holding them in numbers (Offering).
 
-UPGRADES MAKE THE DECK FASTER, RESTING DOES NOT. A slow deck rests at every site and stays slow. When HP covers the rooms before the next heal (more than about half, no elite or boss next), upgrade, and upgrade the card that ends fights or finds it: the heaviest attack, Bash for longer Vulnerable, Body Slam and its Block cards in that plan, the draw card when draw is short. Rest when HP does not cover those rooms.
+REST SITES. The Dread section's rule on rests holds for the Ironclad: resting is the default, and an upgrade takes the site only for a key card of the kill plan, when HP with the potions held or the deck's own strength covers the rooms before the next heal. The healing after each fight widens that cover for a deck whose fights are short, and only for such a deck, so a fast Ironclad upgrades more often than the other characters do; with an elite or a boss next, in act 3, or at about half HP or less, it rests. The upgrade goes to the card that ends fights or finds it: the heaviest attack, Bash for longer Vulnerable, Body Slam and its Block cards in that plan, the draw card when draw is short.
 
 POTIONS. The potions that fit this plan win the race: Strength, an extra Attack or Power, energy, direct damage, then large Block for a named hit. Fill empty slots before an elite or a boss, and enter each boss with the belt full.
 
