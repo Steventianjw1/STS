@@ -10,7 +10,9 @@ Three sources, kept apart in what the model is given:
 * the game's own text for the act's Dominion, read live through the mod (``dread`` on the game state);
 * this table. The Dominion effects were read from the game's classes for build v0.113.1 (the amounts are
   the game's constants); the boss changes are the differences the same build's boss classes make in Dread;
-* play notes: what experienced players did under each Dominion. Four Dominions have none, and say so.
+* play notes: what experienced players did under each Dominion and how they rated it and its boss. Three
+  Dominions have none, and say so. The ratings (which last boss is feared, which act is mild, "the block act")
+  are from the owner's guide of 2026-12-16, a summary of ten winning Dread runs by one experienced player.
 
 Nothing here is an observation of the current fight.
 """
@@ -71,7 +73,8 @@ DOMINIONS = {
                         "hand.",
         "play": "Plan every fight around the Beckon: efficient early damage ends fights before it cycles; a "
                 "card that Exhausts another card, a discard outlet or spare draw answers it; 1 Energy is the "
-                "price when nothing else does. Check that the deck's engine still works with it in the hand.",
+                "price when nothing else does. Check that the deck's engine still works with it in the hand. At the "
+                "boss the same holds with three Beckons at a time: kill it fast, before they pile up.",
     },
     "lagavulin": {
         "boss": "Lagavulin Matriarch",
@@ -108,15 +111,22 @@ DOMINIONS = {
         "boss_changes": "361 HP (was 341); its Sandpit starts at 3 turns (was 4).",
         "play": "Every fight has a kill clock, and this is rated the most dangerous act 2 Dominion. Fast kills "
                 "beat defensive scaling: compare the turn a Poison or other slow plan kills on with the HP the "
-                "clock takes by then. Max HP, rests and saved potions are worth more; a long fight for a small "
-                "reward is a bad trade.",
+                "clock takes by then. Max HP, rests and saved potions are worth more (a winning run with healing "
+                "after every fight still rested twice in this act); a long fight for a small reward is a bad "
+                "trade. At the boss the Sandpit is one turn shorter: count before the fight the damage the deck "
+                "deals in the turns it leaves, and take the line that survives over the line that deals most.",
     },
     "kaisercrab": {
         "boss": "Kaiser Crab",
         "dominion": "Every enemy gains 7 Plating: it starts the fight with 7 Block and gains Block equal to its "
                     "Plating at the end of each of its turns; the Plating drops by 1 each turn.",
         "boss_changes": "Both claws start with 14 Plating and Block; Rocket Claw deals 40 (was 35).",
-        "play": None,
+        "play": "Called the block act: every enemy starts behind Block and gains it again each turn, so small "
+                "hits are absorbed and fights run longer than their reference data says. It was the hardest "
+                "stretch of two winning runs (one hallway fight ended at 3 HP, saved by potions, energy and "
+                "replaying a key card). Reasoned from the rule: damage counts only above the Block an enemy "
+                "regains, so concentrate it on one enemy in large or multiplied hits, and expect each fight to "
+                "cost more HP and potions than projected.",
     },
     "queen": {
         "boss": "Queen",
@@ -128,15 +138,20 @@ DOMINIONS = {
                 "half as much again. A hallway fight has taken a run from about 100 HP to near death, and 80 "
                 "or more damage was taken across the first fights of the act. Max HP, saved potions and access "
                 "to the key card matter more; skip fights that give little. Do not take an answer to this "
-                "Dominion that loses the current act.",
+                "Dominion that loses the current act. The boss is the last boss experienced players fear most, "
+                "for the damage it deals in its first turns: a winning run ended that fight with a few HP "
+                "left and another judged 24 HP at its start not enough. Arrive with HP and potions for those "
+                "turns; in hindsight Torch Head was the one to attack first.",
     },
     "testsubject": {
         "boss": "Test Subject",
         "dominion": "Every enemy gains 3 Strength.",
         "boss_changes": "Phase 1 Enrage gives 4 Strength (was 3); phase 2 Multi-Claw starts at 4 hits (was 3); "
                         "phase 3 Burning Growl gives 6 Strength (was 3).",
-        "play": "Three more damage on every hit makes multi-hit enemies and elites far more dangerous (one elite "
-                "attack dealt 62). Weak and Block that scales matter more; an elite needs a clear reason. At "
+        "play": "Rated the mildest act 3 Dominion and the easiest of the last bosses, which does not make its "
+                "elites affordable: three more damage on every hit makes multi-hit enemies and elites far more "
+                "dangerous (one elite attack dealt 62). Weak and Block that scales matter more; an elite needs "
+                "a clear reason. At "
                 "the boss, control the phases: in phase 1 play few cards and take the damage with HP rather "
                 "than feed its Enrage, then burst in the later phases.",
     },
@@ -147,9 +162,14 @@ DOMINIONS = {
                     "deals 3 damage to you).",
         "boss_changes": "Increasing Intensity shuffles 3 Withers into the draw pile (was 2 into the discard "
                         "pile).",
-        "play": "Each turn's hand is one real card short and the Withers pile up through a fight. Slow setup is "
-                "not enough: concentrate multipliers and burst, and count the turn lethal arrives. Discard "
-                "outlets and cards that Exhaust other cards remove Withers; extra draw partly draws Withers.",
+        "play": "Rated the act 3 Dominion most likely to kill the run: each turn's hand is one real card short "
+                "and the Withers pile up through a fight, so route around this act's hallway fights and elites "
+                "and rest up to the bosses. Where a fight must be won, slow setup is not enough: concentrate "
+                "multipliers and burst, and count the turn lethal arrives. Discard outlets, a card that "
+                "discards the hand for a new one and cards that Exhaust other cards remove Withers; extra draw "
+                "partly draws Withers. The boss fight itself was won two ways: by concentrated burst, and by a "
+                "deck that could Block every turn without end while its damage ticked, which needs no burst. "
+                "Decide before act 3 which of the two the deck is.",
     },
 }
 UNTESTED = "No tested guidance for this Dominion: reason from its rule and the enemies' reference data."

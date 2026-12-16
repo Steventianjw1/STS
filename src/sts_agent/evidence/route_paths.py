@@ -16,12 +16,14 @@ import math
 import random
 import re
 
+from ..game import modes
 from ..game.characters import elites_selectively
 from .elite_readiness import pool_gap_share
 from .potion_odds import NEXT_FIGHT, drop_chance_pct, potion_model
 from .route_risk import SCALE_GROUPS, agent_loss_scale, loss_draws, node_class
 
 FIGHTS = ("monster", "elite")
+LAST_ACT = 3               # the act a Dread run dodges its fights in (``plan_paths``)
 MEASURES = (  # (key, direction) used for dominance; None values are skipped consistently
     ("expected_boss_arrival_hp_pct", 1), ("p10_min_hp_pct", 1), ("death_risk_before_boss_pct", -1),
     ("death_risk_before_next_rest_pct", -1),
@@ -302,7 +304,7 @@ def _gap_summary(pool):
 
 def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_routes, previous_nodes=None,
                elite_pool=None, outcomes=None, act=None, character=None, potions=None, potion_slots=None,
-               combat_delegated=False):
+               combat_delegated=False, mode=None):
     """Project every route and label the ones worth showing. Python never chooses.
 
     ``act`` 1 lists the elite routes first (most elites expected alive, most rooms to fix the deck
@@ -311,6 +313,11 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
     Later acts add the route with one or two elites and the most rest sites. A character that
     takes elites selectively (``game.characters.SELECTIVE_ELITES``) instead sees safe and
     elite-light routes first in every act.
+
+    A Dread run (``mode``, ``game.modes``) fights early and dodges late (``strategic.dread.general``), which
+    the labels above, written for ascension 10, do not offer at both ends: in its last act the route with the
+    fewest fights that is expected alive is listed first, so the candidate cap cannot drop it, and in the acts
+    before it a character that takes elites selectively is also shown the route with the most elites.
 
     ``potions`` (names held, None when not observed) and ``potion_slots`` start the replays'
     potion count; the drop counter comes from ``outcomes``. ``combat_delegated`` says Autobattle
@@ -417,6 +424,10 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
         take("safest_to_next_rest", pool, lambda r: (-r["death_risk_before_next_rest_pct"], -r["fights_before_next_rest"],
                                                      r["p10_min_hp_pct"]))
 
+    dread = mode == modes.DREAD
+    if dread and type(act) is int and act >= LAST_ACT:
+        take("fewest_fights_expected_alive", [r for r in rows if r["expected_min_hp_pct"] > 0] or rows,
+             lambda r: (-r["fights"], -r["elites"], r["rest_sites"], -r["death_risk_before_boss_pct"]))
     if selective:
         safest_routes(rows)
         # Keep a viable elite-light alternative even if the Pareto front favors routes with more elites.
@@ -426,6 +437,8 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
         most_preparation()
         if previous is not None and previous not in picks:
             picks.append(previous)
+        if dread and type(act) is int and act < LAST_ACT:
+            most_elites()
     elif act == 1:
         most_elites()
         most_preparation()

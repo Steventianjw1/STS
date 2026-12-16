@@ -28,6 +28,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from ..config import ExpertStatsConfig
+from ..game import modes
 from . import card_strength, expert_grades
 
 API_ROOT = "https://spire-codex.com"
@@ -717,7 +718,7 @@ class ExpertDecisionStats:
         def project(hp, max_hp, gold, candidates=0):
             return plan_paths(amap, hp=hp, max_hp=max_hp, gold=gold, risk=risk, profile=profile, candidates=candidates,
                               max_routes=self.config.route_max_routes, elite_pool=pool, outcomes=outcomes, act=act,
-                              character=character,
+                              character=character, mode=modes.of_run(view.facts.get("run")),
                               **_potion_inputs(view, route_state))
         base = project(player.get("hp"), player.get("max_hp"), player.get("gold"),
                        self.config.route_candidates if self.config.route_planning_enabled else 0)
@@ -929,6 +930,7 @@ class ExpertDecisionStats:
                                       previous_nodes=previous, elite_pool=pool,
                                       outcomes=(route_state or {}).get("outcomes"),
                                       act=view.facts["run"].get("act"), character=character,
+                                      mode=modes.of_run(view.facts.get("run")),
                                       **_potion_inputs(view, route_state))
         support["paths"]["limitations"] = [
             "Projections assume current max HP, pooled class damage and independent fights; deck, relics "

@@ -26,7 +26,7 @@ from .models import DecisionFrame, plan_update_due, route_plan_mode
 # One version per set of guidance (``game.builds``: a build's ``tables``): a prompt carries its characters'
 # guidance, so the version that names the text belongs to the build that guidance was written for.
 # ``DECISION_PROMPT_VERSION`` is the one of the build in use; v0.114.0 reads v0.113.1's.
-DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-61"}
+DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-62"}
 
 
 def decision_prompt_version(build=None) -> str:
@@ -494,13 +494,15 @@ def _modules() -> dict:
     best-graded cards per job ("<character>_experts"), then "<character>_deck" and "<character>_elites".
 
     The Dread set stands beside them under names of its own, read only in a Dread run: "dread_rules" (the mode
-    and where its live facts are), "dread_general", "dread_routes" (in place of the elite stances by act), and
-    each character's "<character>_dread_deck" and "<character>_dread_elites"."""
+    and where its live facts are), "dread_fights" (what the mode changes inside a fight), "dread_general",
+    "dread_routes" (in place of the elite stances by act), and each character's "<character>_dread_deck" and
+    "<character>_dread_elites"."""
     return {**_SHARED_MODULES, **_MODULES_BY_BUILD.get(builds.active().tables, {}),
             **{f"{key.lower()}_{part}": text for key, strategy in strategies().items()
                for part, text in (("experts", expert_grades.guide_text(key)), ("deck", strategy.deck_guidance),
                                   ("elites", strategy.elite_guidance)) if text},
-            "dread_rules": dread_general.RULES, "dread_general": dread_general.GENERAL_GUIDANCE.rstrip(),
+            "dread_rules": dread_general.RULES, "dread_fights": dread_general.FIGHT_GUIDANCE.rstrip(),
+            "dread_general": dread_general.GENERAL_GUIDANCE.rstrip(),
             "dread_routes": dread_general.ROUTE_STANCE.rstrip(),
             **{f"{key.lower()}_dread_{part}": text for key, strategy in strategies(mode=modes.DREAD).items()
                for part, text in (("deck", strategy.deck_guidance), ("elites", strategy.elite_guidance)) if text}}
@@ -569,8 +571,9 @@ def prompt_modules(frame: DecisionFrame, *, tools: bool = False) -> list[str]:
     dread = modes.is_dread(run)     # a Dread run reads the Dread set of strategies instead of the standard one
     strategy = strategy_for(run.get("character"), mode=modes.DREAD if dread else None)
     own = strategy.key.lower() + ("_dread" if strategy.mode == modes.DREAD else "")
-    if dread:   # on every screen, fights included: what the mode is and where the Dominion is reported
-        body = ("dread_rules", *body)
+    if dread:   # on every screen, fights included: what the mode is and where the Dominion is reported;
+        # on the screens of a fight (the ones that read combat_state), what the mode changes in playing it
+        body = ("dread_rules", *(("dread_fights",) if "combat_state" in body else ()), *body)
     # the balance module reads the character's own plan and tracks
     body = tuple("deck_balance_character" if name == "deck_balance" else name for name in body)
     if strategy.deck_guidance and "noncombat" in body:
