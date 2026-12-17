@@ -10,9 +10,10 @@ Three sources, kept apart in what the model is given:
 * the game's own text for the act's Dominion, read live through the mod (``dread`` on the game state);
 * this table. The Dominion effects were read from the game's classes for build v0.113.1 (the amounts are
   the game's constants); the boss changes are the differences the same build's boss classes make in Dread;
-* play notes: what experienced players did under each Dominion and how they rated it and its boss. Three
+* play notes: what experienced players did under each Dominion and how they rated it and its boss. Two
   Dominions have none, and say so. The ratings (which last boss is feared, which act is mild, "the block act")
-  are from the owner's guide of 2026-12-16, a summary of ten winning Dread runs by one experienced player.
+  are from the owner's guides of 2026-12-16 and 2026-12-17, summaries of ten and nine winning Dread runs by two
+  experienced players. Where the two rate a Dominion differently, both ratings are given.
 
 Nothing here is an observation of the current fight.
 """
@@ -52,7 +53,9 @@ DOMINIONS = {
                     "gains 1. A hit on a Slippery enemy takes only 1 HP and removes one Slippery, so the first "
                     "hit or two on each enemy should be the cheapest ones.",
         "boss_changes": "It starts with 11 Slippery (was 9); Prepare gives it 3 Strength (was 2).",
-        "play": None,
+        "play": "Attacks that hit many times strip Slippery before the damage that matters: a winning burst deck "
+                "chose a many-hit finisher over one large hit for this act. Count the hits a turn deals, not only "
+                "its damage.",
     },
     "waterfallgiant": {
         "boss": "Waterfall Giant",
@@ -63,7 +66,7 @@ DOMINIONS = {
         "play": "The order of kills is a damage calculation: finish an enemy with Block left over for its "
                 "explosion, and count the explosions together when one card kills several enemies at once "
                 "(about 12 from a full group). Max HP and healing are worth more this act. Prepare the "
-                "upgrades the boss needs early.",
+                "upgrades the boss needs early. Rated the easiest of the act 1 bosses.",
     },
     "soulfysh": {
         "boss": "Soul Fysh",
@@ -74,7 +77,8 @@ DOMINIONS = {
         "play": "Plan every fight around the Beckon: efficient early damage ends fights before it cycles; a "
                 "card that Exhausts another card, a discard outlet or spare draw answers it; 1 Energy is the "
                 "price when nothing else does. Check that the deck's engine still works with it in the hand. At the "
-                "boss the same holds with three Beckons at a time: kill it fast, before they pile up.",
+                "boss the same holds with three Beckons at a time: kill it fast, before they pile up. It is "
+                "worse than it looks.",
     },
     "lagavulin": {
         "boss": "Lagavulin Matriarch",
@@ -85,7 +89,7 @@ DOMINIONS = {
         "play": "Every attack and every Block card is a point weaker from turn 2 on, which hurts decks of many "
                 "small hits and small Blocks most. Value immediate output and decks that do not depend on draw "
                 "order over greedy lines. A lucrative fight is refused when the modifier together with Frail "
-                "and a bad draw could cost about 50 HP.",
+                "and a bad draw could cost about 50 HP. Rated really scary as an act 1 boss.",
     },
     "knowledgedemon": {
         "boss": "Knowledge Demon",
@@ -98,7 +102,8 @@ DOMINIONS = {
                 "combos). Sloth costs nothing to a deck of a few expensive cards that plays three or fewer a "
                 "turn anyway, and keeps the first turn whole for a turn-one Power or a fight that must be "
                 "answered at once. Before taking a card whose value is playing many cards in one turn, check "
-                "that the line can still be carried out under the limit.",
+                "that the line can still be carried out under the limit. One player rated this the worst "
+                "Dominion by a lot (asked, not faced).",
         "choice": "Sloth or Amnesia is chosen on a card screen as each fight of this act opens. Count how many "
                   "cards the deck needs to play on its best turns: more than 3 means Amnesia; a deck of few "
                   "expensive cards that needs its first turn whole means Sloth.",
@@ -113,8 +118,9 @@ DOMINIONS = {
                 "beat defensive scaling: compare the turn a Poison or other slow plan kills on with the HP the "
                 "clock takes by then. Max HP, rests and saved potions are worth more (a winning run with healing "
                 "after every fight still rested twice in this act); a long fight for a small reward is a bad "
-                "trade. At the boss the Sandpit is one turn shorter: count before the fight the damage the deck "
-                "deals in the turns it leaves, and take the line that survives over the line that deals most.",
+                "trade; its hallways keep hurting. At the boss the Sandpit is one turn shorter: count before the "
+                "fight the damage the deck deals in the turns it leaves, and take the line that survives over "
+                "the line that deals most.",
     },
     "kaisercrab": {
         "boss": "Kaiser Crab",
@@ -126,7 +132,9 @@ DOMINIONS = {
                 "stretch of two winning runs (one hallway fight ended at 3 HP, saved by potions, energy and "
                 "replaying a key card). Reasoned from the rule: damage counts only above the Block an enemy "
                 "regains, so concentrate it on one enemy in large or multiplied hits, and expect each fight to "
-                "cost more HP and potions than projected.",
+                "cost more HP and potions than projected: a deck without big single hits could not get "
+                "through. At the boss: Powers, Weak, then potions on the turn the multiplier is up; one "
+                "winning run spent every potion there and entered act 3 with none.",
     },
     "queen": {
         "boss": "Queen",
@@ -135,25 +143,26 @@ DOMINIONS = {
                         "on turn 1; Burn Bright gives Torch Head 2 Strength.",
         "play": "Turn 1 is the only clean turn: play Powers and setup then, and front-load burst. From turn 2 "
                 "for three turns your attacks deal a quarter less, your Block is a quarter smaller and you take "
-                "half as much again. A hallway fight has taken a run from about 100 HP to near death, and 80 "
-                "or more damage was taken across the first fights of the act. Max HP, saved potions and access "
-                "to the key card matter more; skip fights that give little. Do not take an answer to this "
-                "Dominion that loses the current act. The boss is the last boss experienced players fear most, "
-                "for the damage it deals in its first turns: a winning run ended that fight with a few HP "
-                "left and another judged 24 HP at its start not enough. Arrive with HP and potions for those "
-                "turns; in hindsight Torch Head was the one to attack first.",
+                "half as much again. Both players fear this act most: one rated this the worst Dominion by a "
+                "lot, the other the boss the most feared. A hallway fight took a run from about 100 HP to near "
+                "death: dodge this act's elites, take no extra hallway fight, aim to end each fight in about "
+                "five turns. Do not take an answer to this Dominion that loses the current act. The boss binds "
+                "cards and its fights run long: Block and Weak count more there than burst; kill the minion "
+                "that can be killed (Torch Head, in hindsight), push its phases only when set up, and arrive "
+                "with HP and potions for its first turns.",
     },
     "testsubject": {
         "boss": "Test Subject",
         "dominion": "Every enemy gains 3 Strength.",
         "boss_changes": "Phase 1 Enrage gives 4 Strength (was 3); phase 2 Multi-Claw starts at 4 hits (was 3); "
                         "phase 3 Burning Growl gives 6 Strength (was 3).",
-        "play": "Rated the mildest act 3 Dominion and the easiest of the last bosses, which does not make its "
+        "play": "Rated the mildest act 3 Dominion and the least bad of the last bosses, which does not make its "
                 "elites affordable: three more damage on every hit makes multi-hit enemies and elites far more "
                 "dangerous (one elite attack dealt 62). Weak and Block that scales matter more; an elite needs "
                 "a clear reason. At "
                 "the boss, control the phases: in phase 1 play few cards and take the damage with HP rather "
-                "than feed its Enrage, then burst in the later phases.",
+                "than feed its Enrage; play every Power before pushing it to the next phase (a deck that bricks "
+                "in phase 2 dies), then burst in the later phases.",
     },
     "aeonglass": {
         "boss": "Aeonglass",
@@ -162,14 +171,15 @@ DOMINIONS = {
                     "deals 3 damage to you).",
         "boss_changes": "Increasing Intensity shuffles 3 Withers into the draw pile (was 2 into the discard "
                         "pile).",
-        "play": "Rated the act 3 Dominion most likely to kill the run: each turn's hand is one real card short "
-                "and the Withers pile up through a fight, so route around this act's hallway fights and elites "
-                "and rest up to the bosses. Where a fight must be won, slow setup is not enough: concentrate "
-                "multipliers and burst, and count the turn lethal arrives. Discard outlets, a card that "
-                "discards the hand for a new one and cards that Exhaust other cards remove Withers; extra draw "
-                "partly draws Withers. The boss fight itself was won two ways: by concentrated burst, and by a "
-                "deck that could Block every turn without end while its damage ticked, which needs no burst. "
-                "Decide before act 3 which of the two the deck is.",
+        "play": "Rated the act 3 Dominion most likely to kill the run, and by one player the worst last boss "
+                "by a lot: each turn's hand is one real card short and the Withers pile up, so route around this "
+                "act's hallway fights and elites and rest up to the bosses; a weak deck simply dies here. Slow "
+                "setup is not enough: concentrate multipliers and burst, count the turn lethal arrives, and add "
+                "no filler card under it. Discard outlets, a card that discards the hand for a new one and cards "
+                "that Exhaust other cards remove Withers; extra draw partly draws Withers. The boss was won by "
+                "burst, killing it in about one pass through the deck with the key Power out early (worth a "
+                "potion), and by a deck that Blocked every turn while its damage ticked. Decide before act 3 "
+                "which of the two the deck is.",
     },
 }
 UNTESTED = "No tested guidance for this Dominion: reason from its rule and the enemies' reference data."

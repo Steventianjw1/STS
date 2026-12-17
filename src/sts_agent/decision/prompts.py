@@ -26,7 +26,7 @@ from .models import DecisionFrame, plan_update_due, route_plan_mode
 # One version per set of guidance (``game.builds``: a build's ``tables``): a prompt carries its characters'
 # guidance, so the version that names the text belongs to the build that guidance was written for.
 # ``DECISION_PROMPT_VERSION`` is the one of the build in use; v0.114.0 reads v0.113.1's.
-DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-63"}
+DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-64"}
 
 
 def decision_prompt_version(build=None) -> str:

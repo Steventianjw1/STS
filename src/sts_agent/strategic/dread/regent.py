@@ -7,10 +7,15 @@ on game v0.113 and v0.114, so cards are named for what they do.
 Adjusted on 2026-12-16 to the owner's guide of that day (``strategic.dread.general``), whose Regent runs are a
 loose reference and not a pick list: about one elite an act, strength from a few strong Powers and from
 upgrades, energy as the late limit, and a rest taken so that an act 1 elite could be fought at all.
+
+Extended on 2026-12-17 with the owner's second guide (``strategic.dread.general``), again a loose reference and
+not a pick list: one win, an attack deck of one big attack grown and pulled back each turn with
+two scaling Powers, that fought as little as possible, refused a four-elite route, called HP by far the most
+important resource and was short of Stars all run.
 """
 from ..v0113 import regent as standard
 
-PROMPT_VERSION = "regent-dread-planner-prompt-v0113-4"
+PROMPT_VERSION = "regent-dread-planner-prompt-v0113-5"
 
 DREAD = """\
 THE REGENT IN DREAD (added to the text above; where they differ, this wins in a Dread run).
@@ -21,6 +26,8 @@ THE REGENT IN DREAD (added to the text above; where they differ, this wins in a 
 - STRENGTH FROM STRONG CARDS AND UPGRADES, NOT FROM MANY ELITES. The winning runs fought about one elite an act and dodged what they did not need; their power came from a few strong Powers and from upgrades, and a relic that upgrades many cards at once was worth risking HP to reach.
 - ENERGY IS THE LATE LIMIT. A deck of Powers stalls when it cannot pay for them: count energy before another expensive Power, and keep a potion that plays a card for free for the fight where the key Power must come down in time.
 - UPGRADES AND REST SITES go to the Powers the turn-one setup needs, when the fight arithmetic allows it; otherwise the site heals. A full heal before the last stretch was taken over one more upgrade.
+- HP OVER UPGRADES IN ACT 3. The Regent's act 3 plan is not to fight: choose the route with the fewest fights even at the cost of a shop, rest rather than upgrade there, and buy HP when it is for sale.
+- STARS FROM A SOURCE BEFORE STAR COSTS. A run short of Stars found its Star cards unplayable: add a second Star cost only with a Star source held, and value Block cards when the deck holds one or two.
 - GAMBLES NEED SUPPORT. An event fight for a large reward was taken at high HP with a damage potion, an attack that hits ALL enemies and upgrades in hand, not bare.
 - KEEP ROUTE SKIPS FOR ACT 3. A relic that lets the route jump rooms was saved and then spent to pass almost every act 3 fight.
 """

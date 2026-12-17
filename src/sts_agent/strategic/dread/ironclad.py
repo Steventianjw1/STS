@@ -25,6 +25,12 @@ does not") and, because it wins over the general text, would have kept the Ironc
 paragraph now follows the general one and says only what the Ironclad's healing changes. In the simulated run of
 2026-12-14 the old rule had it upgrade at 67 of 83 HP in act 3 and arrive at the next rest site with 12.
 
+Extended on 2026-12-17 with the owner's second guide (``strategic.dread.general``), again a loose reference and
+not a pick list: its two Ironclad wins, a Strength attack deck and a very small Body Slam
+deck, shared one idea, find one kill plan early and protect it; a card whose drawback could break that plan was
+refused however strong. That is added to the kill plan paragraph. Its player's small decks are not adopted: the
+owner's rule that the Ironclad has no size target while its draw works stands.
+
 Sources, none named in the text (owner's rule of 2026-12-09): the players' narrated Dread run with the Ironclad on
 v0.114 (a win on Block that becomes damage, five elites in act 1 and none in act 3, Bludgeon and Mangle taken
 when immediate damage limited the deck, Stone Armor, Demon Form and Rampage refused as too slow or unwanted,
@@ -36,7 +42,7 @@ base: the numbers here are reasoned, not measured. ``evidence.deck_balance`` cou
 same plan (``DREAD_PLANS_V0113``).
 """
 
-PROMPT_VERSION = "ironclad-dread-planner-prompt-v0113-9"
+PROMPT_VERSION = "ironclad-dread-planner-prompt-v0113-10"
 
 DECK_GUIDANCE = """\
 THE IRONCLAD IN DREAD: A DECK THAT KILLS FAST, DRAWS WELL AND BLOCKS. This is the Ironclad's whole deck plan in a Dread run, written from experienced players' own Dread runs with it. Where the best players' guide above (graded at ascension 10, where engines lead), a card's grade or any other text in these instructions differs from this section, this section wins. The reason is the mode: every Dominion fight charges for each turn it lasts (HP every turn, debuffs, enemy Strength, Plating, dead cards drawn), so the turn the deck kills on decides what a fight costs, and the starting relic's healing repays only short fights. A deck of engine parts that needs three turns to set up loses HP in every hallway and reaches the bosses with nothing left. That is how this agent's Dread Ironclad died.
@@ -47,7 +53,7 @@ ONE KILL PLAN, KEPT. From the first rewards of act 1 the deck has one way of end
 - BIG HITS INTO VULNERABLE. Bash, Uppercut or another source of Vulnerable, then heavy attacks (Bludgeon, Mangle, any large single hit), one attack that hits ALL enemies for the fights with several, and upgrades on the heaviest cards. This is the default, because almost every reward can feed it.
 - BLOCK THAT BECOMES DAMAGE. Body Slam with large Block from few cards (Expect a Fight as v0.113 reworked it, upgraded Defends, Shrug It Off) and Headbutt to put the key card back on top of the draw pile. It defends and kills with the same cards and justified several early elites. Its weakness is drawing the two halves apart, so its draw and Headbutt are parts of it, not extras. It still took a big hit when immediate damage was what limited it.
 - STRENGTH ALREADY HELD, turned into kills by attacks that hit several times. Strength with nothing to multiply it kills nothing: take the attack that converts it before any more Strength.
-Feed one plan. Pieces of several (an Exhaust payoff, an HP-loss payoff, a Block Power and a Strength Power in one deck) are the slow deck this section exists to prevent, and a card that fits an engine other than the kill plan is not a fit, whatever the limitations say it pairs with.
+Protect the plan: a card whose drawback can break it (one that stops the draw the plan runs on, or can discard or Exhaust its key card) is refused however strong. Feed one plan. Pieces of several (an Exhaust payoff, an HP-loss payoff, a Block Power and a Strength Power in one deck) are the slow deck this section exists to prevent, and a card that fits an engine other than the kill plan is not a fit, whatever the limitations say it pairs with.
 
 FAST DAMAGE FIRST, AND UNTIL FIGHTS ARE SHORT. Measure the deck by the turn it kills on. The first four picks of act 1 go to attacks that end hallway fights and to the first piece of the kill plan; a Block card or an engine card is taken there only when it is clearly the strongest offer. After them damage still leads while the last fights ran long or cost real HP: take the big hit when damage is what limits the next fights, even one the lists grade B or C (Bludgeon, Breakthrough: damage a deck does not want and sometimes needs). The two ways the Ironclad loses are fights with several enemies and the boss's long fight: hold one good attack that hits ALL enemies (not two), and for the boss count the kill before arriving: heavy hits, Vulnerable that lasts, upgrades and a Strength or Attack potion, against the boss's HP with its Dread changes. Front-loaded damage that only wins hallways does not answer the boss by itself. Damage that grows is taken when it pays the turn it is played or the next one and costs little; one such source is enough and three are the most.
 
@@ -59,7 +65,7 @@ A WORKING DRAW ENGINE IS WHAT LETS THE DECK GROW. Draw, with the energy to play 
 
 EACH CARD ONCE. A second copy of a card the deck already holds is almost never worth a pick, a good one included: a second Shrug It Off, a second Pommel Strike, a second heavy attack. The copy held does the card's job, and the reward is better spent on a different card that adds damage, Block or draw, or skipped. deck_balance marks a second copy as worsening (copies) and the limitations list it under STRONGLY ADVISED AGAINST: leave it, at a reward and at a shop. The only cards left out are the few with no downside to holding them in numbers (Offering).
 
-REST SITES. The Dread section's rule on rests holds for the Ironclad: resting is the default, and an upgrade takes the site only for a key card of the kill plan, when HP with the potions held or the deck's own strength covers the rooms before the next heal. The healing after each fight widens that cover for a deck whose fights are short, and only for such a deck, so a fast Ironclad upgrades more often than the other characters do; with an elite or a boss next, in act 3, or at about half HP or less, it rests. The upgrade goes to the card that ends fights or finds it: the heaviest attack, Bash for longer Vulnerable, Body Slam and its Block cards in that plan, the draw card when draw is short.
+REST SITES. The Dread section's rule on rests holds for the Ironclad: rest when the HP is needed, and otherwise, in acts 1 and 2, upgrade a key card of the kill plan, which needs HP with the potions held or the deck's own strength to cover the rooms before the next heal. The healing after each fight widens that cover for a deck whose fights are short, and only for such a deck, so a fast Ironclad upgrades more often than the other characters do; with an elite or a boss next, in act 3, or at about half HP or less, it rests. The upgrade goes to the card that ends fights or finds it: the heaviest attack, Bash for longer Vulnerable, Body Slam and its Block cards in that plan, the draw card when draw is short.
 
 POTIONS. The potions that fit this plan win the race: Strength, an extra Attack or Power, energy, direct damage, then large Block for a named hit. Fill empty slots before an elite or a boss, and enter each boss with the belt full.
 
