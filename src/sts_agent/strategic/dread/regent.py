@@ -15,7 +15,7 @@ important resource and was short of Stars all run.
 """
 from ..v0113 import regent as standard
 
-PROMPT_VERSION = "regent-dread-planner-prompt-v0113-5"
+PROMPT_VERSION = "regent-dread-planner-prompt-v0113-6"
 
 DREAD = """\
 THE REGENT IN DREAD (added to the text above; where they differ, this wins in a Dread run).

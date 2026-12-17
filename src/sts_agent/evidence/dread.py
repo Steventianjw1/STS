@@ -183,6 +183,33 @@ DOMINIONS = {
     },
 }
 UNTESTED = "No tested guidance for this Dominion: reason from its rule and the enemies' reference data."
+
+# Relics a Dread run does not take, by their name with everything but letters dropped, lower case: the name and
+# the reason the decision is given. The owner's rule of 2026-12-17, after the simulated Regent run on seed
+# 307766413 took Whispering Earring at an act 3 event and died on floor 42: the relic has the game play the first
+# turn of every fight by itself, so neither the plan nor CombatSolver chooses that turn, and in Dread, where the
+# first turn is the clean one, that costs more than what the relic gives. The simulator plays it as the game
+# does, so this is a choice to make, not a fault to fix. The first guide of 2026-12-16 already called it "not
+# pickable on Dread".
+UNTAKABLE_RELICS = {
+    "whisperingearring": ("Whispering Earring",
+                          "the game plays the first turn of every fight by itself, so neither the plan nor the "
+                          "fight's search chooses that turn, and in Dread the first turn is often the only clean "
+                          "one"),
+}
+_NAME_FIELDS = ("relic_name", "name", "title", "relic_id", "option_id", "id", "relic")
+
+
+def untakable_relic(details) -> tuple[str, str] | None:
+    """(name, reason) when an offer's details name a relic a Dread run does not take; None otherwise. Only the
+    name fields are read, so a description that mentions the relic does not count."""
+    if not isinstance(details, dict):
+        return None
+    for field in _NAME_FIELDS:
+        flat = re.sub(r"[^a-z]", "", str(details.get(field) or "").lower()).removeprefix("relic")
+        if flat in UNTAKABLE_RELICS:
+            return UNTAKABLE_RELICS[flat]
+    return None
 _ALIASES = {"thekin": "kin", "kinpriest": "kin", "lagavulinmatriarch": "lagavulin", "theinsatiable": "insatiable",
             "thequeen": "queen", "kaisercrabboss": "kaisercrab", "soulfish": "soulfysh"}
 

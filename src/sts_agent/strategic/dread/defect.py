@@ -15,7 +15,7 @@ not the plan by default.
 """
 from ..v0113 import defect as standard
 
-PROMPT_VERSION = "defect-dread-planner-prompt-v0113-5"
+PROMPT_VERSION = "defect-dread-planner-prompt-v0113-6"
 
 DREAD = """\
 THE DEFECT IN DREAD (added to the text above; where they differ, this wins in a Dread run).
