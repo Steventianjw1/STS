@@ -16,7 +16,7 @@ the long act 3 fights, dropped elites as soon as HP was low, and refused curses 
 """
 from ..v0113 import necrobinder as standard
 
-PROMPT_VERSION = "necrobinder-dread-planner-prompt-v0113-7"
+PROMPT_VERSION = "necrobinder-dread-planner-prompt-v0113-8"
 
 DREAD = """\
 THE NECROBINDER IN DREAD (added to the text above; where they differ, this wins in a Dread run).

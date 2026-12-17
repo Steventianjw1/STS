@@ -1559,6 +1559,15 @@ class RunCoordinator:
                 note = offered and deck_balance.draw_block_text(offered, v.facts.get("deck"), False)
                 if note:
                     lims.append(note)
+            if modes.is_dread(v.facts.get("run")):     # the owner's rule: relics a Dread run does not take
+                for cand in cands:
+                    banned = dread_rules.untakable_relic(cand.get("details"))
+                    if banned:
+                        lims.append(f"NOT TO BE TAKEN IN DREAD, {banned[0]} ({cand['action_id']}): the owner's rule "
+                                    f"for Dread runs, because {banned[1]}. Prefer almost any other option on this "
+                                    "screen to it, a weaker relic, a skip or the plainest choice included, whatever "
+                                    "its grade, its take rate or what it gives; take it only when every other "
+                                    "option here would end the run.")
         cap = CAPABILITIES.get(v.kind, {})
         overlay = self._fight_overlay(v)
         boss = None if v.in_combat or overlay else self._act_boss(v)

@@ -15,7 +15,7 @@ The two settle as: act 1 fights hallways once the first damage card is held, ? r
 """
 from ..v0113 import silent as standard
 
-PROMPT_VERSION = "silent-dread-planner-prompt-v0113-6"
+PROMPT_VERSION = "silent-dread-planner-prompt-v0113-7"
 
 DREAD = """\
 THE SILENT IN DREAD (added to the text above; where they differ, this wins in a Dread run).
