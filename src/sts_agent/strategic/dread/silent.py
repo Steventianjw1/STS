@@ -7,10 +7,15 @@ and trigger order). Those runs were on game v0.113 and v0.114, so cards are name
 Adjusted on 2026-12-16 to the owner's guide of that day (``strategic.dread.general``), whose Silent runs are a
 loose reference and not a pick list: an early shop no longer stabilises act 1, a deck that truly Blocks can
 take more fights (its player's own regret was having dodged too much), and act 2 still fights for card rewards.
+
+Extended on 2026-12-17 with the owner's second guide (``strategic.dread.general``), again a loose reference and
+not a pick list: its Silent wins came from Weak multipliers and from an all-Block deck, and
+said the opposite of the first guide on act 1: fight hallways for card rewards rather than lean on ? rooms.
+The two settle as: act 1 fights hallways once the first damage card is held, ? rooms when HP cannot take a fight.
 """
 from ..v0113 import silent as standard
 
-PROMPT_VERSION = "silent-dread-planner-prompt-v0113-5"
+PROMPT_VERSION = "silent-dread-planner-prompt-v0113-6"
 
 DREAD = """\
 THE SILENT IN DREAD (added to the text above; where they differ, this wins in a Dread run).
@@ -20,6 +25,7 @@ THE SILENT IN DREAD (added to the text above; where they differ, this wins in a 
 - HAND AND DRAW CONTROL IS THIS CHARACTER'S ANSWER TO DEAD CARDS. Cards that draw and discard, keep the hand for next turn or discard the hand for a new one throw away Withers, Beckons and Ascender's Banes before they hurt and find the key cards. A card that redraws the whole hand keeps more options held for a turn (to throw away Withers and find Block later) than played at once. Hand space is a limit of its own once Shivs fill it.
 - BUY TURNS, NOT SMALL BLOCK. Taking Strength from ALL enemies for a turn and other cards that remove the enemy's damage are worth more when a Dominion adds enemy Strength or makes you Frail, where plain Block is cut.
 - ENERGY IS OFTEN THE BINDING LIMIT. A hand of good cards the deck cannot pay for is the common failure: count energy before adding a third expensive card, and value energy and zero-cost cards accordingly.
+- KEEP THE ENEMY WEAK. Weak on every enemy blunts their damage and makes a deck that multiplies damage against Weak enemies one of the Silent's winning plans; the enemy that applies Weak to you or removes your Strength is killed first.
 - A DECK THAT TRULY BLOCKS FIGHTS MORE. The Silent wins either by killing fast or by taking no damage while slower damage works. The second kind can afford more fights than its low HP suggests, and such a run judged afterwards that it had dodged too much: say which of the two the deck is before choosing the route.
 - A deck forced around one finisher that needs the draw pile arranged exactly lacked ordinary damage and lost. Take such a card only into a deck that already wins fights without it.
 """
@@ -27,5 +33,5 @@ THE SILENT IN DREAD (added to the text above; where they differ, this wins in a 
 DECK_GUIDANCE = standard.DECK_GUIDANCE.rstrip() + "\n\n" + DREAD
 
 ELITE_GUIDANCE = """\
-THE SILENT'S ROUTES IN DREAD. Follow the Dread route section. The Silent is fragile early and nothing heals it between fights, so act 1 leans on ? rooms, rest sites and the easier fights until the deck has immediate damage and Block beyond the starter. From then on it fights: an act 1 elite is taken with those held, HP to spare and a rest site next to it, and planning none is for a deck that never got there. In act 2 the card rewards still matter: prefer fights to events and take an elite while this act's Dominion fights are being won cheaply, more readily with a deck that truly Blocks. In act 3 look for the route with almost no fights and rest on the way up. Say in the plan which elite, if any, is accepted and what would change that.
+THE SILENT'S ROUTES IN DREAD. Follow the Dread route section. The Silent is fragile early and nothing heals it between fights, so act 1 picks the easier hallway fights for their card rewards (a run that skips through the act stays behind for good) and takes a ? room or a rest site instead only when HP cannot take the fight. Once the deck has immediate damage and Block beyond the starter it fights more: an act 1 elite is taken with those held, HP to spare and a rest site next to it, and planning none is for a deck that never got there. In act 2 the card rewards still matter: prefer fights to events and take an elite while this act's Dominion fights are being won cheaply, more readily with a deck that truly Blocks. In act 3 look for the route with almost no fights and rest on the way up. Say in the plan which elite, if any, is accepted and what would change that.
 """

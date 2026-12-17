@@ -24,6 +24,11 @@ from .route_risk import SCALE_GROUPS, agent_loss_scale, loss_draws, node_class
 
 FIGHTS = ("monster", "elite")
 LAST_ACT = 3               # the act a Dread run dodges its fights in (``plan_paths``)
+# The most elites a Dread route may hold for the labels that seek elites or fights (``plan_paths``). The owner's
+# second guide of 2026-12-17: its player turned down four-elite routes with strong decks and called one a way to
+# die, so ``strategic.dread.general`` refuses four or more in an act. Such a route can still be listed under
+# another label, or as the previous plan, with its elite count shown.
+DREAD_MAX_ELITES = 3
 MEASURES = (  # (key, direction) used for dominance; None values are skipped consistently
     ("expected_boss_arrival_hp_pct", 1), ("p10_min_hp_pct", 1), ("death_risk_before_boss_pct", -1),
     ("death_risk_before_next_rest_pct", -1),
@@ -370,8 +375,10 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
 
     A Dread run (``mode``, ``game.modes``) fights early and dodges late (``strategic.dread.general``), which
     the labels above, written for ascension 10, do not offer at both ends: in its last act the route with the
-    fewest fights that is expected alive is listed first, so the candidate cap cannot drop it, and in the acts
-    before it a character that takes elites selectively is also shown the route with the most elites.
+    fewest fights that is expected alive and reaches a rest site is listed first, so the candidate cap cannot
+    drop it, and in the acts before it a character that takes elites selectively is also shown the route with
+    the most elites. In every act of a Dread run the labels that seek elites or fights pass over a route with
+    more than DREAD_MAX_ELITES elites.
 
     ``potions`` (names held, None when not observed) and ``potion_slots`` start the replays'
     potion count; the drop counter comes from ``outcomes``. ``combat_delegated`` says Autobattle
@@ -463,6 +470,8 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
     # The labels that seek elites or fights pass over a route whose elites come in an unsafe pair (``elite_pairs``):
     # it can still be shown for another label, the previous plan or its next node, with the pair marked.
     paired_safely = [r for r in alive if not r["unsafe_elite_pair"]]
+    if dread:
+        paired_safely = [r for r in paired_safely if r["elites"] <= DREAD_MAX_ELITES]
     selective = elites_selectively(character)
     previous = None
     if previous_nodes:
@@ -487,7 +496,9 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
                                                      r["p10_min_hp_pct"]))
 
     if dread and type(act) is int and act >= LAST_ACT:
-        take("fewest_fights_expected_alive", [r for r in rows if r["expected_min_hp_pct"] > 0] or rows,
+        # The route with the fewest fights that still reaches a rest site ("more than zero fires").
+        living = [r for r in rows if r["expected_min_hp_pct"] > 0] or rows
+        take("fewest_fights_expected_alive", [r for r in living if r["rest_sites"]] or living,
              lambda r: (-r["fights"], -r["elites"], r["rest_sites"], -r["death_risk_before_boss_pct"]))
     if selective:
         safest_routes(rows)
