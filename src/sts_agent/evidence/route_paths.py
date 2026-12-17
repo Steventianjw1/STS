@@ -30,6 +30,16 @@ MEASURES = (  # (key, direction) used for dominance; None values are skipped con
     ("elites", 1), ("fights", 1), ("rest_sites", 1), ("shops", 1), ("expert_profile_distance", -1),
     ("expected_potions_at_boss", 1))
 SIMULATIONS = 200          # replays per path; fewer on very large maps (see plan_paths)
+# Two elites in a row with no rest site between them (``elite_pairs``). The first is assumed to go badly: it
+# removes the elite class's p90 loss (scaled like every elite), and in a Dread run from act 2 on at least
+# DREAD_BAD_ELITE_PCT, because the pooled ascension 10 figures know nothing of Dread. In the Dread runs of
+# 2026-12-14 and 2026-12-16 act 2 and 3 elites took 84% (Ironclad, Infested Prisms, which then met the
+# Entomancer at 19 HP with no rest between and died), 64% (Regent, Decimillipede) and 74% and more (Necrobinder,
+# Mecha Knight, a death), while the pooled p90 was 46%. A pair is unsafe when HP at the second fight after
+# such a first one is below SAFE_SECOND_ELITE_HP_PCT; the owner's rule of 2026-12-17: check HP and whether a
+# rest site stands between elites before committing to an elite route.
+DREAD_BAD_ELITE_PCT = 75.0
+SAFE_SECOND_ELITE_HP_PCT = 40.0
 
 
 def map_type(value):
@@ -298,6 +308,50 @@ def _elite_preparation(path):
     return out
 
 
+def _bad_elite_loss(risk, factors, *, dread, act):
+    """The % of Max HP a badly going elite removes (see DREAD_BAD_ELITE_PCT); None without elite data."""
+    elite = (risk.get("classes") or {}).get("elite") or {}
+    p90 = elite.get("p90_pct") if elite.get("p90_pct") is not None else (
+        elite["mean_pct"] * 2 if elite.get("mean_pct") is not None else None)
+    if p90 is None:
+        return None
+    loss = p90 * factors.get("elite_boss", 1.0)
+    if dread and type(act) is int and act >= 2:
+        loss = max(loss, DREAD_BAD_ELITE_PCT)
+    return round(loss, 1)
+
+
+def _elite_pairs(path, trajectory, hp_pct, risk, bad_loss):
+    """Each elite on a path with the next elite or the boss behind it: whether a rest site stands between the
+    two, the rooms between, and, where none does, the HP left at the second fight if the first takes
+    ``bad_loss`` (the mean trajectory before the first, the elite's pooled regain after it, then each room
+    between as the trajectory has it). ``unsafe`` marks a pair without a rest whose second fight would be met
+    below SAFE_SECOND_ELITE_HP_PCT. Facts for the map decision, never a choice."""
+    regain = (((risk.get("classes") or {}).get("elite") or {}).get("recovery_pct") or 0.0)
+    big = [i for i, (t, _, _) in enumerate(path, 1) if t in ("elite", "boss")]
+    out = []
+    for a, b in zip(big, big[1:]):
+        if path[a - 1][0] != "elite":
+            continue
+        between = [t for t, _, _ in path[a:b - 1]]
+        pair = {"first_step": a, "second_step": b, "second": path[b - 1][0],
+                "rest_between": "rest_site" in between, "rooms_between": between}
+        if not pair["rest_between"] and bad_loss is not None:
+            before = trajectory[a - 2]["expected_hp_pct"] if a > 1 else hp_pct
+            hp = before - bad_loss
+            if hp > 0:
+                hp = min(100.0, hp + regain)
+                for k in range(a, b - 1):   # the rooms between, by the trajectory's own step changes
+                    hp += trajectory[k]["expected_hp_pct"] - trajectory[k - 1]["expected_hp_pct"]
+            pair["bad_first_loss_pct"] = bad_loss
+            pair["hp_at_second_if_first_goes_badly_pct"] = round(hp, 1)
+            pair["unsafe"] = hp < SAFE_SECOND_ELITE_HP_PCT
+        else:
+            pair["unsafe"] = False
+        out.append(pair)
+    return out
+
+
 def _gap_summary(pool):
     return sorted({f"{g['need']} ({e['name']})" for e in pool["elites"] for g in e.get("gaps") or []})
 
@@ -344,6 +398,8 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
                        combat_delegated=combat_delegated)
     pot_model, pot_facts = pot if pot else (None, None)
     pot_uniforms = [[rng.random() for _ in range(longest)] for _ in range(sims)] if pot_model else None
+    dread = mode == modes.DREAD
+    bad_loss = _bad_elite_loss(risk, factors, dread=dread, act=act)
     rows = []
     for opt, path in routes:
         sim = simulate(path, hp_pct=hp_pct, gold=gold or 0, risk=risk, profile=profile,
@@ -354,6 +410,7 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
             counts[t] = counts.get(t, 0) + 1
         distance, basis = profile_distance(counts, profile)
         coords = [[c, r] for _, c, r in path]
+        pairs = _elite_pairs(path, sim["steps"], hp_pct, risk, bad_loss)
         boss = sim["boss"]
         margin = None if boss["mean_pct"] is None else round(sim["boss_arrival"] - boss["mean_pct"] * factors["elite_boss"], 1)
         potion_row = sim["potions"]
@@ -387,6 +444,8 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
             "rest_sites": sum(t == "rest_site" for t, _, _ in path), "shops": sum(t == "shop" for t, _, _ in path),
             "expert_profile_distance": distance if distance is not None else 0.0,
             "elite_preparation": _elite_preparation(path),
+            "elite_pairs": pairs,
+            "unsafe_elite_pair": any(p["unsafe"] for p in pairs),
             "mean_used_instead_of_samples_for": sorted(sim["no_shape"]),
             "trajectory": sim["steps"],
         })
@@ -401,6 +460,9 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
             if best not in picks:
                 picks.append(best)
     alive = [r for r in front if r["expected_min_hp_pct"] > 0]
+    # The labels that seek elites or fights pass over a route whose elites come in an unsafe pair (``elite_pairs``):
+    # it can still be shown for another label, the previous plan or its next node, with the pair marked.
+    paired_safely = [r for r in alive if not r["unsafe_elite_pair"]]
     selective = elites_selectively(character)
     previous = None
     if previous_nodes:
@@ -412,19 +474,18 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
     gap_share = pool_gap_share(elite_pool) if elite_pool else None
 
     def most_elites():
-        take("most_elites_expected_alive", alive, lambda r: (r["elites"], -r["death_risk_before_boss_pct"]))
+        take("most_elites_expected_alive", paired_safely, lambda r: (r["elites"], -r["death_risk_before_boss_pct"]))
 
     def most_preparation():   # rooms that can fix the deck before the first elite
         def first_prep(r):
             e = r["elite_preparation"][0]
             return (e["fights_before"] + e["shops_before"] + e["unknown_before"], -r["death_risk_before_boss_pct"])
-        take("most_preparation_before_first_elite", [r for r in alive if r["elite_preparation"]], first_prep)
+        take("most_preparation_before_first_elite", [r for r in paired_safely if r["elite_preparation"]], first_prep)
     def safest_routes(pool):
         take("lowest_death_risk_before_boss", pool, lambda r: (-r["death_risk_before_boss_pct"], r["p10_min_hp_pct"]))
         take("safest_to_next_rest", pool, lambda r: (-r["death_risk_before_next_rest_pct"], -r["fights_before_next_rest"],
                                                      r["p10_min_hp_pct"]))
 
-    dread = mode == modes.DREAD
     if dread and type(act) is int and act >= LAST_ACT:
         take("fewest_fights_expected_alive", [r for r in rows if r["expected_min_hp_pct"] > 0] or rows,
              lambda r: (-r["fights"], -r["elites"], r["rest_sites"], -r["death_risk_before_boss_pct"]))
@@ -447,14 +508,14 @@ def plan_paths(details, *, hp, max_hp, gold, risk, profile, candidates, max_rout
         safest_routes(front)
     if act != 1 and not selective:
         # Later acts: usually one elite, ideally two, on the route that gives them the most rest sites.
-        take("one_or_two_elites_most_rest_sites", [r for r in alive if 1 <= r["elites"] <= 2],
+        take("one_or_two_elites_most_rest_sites", [r for r in paired_safely if 1 <= r["elites"] <= 2],
              lambda r: (r["rest_sites"], r["elites"], -r["death_risk_before_boss_pct"]))
         most_elites()
     take("best_expected_boss_arrival_hp", front, lambda r: (r["expected_boss_arrival_hp_pct"], -r["death_risk_before_boss_pct"]))
     take("best_boss_margin_with_held_potions", [r for r in front if (r["potions"] or {}).get(
         "boss_margin_with_held_potions_pct") is not None],
          lambda r: (r["potions"]["boss_margin_with_held_potions_pct"], -r["death_risk_before_boss_pct"]))
-    take("most_fights_expected_alive", alive, lambda r: (r["fights"], -r["death_risk_before_boss_pct"]))
+    take("most_fights_expected_alive", paired_safely, lambda r: (r["fights"], -r["death_risk_before_boss_pct"]))
     if gap_share and act != 1 and not selective:
         take("fewest_elites_given_deck_gaps", front, lambda r: (-r["elites"], -r["death_risk_before_boss_pct"]))
         most_preparation()

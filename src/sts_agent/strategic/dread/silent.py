@@ -10,7 +10,7 @@ take more fights (its player's own regret was having dodged too much), and act 2
 """
 from ..v0113 import silent as standard
 
-PROMPT_VERSION = "silent-dread-planner-prompt-v0113-4"
+PROMPT_VERSION = "silent-dread-planner-prompt-v0113-5"
 
 DREAD = """\
 THE SILENT IN DREAD (added to the text above; where they differ, this wins in a Dread run).

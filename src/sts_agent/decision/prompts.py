@@ -26,7 +26,7 @@ from .models import DecisionFrame, plan_update_due, route_plan_mode
 # One version per set of guidance (``game.builds``: a build's ``tables``): a prompt carries its characters'
 # guidance, so the version that names the text belongs to the build that guidance was written for.
 # ``DECISION_PROMPT_VERSION`` is the one of the build in use; v0.114.0 reads v0.113.1's.
-DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-62"}
+DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-63"}
 
 
 def decision_prompt_version(build=None) -> str:
@@ -130,7 +130,7 @@ An elite is still a fight you can lose: a rest site before or after it is part o
 _ELITE_LATER = """\
 ACTS 2 AND 3: STILL TAKE ELITES, MORE SELECTIVELY. Elite relics and elite card rewards are what scale the deck for this act's boss, so a route with no elite is the exception here too. Plan for usually at least one elite in the act and ideally two; lean to two when you have HP to spare and the route has several rest sites (the one_or_two_elites_most_rest_sites path, each path's elite_steps and rest_steps), and take more than two when the deck handles this act's elites and the extra relics would scale it better for the boss. As in act 1, solve the elite instead of dodging it: a gap in elite_readiness is the shopping list for the rooms before the elite, and a card that fills it passes the skip rule unless deck_balance_offers marks it worsens.
 What changes from act 1 is how much risk to accept, because these elites hit harder and a lost fight ends the run:
-- Place an elite after a rest site, or with one right behind it, when the map allows, and do not chain two elites without a rest between them unless HP is high.
+- Place an elite after a rest site, or with one right behind it, when the map allows, and do not chain two elites without a rest between them unless HP is high: each path's elite_pairs says, computed from the map, whether a rest site stands between an elite and the next elite or the boss, and where none does the HP left at the second if the first goes badly; unsafe_elite_pair marks a route where that is below 40%.
 - Drop to one elite, and to none only in the worst case, when the numbers say so: low HP with no rest site before the elite (the path's death_risk_before_next_rest_pct and p10 HP), this run's own elite and boss fights costing well more than projected (agent_loss_scale, recent_combat_outcomes), or a gap that no room before the elite can fill.
 - A gap or a bad projection calls for fixing the deck or moving the elite later on the route before it calls for removing the elite.
 Say in route_plan how many elites you accept, where the rest sites fall around them, and what would remove or add one."""
@@ -240,7 +240,11 @@ _E_MAP = ("On map screens, decision_support may be get_expert_route_profile: how
           "boss, how often the first elite is met with a potion in hand, and the boss margin with held potions. "
           "A high drop chance makes the next fight worth more; full slots waste a drop; potions in hand make an "
           "elite or a thin HP margin cheaper. "
-          "selected_for says what a path is best at; it is not a ranking. HP projections use pooled fight "
+          "selected_for says what a path is best at; it is not a ranking. Each path's elite_pairs says, computed "
+          "from the map, whether a rest site stands between each elite and the next elite or the boss, and where "
+          "none does the HP left at the second fight if the first goes badly; unsafe_elite_pair marks a route "
+          "where that is below 40%, and the labels that seek elites pass over it. Take rest sites from "
+          "elite_pairs, not from your own reading of the nodes. HP projections use pooled fight "
           "statistics; elite_readiness adds your actual deck: it lists each elite of this act and later "
           "acts (enemies, summons, largest attack turn, Strength gain) and rule-based deck gaps (aoe, block, "
           "damage_or_scaling). When gaps exist and no fix has appeared, "
@@ -298,6 +302,13 @@ On this rewards screen, a reward_batch candidate collects gold and then claims a
 _C_TOOLS = """\
 WHAT-IF TOOLS. available_tools in the user message lists read-only calculations for this screen. If, and only if, a result could change your choice, you may reply ONCE with {"tool": "<name>", "args": {...}} instead of a choice; you then receive the same frame again with tool_result and must reply with the choice object. A tool never acts in the game. Everything you need for an ordinary decision is already in the frame, so most decisions need no tool call."""
 
+_E_BOSS_REHEARSAL = """\
+BOSS PRACTICE FIGHTS. decision_support.boss_rehearsal (when present) is this act's boss played by CombatSolver's kernel, the player of your fights, against your deck as it is now, at full HP and without potions, on several deals. Per boss: won out of deals, the turns the fight lasted, damage_per_turn, and for the lost deals the boss HP left, the turns survived and needed_damage_per_turn (the boss's HP over those turns) to compare with damage_per_turn.net_boss_hp_removed. gap names what the lost deals lack: damage (the deck lasts but the boss keeps more than 30% of its HP), survival (the deck dies with the boss nearly dead), none (at least half the deals are won). It measures this deck against this boss, whatever the deck's way of dealing damage, so it outweighs rule-based demands, deck themes and pooled statistics on whether the deck beats the boss.
+- While gap is damage, more damage for that fight is a hard need at every card reward, shop, smith, removal and event: prefer the offer that adds damage the boss fight uses (scaling or repeating damage for a long fight, burst for a short one), name the shortfall (needed against net) in reason, and count a skip as a cost. A deck far short needs that from the first rewards of the act, not at the last shop.
+- While gap is survival, Block, Weak and the answer to the boss's largest turns come first, then damage.
+- When gap is none, the deck already beats the boss at full HP: HP, potions and a safe route protect that.
+- The deals are few, so read large gaps, not small differences from one screen to the next."""
+
 _SHARED_MODULES = {
     "core": _CORE, "noncombat": _NONCOMBAT,
     "autobattle_solver": _AUTOBATTLE_SOLVER,
@@ -310,7 +321,7 @@ _SHARED_MODULES = {
     "evidence_reference": _E_REFERENCE, "evidence_duplicate": _E_DUPLICATE,
     "evidence_upgrade_choice": _E_UPGRADE_CHOICE,
     "evidence_elite_pick": _E_ELITE_PICK, "evidence_boss_pick": _E_BOSS_PICK, "evidence_map": _E_MAP,
-    "evidence_ancient": _E_ANCIENT,
+    "evidence_ancient": _E_ANCIENT, "evidence_boss_rehearsal": _E_BOSS_REHEARSAL,
     "contract": _C_BASE, "contract_map": _C_MAP, "contract_ancient_route": _C_ANCIENT_ROUTE,
     "contract_shop": _C_SHOP, "contract_rewards": _C_REWARDS, "contract_rest": _C_REST,
     "contract_tools": _C_TOOLS,
@@ -512,13 +523,13 @@ _BY_KIND = {
     "combat": ("combat_play", "combat_state"),
     "hand_select": ("combat_play", "combat_state"),
     "card_reward": ("noncombat", "deck_balance", "card_reward", "evidence_reference", "evidence_duplicate",
-                    "evidence_elite_pick", "evidence_boss_pick"),
+                    "evidence_elite_pick", "evidence_boss_pick", "evidence_boss_rehearsal"),
     "shop": ("noncombat", "deck_balance", "shop", "evidence_reference", "evidence_duplicate", "evidence_elite_pick",
-             "evidence_boss_pick"),
-    "map": ("noncombat", "map", "evidence_map", "evidence_upgrade_choice"),
-    "rest_site": ("noncombat", "rest", "evidence_upgrade_choice"),
-    "card_select": ("noncombat", "deck_balance", "grid", "evidence_upgrade_choice"),
-    "event": ("noncombat", "deck_balance", "evidence_upgrade_choice"),
+             "evidence_boss_pick", "evidence_boss_rehearsal"),
+    "map": ("noncombat", "map", "evidence_map", "evidence_upgrade_choice", "evidence_boss_rehearsal"),
+    "rest_site": ("noncombat", "rest", "evidence_upgrade_choice", "evidence_boss_rehearsal"),
+    "card_select": ("noncombat", "deck_balance", "grid", "evidence_upgrade_choice", "evidence_boss_rehearsal"),
+    "event": ("noncombat", "deck_balance", "evidence_upgrade_choice", "evidence_boss_rehearsal"),
     "rewards": ("noncombat",),
 }
 _DEFAULT = ("noncombat",)   # relic picks, treasure and anything new

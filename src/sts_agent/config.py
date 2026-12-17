@@ -88,6 +88,11 @@ class ExpertStatsConfig:
     elite_block_attack_pct: float = 20.0   # block gap: elite attack turn >= this % of max HP (or Strength gain)
     elite_trigger_steps: int = 3           # re-plan trigger: planned elite this close while gaps remain
     boss_readiness_enabled: bool = True    # card/shop screens: the act boss's deck demands vs. the deck, fight stats
+    boss_rehearsal_enabled: bool = True    # deck, fire and map screens: the act boss played by CombatSolver's kernel
+                                           # (tools/solver_fight) against the deck; off where that program is not built
+    boss_rehearsal_deals: int = 6          # deals searched per boss, each a whole fight
+    boss_rehearsal_seconds: float = 8.0    # the kernel's budget for one deal
+    boss_rehearsal_max_s: float = 60.0     # no further deal once one boss's practice has taken this long
     ancient_advisor_enabled: bool = True   # ancient screens: relic effects vs. deck/state, and the act map projected
 
 
@@ -105,6 +110,8 @@ class AutobattleConfig:
                                            # is left, so it is worth less kept than in any other fight; 0 = its own prices
     hallway_potion_hp: int = 8             # what a potion costs in every other hallway or elite fight, halved when the
                                            # fight is entered at half HP or less; 0 = its own prices (9 to 18 HP)
+    reserve_potion_hp: int = 40            # what the one potion kept in a hallway fight costs when an elite or boss is
+                                           # three rooms ahead or fewer (halved at half HP or less); 0 = keep none
 
 
 @dataclass

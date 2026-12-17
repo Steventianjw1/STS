@@ -10,7 +10,7 @@ upgrades, energy as the late limit, and a rest taken so that an act 1 elite coul
 """
 from ..v0113 import regent as standard
 
-PROMPT_VERSION = "regent-dread-planner-prompt-v0113-3"
+PROMPT_VERSION = "regent-dread-planner-prompt-v0113-4"
 
 DREAD = """\
 THE REGENT IN DREAD (added to the text above; where they differ, this wins in a Dread run).

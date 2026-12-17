@@ -122,6 +122,12 @@ elite_readiness_enabled = true    # elite threats (Spire Codex catalogs) vs. the
 elite_block_attack_pct = 20.0     # block gap rule: elite attack turn >= this % of max HP, or it gains Strength
 elite_trigger_steps = 3           # re-plan trigger: planned elite within this many steps while gaps remain
 boss_readiness_enabled = true     # card/shop screens: what the act boss asks of the deck and how its fight usually goes
+boss_rehearsal_enabled = true     # deck, rest site and map screens at ascension 10: CombatSolver's kernel plays the
+                                  # act boss against the deck as it is (full HP, no potions) on a few deals, once per
+                                  # deck change. Needs tools/solver_fight built (see tools/solver_fight/Cargo.toml).
+boss_rehearsal_deals = 6          # deals per boss
+boss_rehearsal_seconds = 8.0      # the kernel's budget for one deal
+boss_rehearsal_max_s = 60.0       # no further deal once one boss's practice has taken this long
 ancient_advisor_enabled = true    # relic effects vs. deck/state, and the patched mod's act map projected per option
 # Optional SPIRE_CODEX_API_KEY belongs in .env, never in this file.
 
@@ -158,6 +164,9 @@ hallway_potion_hp = 8             # in every other hallway or elite fight a poti
                                   # HP (half of it when the fight is entered at half HP or less, and the same
                                   # halving applies to hold_potion_hp), or when the fight is lost without it.
                                   # Bosses keep their own prices above. 0 keeps the solver's 9 to 18 HP.
+reserve_potion_hp = 40            # in a hallway fight with an elite or boss three rooms ahead or fewer (by the
+                                  # route plan), one potion is kept for it: drunk only once it saves this much HP
+                                  # (half at half HP or less) or the fight is lost without it. 0 keeps none.
 
 # Interface (`./start` or `sts-agent ui`). One window holds the game and the panels around it: control bar
 # above, combat log below, map plan / status / thinking on the right. It uses a small window program kept at
