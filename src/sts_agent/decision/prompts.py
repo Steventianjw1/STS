@@ -302,6 +302,13 @@ On this rewards screen, a reward_batch candidate collects gold and then claims a
 _C_TOOLS = """\
 WHAT-IF TOOLS. available_tools in the user message lists read-only calculations for this screen. If, and only if, a result could change your choice, you may reply ONCE with {"tool": "<name>", "args": {...}} instead of a choice; you then receive the same frame again with tool_result and must reply with the choice object. A tool never acts in the game. Everything you need for an ordinary decision is already in the frame, so most decisions need no tool call."""
 
+_E_BOSS_REHEARSAL = """\
+BOSS PRACTICE FIGHTS. decision_support.boss_rehearsal (when present) is this act's boss played by CombatSolver's kernel, the player of your fights, against your deck as it is now, at full HP and without potions, on several deals. Per boss: won out of deals, the turns the fight lasted, damage_per_turn, and for the lost deals the boss HP left, the turns survived and needed_damage_per_turn (the boss's HP over those turns) to compare with damage_per_turn.net_boss_hp_removed. gap names what the lost deals lack: damage (the deck lasts but the boss keeps more than 30% of its HP), survival (the deck dies with the boss nearly dead), none (at least half the deals are won). It measures this deck against this boss, whatever the deck's way of dealing damage, so it outweighs rule-based demands, deck themes and pooled statistics on whether the deck beats the boss.
+- While gap is damage, more damage for that fight is a hard need at every card reward, shop, smith, removal and event: prefer the offer that adds damage the boss fight uses (scaling or repeating damage for a long fight, burst for a short one), name the shortfall (needed against net) in reason, and count a skip as a cost. A deck far short needs that from the first rewards of the act, not at the last shop.
+- While gap is survival, Block, Weak and the answer to the boss's largest turns come first, then damage.
+- When gap is none, the deck already beats the boss at full HP: HP, potions and a safe route protect that.
+- The deals are few, so read large gaps, not small differences from one screen to the next."""
+
 _SHARED_MODULES = {
     "core": _CORE, "noncombat": _NONCOMBAT,
     "autobattle_solver": _AUTOBATTLE_SOLVER,
@@ -314,7 +321,7 @@ _SHARED_MODULES = {
     "evidence_reference": _E_REFERENCE, "evidence_duplicate": _E_DUPLICATE,
     "evidence_upgrade_choice": _E_UPGRADE_CHOICE,
     "evidence_elite_pick": _E_ELITE_PICK, "evidence_boss_pick": _E_BOSS_PICK, "evidence_map": _E_MAP,
-    "evidence_ancient": _E_ANCIENT,
+    "evidence_ancient": _E_ANCIENT, "evidence_boss_rehearsal": _E_BOSS_REHEARSAL,
     "contract": _C_BASE, "contract_map": _C_MAP, "contract_ancient_route": _C_ANCIENT_ROUTE,
     "contract_shop": _C_SHOP, "contract_rewards": _C_REWARDS, "contract_rest": _C_REST,
     "contract_tools": _C_TOOLS,
@@ -516,13 +523,13 @@ _BY_KIND = {
     "combat": ("combat_play", "combat_state"),
     "hand_select": ("combat_play", "combat_state"),
     "card_reward": ("noncombat", "deck_balance", "card_reward", "evidence_reference", "evidence_duplicate",
-                    "evidence_elite_pick", "evidence_boss_pick"),
+                    "evidence_elite_pick", "evidence_boss_pick", "evidence_boss_rehearsal"),
     "shop": ("noncombat", "deck_balance", "shop", "evidence_reference", "evidence_duplicate", "evidence_elite_pick",
-             "evidence_boss_pick"),
-    "map": ("noncombat", "map", "evidence_map", "evidence_upgrade_choice"),
-    "rest_site": ("noncombat", "rest", "evidence_upgrade_choice"),
-    "card_select": ("noncombat", "deck_balance", "grid", "evidence_upgrade_choice"),
-    "event": ("noncombat", "deck_balance", "evidence_upgrade_choice"),
+             "evidence_boss_pick", "evidence_boss_rehearsal"),
+    "map": ("noncombat", "map", "evidence_map", "evidence_upgrade_choice", "evidence_boss_rehearsal"),
+    "rest_site": ("noncombat", "rest", "evidence_upgrade_choice", "evidence_boss_rehearsal"),
+    "card_select": ("noncombat", "deck_balance", "grid", "evidence_upgrade_choice", "evidence_boss_rehearsal"),
+    "event": ("noncombat", "deck_balance", "evidence_upgrade_choice", "evidence_boss_rehearsal"),
     "rewards": ("noncombat",),
 }
 _DEFAULT = ("noncombat",)   # relic picks, treasure and anything new

@@ -159,12 +159,14 @@ _REWARD_KIND = {"gold": "gold_reward", "potion": "potion_reward", "relic": "reli
                 "special_card": "card_reward", "card_removal": "card_removal"}
 # Screens that add, remove or change deck cards: they carry deck_balance and the prompt module that reads it.
 _DECK_CHOICE_KINDS = ("card_reward", "shop", "event", "card_select")
+# Screens that carry the practice fights against the act boss: the deck choices, the fires and the map.
+_REHEARSAL_KINDS = ("card_reward", "shop", "event", "card_select", "rest_site", "map")
 
 
 class RunCoordinator:
     def __init__(self, client, policy: LLMDecisionPolicy, *, planner=None, recorder=None, expert_stats=None, autobattle=None,
                  act_boss_potion_hp: int = 0, hold_potion_hp: int = 0, last_pair_potion_hp: int = 0,
-                 hallway_potion_hp: int = 0, reserve_potion_hp: int = 0,
+                 hallway_potion_hp: int = 0, reserve_potion_hp: int = 0, boss_rehearsal=None,
                  limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
                  facts_source: str = "observed", objective: str, what_if_tools: bool = True,
                  reward_routine: bool = True, plan_with_decision: bool = False,
@@ -185,6 +187,7 @@ class RunCoordinator:
         self.last_pair_potion_hp = last_pair_potion_hp  # and at the first of the last act's two bosses; 0 = its own
         self.hallway_potion_hp = hallway_potion_hp     # and in every other hallway or elite fight; 0 = its own
         self.reserve_potion_hp = reserve_potion_hp     # the potion a hallway keeps for an elite or boss just ahead; 0 = none
+        self.boss_rehearsal = boss_rehearsal           # practice fights against the act boss (evidence.boss_rehearsal)
         # Fingerprint of a card grid on which this agent's own toggle just made Confirm available.
         self._selection_complete: str | None = None
         # The card named with the decision to smith, until the fire's upgrade grid opens: card and room.
@@ -1571,6 +1574,7 @@ class RunCoordinator:
             if hidden and isinstance(support, dict) and isinstance(support.get("options"), list):
                 support = {**support, "options": [o for o in support["options"]
                                                   if not isinstance(o, dict) or o.get("action_id") not in hidden]}
+        support = self._with_boss_rehearsal(v, support, boss)
         facts = v.facts
         notes = {str(r.get("id")): self._counter_note(r) for r in facts.get("relics") or []}
         if any(notes.values()):
@@ -1684,6 +1688,26 @@ class RunCoordinator:
         a = self.planner.assessment if self.planner is not None else None
         engine = ((a.content or {}).get("standing_plan") or {}).get("engine") if a is not None else None
         return engine if isinstance(engine, dict) and engine.get("pieces") else None
+
+    def _with_boss_rehearsal(self, v: ScreenView, support, boss):
+        """``support`` with the practice fights against this act's boss (``evidence.boss_rehearsal``) on the
+        screens that change the deck or plan around it. A result is kept per deck, so most screens cost nothing."""
+        if self.boss_rehearsal is None or not boss or v.in_combat or v.kind not in _REHEARSAL_KINDS:
+            return support
+        started = self.clock()
+        self.hooks.step("evidence", "Practice fights against the act boss")
+        try:
+            practice = self.boss_rehearsal.for_facts(v.facts, boss)
+        except Exception as exc:    # advisory evidence never stops a run
+            practice = {"status": "unavailable", "reason": f"internal_error:{type(exc).__name__}"}
+        self.last_progress += self.clock() - started   # evidence latency is not a game stall
+        if self.rec:
+            self.rec.event("boss_rehearsal", {"screen": v.kind, "seconds": round(self.clock() - started, 2),
+                                              "result": practice})
+        if isinstance(support, dict):
+            return {**support, "boss_rehearsal": practice}
+        return {"tool": "boss_rehearsal", "schema_version": 1, "status": practice.get("status"),
+                "boss_rehearsal": practice}
 
     def _note_support(self, v: ScreenView, support):
         """Keep what later bookkeeping needs from the evidence: class losses and coverage counters."""
