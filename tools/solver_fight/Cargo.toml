@@ -1,6 +1,13 @@
 # One fight played by CombatSolver's own Rust kernel, for simulated test runs (sts_agent/sim/fights.py).
 # CombatSolver is not in this repository: clone it into data/combatsolver (ignored by Git), then
 #   cargo build --release --manifest-path tools/solver_fight/Cargo.toml --target-dir data/solver_fight
+# For Windows from Linux (the agent looks for data/solver_fight/release/solver_fight.exe), with the
+# x86_64-pc-windows-gnu target and mingw-w64 installed:
+#   CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc RUSTFLAGS="-C target-feature=+crt-static" \
+#   cargo build --release --target x86_64-pc-windows-gnu --manifest-path tools/solver_fight/Cargo.toml \
+#     --target-dir data/solver_fight_win
+# then copy data/solver_fight_win/x86_64-pc-windows-gnu/release/solver_fight.exe to data/solver_fight/release/.
+# It needs only Windows' own DLLs. On Windows itself the first command builds it as solver_fight.exe.
 [package]
 name = "solver_fight"
 version = "0.1.0"
