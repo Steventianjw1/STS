@@ -164,7 +164,7 @@ _DECK_CHOICE_KINDS = ("card_reward", "shop", "event", "card_select")
 class RunCoordinator:
     def __init__(self, client, policy: LLMDecisionPolicy, *, planner=None, recorder=None, expert_stats=None, autobattle=None,
                  act_boss_potion_hp: int = 0, hold_potion_hp: int = 0, last_pair_potion_hp: int = 0,
-                 hallway_potion_hp: int = 0,
+                 hallway_potion_hp: int = 0, reserve_potion_hp: int = 0,
                  limits: Limits | None = None, scope: str = "run", run_id: str, run_id_source: str,
                  facts_source: str = "observed", objective: str, what_if_tools: bool = True,
                  reward_routine: bool = True, plan_with_decision: bool = False,
@@ -184,6 +184,7 @@ class RunCoordinator:
         self.hold_potion_hp = hold_potion_hp           # and in the last act's fights just before its boss; 0 = its own
         self.last_pair_potion_hp = last_pair_potion_hp  # and at the first of the last act's two bosses; 0 = its own
         self.hallway_potion_hp = hallway_potion_hp     # and in every other hallway or elite fight; 0 = its own
+        self.reserve_potion_hp = reserve_potion_hp     # the potion a hallway keeps for an elite or boss just ahead; 0 = none
         # Fingerprint of a card grid on which this agent's own toggle just made Confirm available.
         self._selection_complete: str | None = None
         # The card named with the decision to smith, until the fire's upgrade grid opens: card and room.
@@ -348,7 +349,8 @@ class RunCoordinator:
         kind, act, rows = combat.encounter_type if combat else None, combat.act if combat else None, self._rows_to_boss(view)
         prices = {"act_boss_hp": self.act_boss_potion_hp, "hold_hp": self.hold_potion_hp, "rows_to_boss": rows,
                   "pair_hp": self.last_pair_potion_hp, "bosses_after": self._bosses_after(view),
-                  "hallway_hp": self.hallway_potion_hp}
+                  "hallway_hp": self.hallway_potion_hp, "reserve_hp": self.reserve_potion_hp,
+                  "rooms_ahead": self._rooms_to_elite_or_boss(view, rows)}
         player = (view.facts or {}).get("player") or {}
         dummy = combat_solver.dummy_reward((view.facts or {}).get("enemies"))
         policy = combat_solver.fight_policy(kind, act, (view.facts or {}).get("potions"), **prices,
@@ -362,6 +364,7 @@ class RunCoordinator:
         if self.rec:
             self.rec.event("autobattle_policy", {"source": self._ab_source, "encounter": view.encounter_key,
                                                  "encounter_type": kind, "act": act, "rows_to_boss": rows,
+                                                 "rooms_to_elite_or_boss": prices["rooms_ahead"],
                                                  "bosses_after": prices["bosses_after"], "priced_as": priced,
                                                  "potions_held_for_boss": priced == "held", "policy": policy,
                                                  "hp": player.get("hp"), "max_hp": player.get("max_hp"),
@@ -384,6 +387,21 @@ class RunCoordinator:
         """The map rows from the room being fought in to this act's boss; None when the map is not known."""
         found = self._boss_rows(view)
         return min(found[1]) - found[0] if found else None
+
+    def _rooms_to_elite_or_boss(self, view, rows_to_boss):
+        """The rooms from the one being fought in to the next elite or boss (1: the next room), by the stored route
+        plan when it is this act's and holds this room; otherwise the map rows to the boss (``rows_to_boss``),
+        which says nothing of elites. None when neither is known."""
+        plan, m = self.route_plan, self.map_memory
+        chosen = (m or {}).get("chosen") or {}
+        here = [chosen.get("col"), chosen.get("row")]
+        run = (view.facts or {}).get("run") or {}
+        if (plan and plan.get("act") == run.get("act") and rows_to_boss is not None and plan.get("trajectory")
+                and here in [list(c) for c in plan.get("coords") or []]):
+            at = [list(c) for c in plan["coords"]].index(here)
+            ahead = [s.get("type") for s in plan["trajectory"][at + 1:]]
+            return next((i for i, t in enumerate(ahead, 1) if t in ("elite", "boss")), rows_to_boss)
+        return rows_to_boss
 
     def _bosses_after(self, view):
         """How many of this act's bosses the map shows after the room being fought in (1 at the first of two
@@ -492,7 +510,7 @@ class RunCoordinator:
         if view.in_combat:
             self._track_encounter(view)
         if (self.act_boss_potion_hp > 0 or self.hold_potion_hp > 0 or self.last_pair_potion_hp > 0
-                or self.hallway_potion_hp > 0):
+                or self.hallway_potion_hp > 0 or self.reserve_potion_hp > 0):
             # otherwise the session's policy holds for every fight
             self._send_fight_policy(view)
         # A solver that cannot take the fight yet says so (``can_play`` false: the play phase has not opened) and is

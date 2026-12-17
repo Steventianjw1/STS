@@ -11,7 +11,7 @@ slow scaling, kept a branch open for more elites, and did not route to a second 
 """
 from ..v0113 import necrobinder as standard
 
-PROMPT_VERSION = "necrobinder-dread-planner-prompt-v0113-5"
+PROMPT_VERSION = "necrobinder-dread-planner-prompt-v0113-6"
 
 DREAD = """\
 THE NECROBINDER IN DREAD (added to the text above; where they differ, this wins in a Dread run).

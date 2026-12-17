@@ -10,7 +10,7 @@ loose reference and not a pick list: elites are still taken in acts 1 and 2, and
 """
 from ..v0113 import defect as standard
 
-PROMPT_VERSION = "defect-dread-planner-prompt-v0113-3"
+PROMPT_VERSION = "defect-dread-planner-prompt-v0113-4"
 
 DREAD = """\
 THE DEFECT IN DREAD (added to the text above; where they differ, this wins in a Dread run).

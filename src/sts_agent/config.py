@@ -105,6 +105,8 @@ class AutobattleConfig:
                                            # is left, so it is worth less kept than in any other fight; 0 = its own prices
     hallway_potion_hp: int = 8             # what a potion costs in every other hallway or elite fight, halved when the
                                            # fight is entered at half HP or less; 0 = its own prices (9 to 18 HP)
+    reserve_potion_hp: int = 40            # what the one potion kept in a hallway fight costs when an elite or boss is
+                                           # three rooms ahead or fewer (halved at half HP or less); 0 = keep none
 
 
 @dataclass

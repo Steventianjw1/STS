@@ -26,7 +26,7 @@ from .models import DecisionFrame, plan_update_due, route_plan_mode
 # One version per set of guidance (``game.builds``: a build's ``tables``): a prompt carries its characters'
 # guidance, so the version that names the text belongs to the build that guidance was written for.
 # ``DECISION_PROMPT_VERSION`` is the one of the build in use; v0.114.0 reads v0.113.1's.
-DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-62"}
+DECISION_PROMPT_VERSIONS = {"v0.113.1": "decision-prompt-63"}
 
 
 def decision_prompt_version(build=None) -> str:
@@ -130,7 +130,7 @@ An elite is still a fight you can lose: a rest site before or after it is part o
 _ELITE_LATER = """\
 ACTS 2 AND 3: STILL TAKE ELITES, MORE SELECTIVELY. Elite relics and elite card rewards are what scale the deck for this act's boss, so a route with no elite is the exception here too. Plan for usually at least one elite in the act and ideally two; lean to two when you have HP to spare and the route has several rest sites (the one_or_two_elites_most_rest_sites path, each path's elite_steps and rest_steps), and take more than two when the deck handles this act's elites and the extra relics would scale it better for the boss. As in act 1, solve the elite instead of dodging it: a gap in elite_readiness is the shopping list for the rooms before the elite, and a card that fills it passes the skip rule unless deck_balance_offers marks it worsens.
 What changes from act 1 is how much risk to accept, because these elites hit harder and a lost fight ends the run:
-- Place an elite after a rest site, or with one right behind it, when the map allows, and do not chain two elites without a rest between them unless HP is high.
+- Place an elite after a rest site, or with one right behind it, when the map allows, and do not chain two elites without a rest between them unless HP is high: each path's elite_pairs says, computed from the map, whether a rest site stands between an elite and the next elite or the boss, and where none does the HP left at the second if the first goes badly; unsafe_elite_pair marks a route where that is below 40%.
 - Drop to one elite, and to none only in the worst case, when the numbers say so: low HP with no rest site before the elite (the path's death_risk_before_next_rest_pct and p10 HP), this run's own elite and boss fights costing well more than projected (agent_loss_scale, recent_combat_outcomes), or a gap that no room before the elite can fill.
 - A gap or a bad projection calls for fixing the deck or moving the elite later on the route before it calls for removing the elite.
 Say in route_plan how many elites you accept, where the rest sites fall around them, and what would remove or add one."""
@@ -240,7 +240,11 @@ _E_MAP = ("On map screens, decision_support may be get_expert_route_profile: how
           "boss, how often the first elite is met with a potion in hand, and the boss margin with held potions. "
           "A high drop chance makes the next fight worth more; full slots waste a drop; potions in hand make an "
           "elite or a thin HP margin cheaper. "
-          "selected_for says what a path is best at; it is not a ranking. HP projections use pooled fight "
+          "selected_for says what a path is best at; it is not a ranking. Each path's elite_pairs says, computed "
+          "from the map, whether a rest site stands between each elite and the next elite or the boss, and where "
+          "none does the HP left at the second fight if the first goes badly; unsafe_elite_pair marks a route "
+          "where that is below 40%, and the labels that seek elites pass over it. Take rest sites from "
+          "elite_pairs, not from your own reading of the nodes. HP projections use pooled fight "
           "statistics; elite_readiness adds your actual deck: it lists each elite of this act and later "
           "acts (enemies, summons, largest attack turn, Strength gain) and rule-based deck gaps (aoe, block, "
           "damage_or_scaling). When gaps exist and no fix has appeared, "

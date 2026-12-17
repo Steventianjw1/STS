@@ -36,7 +36,7 @@ base: the numbers here are reasoned, not measured. ``evidence.deck_balance`` cou
 same plan (``DREAD_PLANS_V0113``).
 """
 
-PROMPT_VERSION = "ironclad-dread-planner-prompt-v0113-8"
+PROMPT_VERSION = "ironclad-dread-planner-prompt-v0113-9"
 
 DECK_GUIDANCE = """\
 THE IRONCLAD IN DREAD: A DECK THAT KILLS FAST, DRAWS WELL AND BLOCKS. This is the Ironclad's whole deck plan in a Dread run, written from experienced players' own Dread runs with it. Where the best players' guide above (graded at ascension 10, where engines lead), a card's grade or any other text in these instructions differs from this section, this section wins. The reason is the mode: every Dominion fight charges for each turn it lasts (HP every turn, debuffs, enemy Strength, Plating, dead cards drawn), so the turn the deck kills on decides what a fight costs, and the starting relic's healing repays only short fights. A deck of engine parts that needs three turns to set up loses HP in every hallway and reaches the bosses with nothing left. That is how this agent's Dread Ironclad died.

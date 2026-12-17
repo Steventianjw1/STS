@@ -575,6 +575,7 @@ def run_llm_session(cfg, client, model, command: str, *, facts_source: str = "ob
                            hold_potion_hp=cfg.autobattle.hold_potion_hp,
                            last_pair_potion_hp=cfg.autobattle.last_pair_potion_hp,
                            hallway_potion_hp=cfg.autobattle.hallway_potion_hp,
+                           reserve_potion_hp=cfg.autobattle.reserve_potion_hp,
                            what_if_tools=cfg.llm.what_if_tools, hooks=hooks,
                            plan_with_decision=cfg.llm.plan_with_map_decision and not scripted,
                            expert_stats=ExpertDecisionStats(cfg.expert_stats, game_build=cfg.game_build)
